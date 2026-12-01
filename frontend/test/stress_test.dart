@@ -157,6 +157,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
       }
       timings['20 long flings: $name'] = sw.elapsedMilliseconds;
+      // Let any gesture-arena timers (e.g., double-tap timeout on touched rows) finish.
+      await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
     });
   }
