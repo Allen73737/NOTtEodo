@@ -80,7 +80,9 @@ class SanctuaryLogger {
         tag,
         message,
         error: error?.toString(),
-        stackTrace: stackTrace?.toString(),
+        stackTrace: error is StackOverflowError
+            ? '<omitted: StackOverflowError>'
+            : stackTrace?.toString(),
         meta: meta,
       );
 

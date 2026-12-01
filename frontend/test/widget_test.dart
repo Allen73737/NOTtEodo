@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:notteodo/core/enterprise/sanctuary_error_boundary.dart';
 import 'package:notteodo/core/enterprise/enterprise_shortcuts.dart';
 import 'package:notteodo/core/widgets/app_drawer.dart';
@@ -45,6 +47,53 @@ void main() {
       expect(find.text('Normal Execution'), findsOneWidget);
 
       // Unmount boundary cleanly to invoke dispose()
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('SanctuaryErrorBoundary renders above MaterialApp without Directionality recursion', (tester) async {
+      final defaultErrorBuilder = ErrorWidget.builder;
+      addTearDown(() => ErrorWidget.builder = defaultErrorBuilder);
+
+      final boundaryKey = GlobalKey<SanctuaryErrorBoundaryState>();
+      var shouldThrow = true;
+      final recordedErrors = <String>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        recordedErrors.add(details.exceptionAsString());
+      };
+      addTearDown(() => FlutterError.onError = previousOnError);
+
+      await tester.pumpWidget(
+        SanctuaryErrorBoundary(
+          key: boundaryKey,
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              if (shouldThrow) {
+                throw StateError('Simulated root fault');
+              }
+              return const Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text('Recovered Root'),
+              );
+            },
+          ),
+        ),
+      );
+
+      // Consume the single intentional fault from the test child and verify fallback
+      // did not cascade into "No Directionality widget found" or StackOverflowError.
+      tester.takeException();
+      await tester.pump();
+
+      expect(recordedErrors.where((e) => e.contains('Directionality')), isEmpty);
+      expect(find.text('Sanctuary equilibrium preserved'), findsOneWidget);
+      expect(find.text('Restore equilibrium'), findsOneWidget);
+
+      shouldThrow = false;
+      await tester.tap(find.text('Restore equilibrium'));
+      await tester.pump();
+
+      expect(find.text('Recovered Root'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });
@@ -145,6 +194,58 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(NOTtEodoApp), findsOneWidget);
+    });
+
+    testWidgets('NOTtEodoApp handles Android pause/resume privacy shield without errors', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+
+      final errors = <String>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        errors.add(details.exceptionAsString());
+      };
+
+      try {
+        await tester.pumpWidget(
+          const ProviderScope(
+            child: SanctuaryErrorBoundary(
+              child: NOTtEodoApp(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+
+        // Simulate Recent Apps switch or external file picker pausing the activity.
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump();
+
+        expect(find.byType(NOTtEodoApp), findsOneWidget);
+        expect(find.byIcon(LucideIcons.lock), findsOneWidget);
+
+        // Simulate returning to the app / closing the file picker.
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump();
+
+        expect(find.byIcon(LucideIcons.lock), findsNothing);
+        expect(find.text('Sanctuary equilibrium preserved'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+        tester.takeException();
+      } finally {
+        FlutterError.onError = previousOnError;
+        debugDefaultTargetPlatformOverride = null;
+        tester.view.resetPhysicalSize();
+      }
+
+      expect(errors, isEmpty);
     });
 
     testWidgets('MainShellScreen prompts exit confirmation on back press when on Home', (tester) async {

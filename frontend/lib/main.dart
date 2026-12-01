@@ -561,36 +561,40 @@ class _NOTtEodoAppState extends ConsumerState<NOTtEodoApp>
           final adjustedTextScaler = textFactor != 1.0
               ? TextScaler.linear(mq.textScaler.scale(16) / 16 * textFactor)
               : mq.textScaler;
-          // Keep MediaQuery, Stack, Listener, Focus, and TouchAura permanently mounted
-          // so toggling the privacy shield on app switch or file picker never reparents Navigator.
+          // Keep MediaQuery, Directionality, Stack, Listener, Focus, and TouchAura permanently mounted
+          // so toggling the privacy shield on app switch or file picker never reparents Navigator
+          // or leaves Directionality-dependent shield widgets without an ancestor.
           return MediaQuery(
             data: mq.copyWith(
               textScaler: adjustedTextScaler,
               disableAnimations: reduceMotion ? true : mq.disableAnimations,
             ),
-            child: Stack(
-              textDirection: TextDirection.ltr,
-              children: [
-                Listener(
-                  behavior: HitTestBehavior.translucent,
-                  onPointerDown: (_) => _lastActivity = DateTime.now(),
-                  onPointerSignal: (_) => _lastActivity = DateTime.now(),
-                  child: Focus(
-                    canRequestFocus: false,
-                    skipTraversal: true,
-                    onKeyEvent: (_, __) {
-                      _lastActivity = DateTime.now();
-                      return KeyEventResult.ignored;
-                    },
-                    child: TouchAura(
-                      isDark: _isDarkMode,
-                      child: child ?? const SizedBox.shrink(),
+            child: Directionality(
+              textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+              child: Stack(
+                textDirection: TextDirection.ltr,
+                children: [
+                  Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: (_) => _lastActivity = DateTime.now(),
+                    onPointerSignal: (_) => _lastActivity = DateTime.now(),
+                    child: Focus(
+                      canRequestFocus: false,
+                      skipTraversal: true,
+                      onKeyEvent: (_, __) {
+                        _lastActivity = DateTime.now();
+                        return KeyEventResult.ignored;
+                      },
+                      child: TouchAura(
+                        isDark: _isDarkMode,
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
-                ),
-                if (_obscured)
-                  Positioned.fill(child: _PrivacyShield(isDark: _isDarkMode)),
-              ],
+                  if (_obscured)
+                    Positioned.fill(child: _PrivacyShield(isDark: _isDarkMode)),
+                ],
+              ),
             ),
           );
         },
@@ -698,15 +702,19 @@ class _PrivacyShield extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: isDark ? const Color(0xFF000000) : AppColors.background,
-      child: Center(
-        child: Icon(
-          LucideIcons.lock,
-          size: 40,
-          color: isDark
-              ? AppColors.darkTextSecondary
-              : AppColors.onSurfaceVariant,
+    return Directionality(
+      textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+      child: ColoredBox(
+        color: isDark ? const Color(0xFF000000) : AppColors.background,
+        child: Center(
+          child: Icon(
+            LucideIcons.lock,
+            size: 40,
+            textDirection: TextDirection.ltr,
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.onSurfaceVariant,
+          ),
         ),
       ),
     );
