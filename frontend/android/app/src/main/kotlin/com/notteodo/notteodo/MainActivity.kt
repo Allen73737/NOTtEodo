@@ -63,6 +63,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleTileIntent(intent)
     }
 
@@ -144,14 +145,16 @@ class MainActivity : FlutterFragmentActivity() {
             ?: intent.getStringExtra("route")
             ?: dataTarget
 
-        thread {
-            Thread.sleep(400)
-            runOnUiThread {
-                if (actionExtra != null) {
-                    focusActionChannel?.invokeMethod("onQuickTileAction", mapOf("action" to actionExtra))
-                }
-                if (target != null && target.isNotBlank()) {
-                    focusActionChannel?.invokeMethod("onDeepLink", mapOf("target" to target))
+        if (actionExtra != null || (target != null && target.isNotBlank())) {
+            thread {
+                Thread.sleep(400)
+                runOnUiThread {
+                    if (actionExtra != null) {
+                        focusActionChannel?.invokeMethod("onQuickTileAction", mapOf("action" to actionExtra))
+                    }
+                    if (target != null && target.isNotBlank()) {
+                        focusActionChannel?.invokeMethod("onDeepLink", mapOf("target" to target))
+                    }
                 }
             }
         }

@@ -393,9 +393,8 @@ class _NOTtEodoAppState extends ConsumerState<NOTtEodoApp>
       if (obscure != _obscured) setState(() => _obscured = obscure);
     }
     if (state == AppLifecycleState.paused) {
-      // Leaving the app: bring the home-screen widget up to date with today's data.
+      // Leaving the app: sync cached widget data without invoking offscreen GPU rendering during teardown.
       syncHomescreenFastCache(ref);
-      unawaited(HomescreenWidgetService().refreshPinned());
     }
     if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
@@ -411,6 +410,9 @@ class _NOTtEodoAppState extends ConsumerState<NOTtEodoApp>
         _lock();
       }
       StreakAchievementService.checkAndUpdateStreak(ref, null);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(HomescreenWidgetService().refreshPinned());
+      });
     }
   }
 
@@ -555,44 +557,42 @@ class _NOTtEodoAppState extends ConsumerState<NOTtEodoApp>
         themeAnimationDuration: Duration.zero,
         navigatorKey: _navigatorKey,
         builder: (context, child) {
-          Widget content = TouchAura(
-              isDark: _isDarkMode, child: child ?? const SizedBox.shrink());
-          // The user's text size choice multiplies the system setting rather than replacing it.
-          if (textFactor != 1.0) {
-            final mq = MediaQuery.of(context);
-            content = MediaQuery(
-              data: mq.copyWith(
-                  textScaler: TextScaler.linear(
-                      mq.textScaler.scale(16) / 16 * textFactor)),
-              child: content,
-            );
-          }
-          // Any touch, scroll or key press counts as activity for auto-lock.
-          content = Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: (_) => _lastActivity = DateTime.now(),
-            onPointerSignal: (_) => _lastActivity = DateTime.now(),
-            child: Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              onKeyEvent: (_, __) {
-                _lastActivity = DateTime.now();
-                return KeyEventResult.ignored;
-              },
-              child: content,
+          final mq = MediaQuery.of(context);
+          final adjustedTextScaler = textFactor != 1.0
+              ? TextScaler.linear(mq.textScaler.scale(16) / 16 * textFactor)
+              : mq.textScaler;
+          // Keep MediaQuery, Stack, Listener, Focus, and TouchAura permanently mounted
+          // so toggling the privacy shield on app switch or file picker never reparents Navigator.
+          return MediaQuery(
+            data: mq.copyWith(
+              textScaler: adjustedTextScaler,
+              disableAnimations: reduceMotion ? true : mq.disableAnimations,
+            ),
+            child: Stack(
+              textDirection: TextDirection.ltr,
+              children: [
+                Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: (_) => _lastActivity = DateTime.now(),
+                  onPointerSignal: (_) => _lastActivity = DateTime.now(),
+                  child: Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    onKeyEvent: (_, __) {
+                      _lastActivity = DateTime.now();
+                      return KeyEventResult.ignored;
+                    },
+                    child: TouchAura(
+                      isDark: _isDarkMode,
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+                if (_obscured)
+                  Positioned.fill(child: _PrivacyShield(isDark: _isDarkMode)),
+              ],
             ),
           );
-          if (_obscured) {
-            content = Stack(children: [
-              content,
-              Positioned.fill(child: _PrivacyShield(isDark: _isDarkMode))
-            ]);
-          }
-          if (!reduceMotion) return content;
-          // Every Reveal, presence and transition in the motion system reads this flag.
-          return MediaQuery(
-              data: MediaQuery.of(context).copyWith(disableAnimations: true),
-              child: content);
         },
         home: AnimatedSwitcher(
           duration: const Duration(milliseconds: 700),

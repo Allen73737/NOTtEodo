@@ -77,7 +77,7 @@ class _NotesEditorialViewState extends ConsumerState<NotesEditorialView> {
 
   Future<void> _import() async {
     final doc = await DocumentIngestionService().pickAndParseDocument();
-    if (doc == null) return;
+    if (!mounted || doc == null) return;
     final note = DocumentIngestionService().toNoteItem(doc);
     ref.read(notesProvider.notifier).addNote(title: note.title, content: note.content, space: note.space, tag: note.tag, excerpt: note.excerpt);
   }

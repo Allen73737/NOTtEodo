@@ -98,6 +98,14 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Prevent permanent blank/frozen screen after app-switcher resume or file picker return
+             caused by Android SurfaceControl sync and Impeller Vulkan swapchain loss on Mali/MediaTek GPUs. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.DisableSurfaceControl"
+            android:value="true" />
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
         <!-- NOTtEodo Aesthetic Homescreen Widget Provider -->
         <receiver
             android:name=".NotteodoWidgetProvider"

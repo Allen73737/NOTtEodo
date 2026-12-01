@@ -35,7 +35,7 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
   Future<void> _importCsv() async {
     try {
       final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt']);
-      if (files.isEmpty) return;
+      if (!mounted || files.isEmpty) return;
       final text = utf8.decode(await files.first.xFile.readAsBytes(), allowMalformed: true);
       final rows = DataPortabilityService.expensesFromCsv(text);
       if (rows.isEmpty) {

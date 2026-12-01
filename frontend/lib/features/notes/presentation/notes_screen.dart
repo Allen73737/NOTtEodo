@@ -57,23 +57,22 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
   Future<void> _importDocument(BuildContext context) async {
     final doc = await DocumentIngestionService().pickAndParseDocument();
-    if (doc != null) {
-      final note = DocumentIngestionService().toNoteItem(doc, space: _selectedSpace == 'All Spaces' ? 'General Space' : _selectedSpace);
-      ref.read(notesProvider.notifier).addNote(
-        title: note.title,
-        content: note.content,
-        space: note.space,
-        tag: note.tag,
-        excerpt: note.excerpt,
+    if (!mounted || doc == null) return;
+    final note = DocumentIngestionService().toNoteItem(doc, space: _selectedSpace == 'All Spaces' ? 'General Space' : _selectedSpace);
+    ref.read(notesProvider.notifier).addNote(
+      title: note.title,
+      content: note.content,
+      space: note.space,
+      tag: note.tag,
+      excerpt: note.excerpt,
+    );
+    if (context.mounted) {
+      AppToastEngine().notify(
+        title: 'Document Ingested into Notes',
+        message: 'Ingested "${doc.fileName}" (${doc.content.length} characters).',
+        actionLabel: 'Open in RAG AI',
+        onAction: () => showNotesRagModal(context, notes: [note]),
       );
-      if (context.mounted) {
-        AppToastEngine().notify(
-          title: 'Document Ingested into Notes',
-          message: 'Ingested "${doc.fileName}" (${doc.content.length} characters).',
-          actionLabel: 'Open in RAG AI',
-          onAction: () => showNotesRagModal(context, notes: [note]),
-        );
-      }
     }
   }
 

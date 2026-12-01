@@ -57,6 +57,7 @@ class _TouchAuraState extends State<TouchAura> with SingleTickerProviderStateMix
 
   @override
   void dispose() {
+    _ticker.stop(canceled: true);
     _ticker.dispose();
     _clock.dispose();
     super.dispose();
