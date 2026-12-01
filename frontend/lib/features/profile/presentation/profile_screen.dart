@@ -248,14 +248,17 @@ class ProfileScreen extends ConsumerWidget {
                           Row(
                             children: [
                               Flexible(
-                                child: Text(
-                                  name,
-                                  style: GoogleFonts.bodoniModa(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: settings.displayName.isEmpty ? subtextColor : primaryTextColor,
+                                child: GestureDetector(
+                                  onDoubleTap: () => _editName(context, ref),
+                                  child: Text(
+                                    name,
+                                    style: GoogleFonts.bodoniModa(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      color: settings.displayName.isEmpty ? subtextColor : primaryTextColor,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               IconButton(

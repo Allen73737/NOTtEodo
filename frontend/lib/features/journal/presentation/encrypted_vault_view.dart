@@ -206,13 +206,16 @@ class _EncryptedVaultViewState extends ConsumerState<EncryptedVaultView> {
         return Material(
           color: isDark ? const Color(0xFF0A0A0A) : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          child: ListTile(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            leading: Icon(LucideIcons.lock, color: isDark ? AppColors.goldLight : AppColors.secondary),
-            title: Text(m.title, style: GoogleFonts.bodoniModa(fontWeight: FontWeight.bold, color: primaryTextColor)),
-            subtitle: Text('${DateLabels.long(m.createdAt)} · ${m.excerpt}',
-                maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor)),
-            onTap: () => openEntryEditor(context, EntryKind.memoir, editing: m),
+          child: GestureDetector(
+            onDoubleTap: () => openEntryEditor(context, EntryKind.memoir, editing: m, startEditing: true),
+            child: ListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              leading: Icon(LucideIcons.lock, color: isDark ? AppColors.goldLight : AppColors.secondary),
+              title: Text(m.title, style: GoogleFonts.bodoniModa(fontWeight: FontWeight.bold, color: primaryTextColor)),
+              subtitle: Text('${DateLabels.long(m.createdAt)} · ${m.excerpt}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor)),
+              onTap: () => openEntryEditor(context, EntryKind.memoir, editing: m),
+            ),
           ),
         );
       },

@@ -74,6 +74,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                 BentoPod(
                   style: PodTextureStyle.glass,
                   padding: const EdgeInsets.fromLTRB(24, 20, 14, 24),
+                  onDoubleTap: () => openEntryEditor(context, EntryKind.memoir, editing: activeMemoir, startEditing: true),
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 420),
                     switchInCurve: Motion.silk,
@@ -176,6 +177,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                               style: PodTextureStyle.paper,
                               padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
                               onTap: () => setState(() => _selectedMemoirIndex = idx),
+                              onDoubleTap: () => openEntryEditor(context, EntryKind.memoir, editing: memoir, startEditing: true),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [

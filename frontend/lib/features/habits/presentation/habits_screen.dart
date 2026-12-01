@@ -103,6 +103,7 @@ class HabitsScreen extends ConsumerWidget {
                     onToggle: () => _toggleHabit(context, ref, habit),
                     onToggleDay: (day) => ref.read(habitsProvider.notifier).toggleHabit(habit.id, on: day),
                     onEdit: () => openEntryEditor(context, EntryKind.habit, editing: habit),
+                    onDoubleTap: () => openEntryEditor(context, EntryKind.habit, editing: habit, startEditing: true),
                   ),
                 ),
               ),
@@ -120,6 +121,7 @@ class _HabitTile extends StatelessWidget {
   final VoidCallback onToggle;
   final ValueChanged<DateTime> onToggleDay;
   final VoidCallback onEdit;
+  final VoidCallback? onDoubleTap;
 
   const _HabitTile({
     required this.habit,
@@ -127,6 +129,7 @@ class _HabitTile extends StatelessWidget {
     required this.onToggle,
     required this.onToggleDay,
     required this.onEdit,
+    this.onDoubleTap,
   });
 
   @override
@@ -140,6 +143,7 @@ class _HabitTile extends StatelessWidget {
       style: PodTextureStyle.paper,
       padding: const EdgeInsets.fromLTRB(18, 16, 8, 16),
       onTap: onToggle,
+      onDoubleTap: onDoubleTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

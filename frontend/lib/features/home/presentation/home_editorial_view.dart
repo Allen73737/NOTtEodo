@@ -240,6 +240,7 @@ class _HomeEditorialViewState extends ConsumerState<HomeEditorialView> {
                   title: e.title,
                   meta: '${e.durationMinutes} min',
                   onTap: () => openEntryEditor(context, EntryKind.event, editing: e),
+                  onDoubleTap: () => openEntryEditor(context, EntryKind.event, editing: e, startEditing: true),
                 ),
               for (final t in dueToday.take(6))
                 EditorialEntry(
@@ -250,6 +251,7 @@ class _HomeEditorialViewState extends ConsumerState<HomeEditorialView> {
                   title: t.title,
                   meta: t.isOverdue(DateTime(now.year, now.month, now.day)) ? 'Overdue · ${DateLabels.short(t.dueAt!)}' : DateLabels.time(t.dueAt!),
                   onLeadingTap: () => tasks.toggleTask(t.id),
+                  onDoubleTap: () => openEntryEditor(context, EntryKind.task, editing: t, startEditing: true),
                   onSwipeRight: EditorialSwipe(label: 'Done', onSwipe: () => tasks.toggleTask(t.id)),
                   onSwipeLeft: EditorialSwipe(label: 'Tomorrow', onSwipe: () => tasks.moveToTomorrow(t.id)),
                 ),
@@ -334,6 +336,7 @@ class _HomeEditorialViewState extends ConsumerState<HomeEditorialView> {
                 title: n.title.isEmpty ? 'Untitled' : n.title,
                 meta: n.date,
                 onTap: () => pushEditorial(context, NoteReader(noteId: n.id)),
+                onDoubleTap: () => openEntryEditor(context, EntryKind.note, editing: n, startEditing: true),
               ),
             _more('Notebook', 1),
           ],
@@ -357,6 +360,7 @@ class _HomeEditorialViewState extends ConsumerState<HomeEditorialView> {
                   title: m.title,
                   meta: 'On this day · ${DateLabels.long(m.createdAt)}',
                   onTap: () => pushEditorial(context, MemoirReader(memoirId: m.id)),
+                  onDoubleTap: () => openEntryEditor(context, EntryKind.memoir, editing: m, startEditing: true),
                 ),
             _more('Journal', 7),
           ],

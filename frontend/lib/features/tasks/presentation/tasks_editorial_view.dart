@@ -274,6 +274,7 @@ class _TasksEditorialViewState extends ConsumerState<TasksEditorialView> {
       done: t.completed,
       onLeadingTap: () => _toggle(t),
       onTap: () => setState(() => _expanded = expanded ? null : t.id),
+      onDoubleTap: () => openEntryEditor(context, EntryKind.task, editing: t, startEditing: true),
       onLongPress: () => _menu(t),
       onSwipeRight: EditorialSwipe(label: t.completed ? 'Undo' : 'Done', onSwipe: () => _toggle(t)),
       onSwipeLeft: EditorialSwipe(label: 'Delete', removes: true, onSwipe: () => _tasks.deleteTask(t.id)),

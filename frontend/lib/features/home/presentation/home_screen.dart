@@ -2124,6 +2124,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       style: PodTextureStyle.paper,
       padding: const EdgeInsets.all(18),
       onTap: note == null ? null : () => openEntryEditor(context, EntryKind.note, editing: note),
+      onDoubleTap: note == null ? null : () => openEntryEditor(context, EntryKind.note, editing: note, startEditing: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

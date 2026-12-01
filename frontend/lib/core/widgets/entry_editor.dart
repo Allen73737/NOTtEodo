@@ -971,10 +971,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                                           ),
-                                          onPressed: () {
-                                            SanctuaryHapticEngine.selection();
-                                            setState(() => _reading = false);
-                                          },
+                                          onPressed: _enterEditMode,
                                           icon: const Icon(LucideIcons.pencil, size: 14, color: Colors.white),
                                           label: Text('Edit', style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.white)),
                                         ),
@@ -1153,6 +1150,12 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         _ => null,
       };
 
+  void _enterEditMode() {
+    if (!_reading) return;
+    SanctuaryHapticEngine.selection();
+    setState(() => _reading = false);
+  }
+
   Widget _readerView(Color text, Color sub, Color accent, bool isDark) {
     final notesFont = ref.watch(appSettingsProvider.select((s) => s.fontFamilyNotes));
     final bodyStyle = widget.kind == EntryKind.note && notesFont != 'Default'
@@ -1165,13 +1168,19 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     final habit = widget.editing is HabitItem ? ref.watch(habitsProvider).where((h) => h.id == (widget.editing as HabitItem).id).firstOrNull : null;
     final hasAudio = _audioAttachmentUrl != null && _audioAttachmentUrl!.isNotEmpty;
 
-    return Scrollbar(
-      controller: _readScroll,
-      child: SingleChildScrollView(
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onDoubleTap: _enterEditMode,
+      child: Scrollbar(
         controller: _readScroll,
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-        child: SelectionArea(
-          child: Column(
+        child: SingleChildScrollView(
+          controller: _readScroll,
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+          child: SelectionArea(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onDoubleTap: _enterEditMode,
+              child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (image != null && image.isNotEmpty) ...[
@@ -1269,8 +1278,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                     ? Text(body, style: bodyStyle.copyWith(color: accent))
                     : RichNoteText(text: _readBody, style: bodyStyle, accent: accent, muted: sub, onToggleLine: _toggleReadLine)
               else if (widget.kind != EntryKind.habit)
-                Text('Nothing written here yet. Tap Edit to add more.', style: GoogleFonts.dmSans(fontSize: 14, color: sub)),
+                Text('Nothing written here yet. Double-tap or tap Edit to add more.', style: GoogleFonts.dmSans(fontSize: 14, color: sub)),
             ],
+          ),
+            ),
           ),
         ),
       ),

@@ -483,6 +483,7 @@ class EditorialEntry extends StatefulWidget {
   final bool emphasised;
   final int maxLines;
   final VoidCallback? onTap;
+  final VoidCallback? onDoubleTap;
   final VoidCallback? onLongPress;
   final VoidCallback? onLeadingTap;
   final EditorialSwipe? onSwipeRight;
@@ -505,6 +506,7 @@ class EditorialEntry extends StatefulWidget {
     this.emphasised = false,
     this.maxLines = 2,
     this.onTap,
+    this.onDoubleTap,
     this.onLongPress,
     this.onLeadingTap,
     this.onSwipeRight,
@@ -526,123 +528,130 @@ class _EditorialEntryState extends State<EditorialEntry> {
     final ed = Ed.of(context);
     final titleStyle = widget.emphasised ? ed.title.copyWith(fontSize: 21) : ed.entry;
 
-    Widget row = Padding(
-      padding: EdgeInsets.symmetric(vertical: EditorialMode.rowPadding),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (widget.leading != null)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.onLeadingTap == null
-                  ? null
-                  : () {
-                      HapticFeedback.lightImpact();
-                      widget.onLeadingTap!();
-                    },
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 24),
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 14, top: 1),
-                  child: AnimatedSwitcher(
-                    duration: Motion.standard,
-                    switchInCurve: Motion.settle,
-                    transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
-                    child: Text(
-                      widget.leading!,
-                      key: ValueKey(widget.leading),
-                      style: ed.entry.copyWith(color: widget.leadingColor ?? ed.muted, fontFeatures: const [FontFeature.tabularFigures()]),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          if (widget.gutter != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 12, top: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (widget.isUrgent)
-                    Container(
-                      width: 2,
-                      height: 12,
-                      margin: const EdgeInsets.only(right: 4),
-                      decoration: BoxDecoration(color: ed.accent, borderRadius: BorderRadius.circular(1)),
-                    ),
-                  Text(
-                    widget.gutter!,
-                    style: GoogleFonts.dmSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: widget.isUrgent ? ed.accent : ed.muted,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (widget.imageUrl != null && widget.imageUrl!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 14, top: 2),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: EditorialImage(widget.imageUrl!, semanticLabel: widget.title),
-                ),
-              ),
-            ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedDefaultTextStyle(
+    final leadingWidget = widget.leading == null
+        ? null
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onLeadingTap == null
+                ? null
+                : () {
+                    HapticFeedback.lightImpact();
+                    widget.onLeadingTap!();
+                  },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 24),
+              child: Padding(
+                padding: const EdgeInsets.only(right: 14, top: 1),
+                child: AnimatedSwitcher(
                   duration: Motion.standard,
-                  curve: Motion.silk,
-                  style: titleStyle.copyWith(
-                    color: widget.done ? ed.faint : ed.ink,
-                    decoration: widget.done ? TextDecoration.lineThrough : TextDecoration.none,
-                    decorationColor: ed.faint,
+                  switchInCurve: Motion.settle,
+                  transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
+                  child: Text(
+                    widget.leading!,
+                    key: ValueKey(widget.leading),
+                    style: ed.entry.copyWith(color: widget.leadingColor ?? ed.muted, fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
-                  child: Text(widget.title, maxLines: widget.maxLines, overflow: TextOverflow.ellipsis),
                 ),
-                if (widget.meta != null && widget.meta!.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(widget.meta!, style: ed.meta, maxLines: 2, overflow: TextOverflow.ellipsis),
-                ],
-                if (widget.below != null)
-                  AnimatedSize(duration: Motion.standard, curve: Motion.silk, alignment: Alignment.topLeft, child: widget.below!),
+              ),
+            ),
+          );
+
+    Widget contentRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (leadingWidget != null && widget.onLeadingTap == null) leadingWidget,
+        if (widget.gutter != null)
+          Padding(
+            padding: const EdgeInsets.only(right: 12, top: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.isUrgent)
+                  Container(
+                    width: 2,
+                    height: 12,
+                    margin: const EdgeInsets.only(right: 4),
+                    decoration: BoxDecoration(color: ed.accent, borderRadius: BorderRadius.circular(1)),
+                  ),
+                Text(
+                  widget.gutter!,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: widget.isUrgent ? ed.accent : ed.muted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ],
             ),
           ),
-          if (widget.trailingWidget != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 14, top: 1),
-              child: widget.trailingWidget!,
-            )
-          else if (widget.trailing != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 16, top: 1),
-              child: Text(
-                widget.trailing!,
-                style: ed.entry.copyWith(
-                  color: widget.done ? ed.faint : ed.ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+        if (widget.imageUrl != null && widget.imageUrl!.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(right: 14, top: 2),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: EditorialImage(widget.imageUrl!, semanticLabel: widget.title),
               ),
             ),
-        ],
-      ),
+          ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedDefaultTextStyle(
+                duration: Motion.standard,
+                curve: Motion.silk,
+                style: titleStyle.copyWith(
+                  color: widget.done ? ed.faint : ed.ink,
+                  decoration: widget.done ? TextDecoration.lineThrough : TextDecoration.none,
+                  decorationColor: ed.faint,
+                ),
+                child: Text(widget.title, maxLines: widget.maxLines, overflow: TextOverflow.ellipsis),
+              ),
+              if (widget.meta != null && widget.meta!.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(widget.meta!, style: ed.meta, maxLines: 2, overflow: TextOverflow.ellipsis),
+              ],
+              if (widget.below != null)
+                AnimatedSize(duration: Motion.standard, curve: Motion.silk, alignment: Alignment.topLeft, child: widget.below!),
+            ],
+          ),
+        ),
+        if (widget.trailingWidget != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 14, top: 1),
+            child: widget.trailingWidget!,
+          )
+        else if (widget.trailing != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 16, top: 1),
+            child: Text(
+              widget.trailing!,
+              style: ed.entry.copyWith(
+                color: widget.done ? ed.faint : ed.ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+      ],
     );
 
-    row = GestureDetector(
+    contentRow = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _down = true),
       onTapCancel: () => setState(() => _down = false),
       onTapUp: (_) => setState(() => _down = false),
       onTap: widget.onTap,
+      onDoubleTap: widget.onDoubleTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              setState(() => _down = false);
+              widget.onDoubleTap!();
+            },
       onLongPress: widget.onLongPress == null
           ? null
           : () {
@@ -650,7 +659,17 @@ class _EditorialEntryState extends State<EditorialEntry> {
               setState(() => _down = false);
               widget.onLongPress!();
             },
-      child: AnimatedOpacity(duration: Motion.quick, opacity: _down ? 0.55 : 1, child: row),
+      child: AnimatedOpacity(duration: Motion.quick, opacity: _down ? 0.55 : 1, child: contentRow),
+    );
+
+    Widget row = Padding(
+      padding: EdgeInsets.symmetric(vertical: EditorialMode.rowPadding),
+      child: (leadingWidget != null && widget.onLeadingTap != null)
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [leadingWidget, Expanded(child: contentRow)],
+            )
+          : contentRow,
     );
 
     final right = widget.onSwipeRight, left = widget.onSwipeLeft;
@@ -967,6 +986,7 @@ class EditorialDetail extends StatelessWidget {
   final String? standfirst;
   final List<Widget> children;
   final List<(String, VoidCallback)> actions;
+  final VoidCallback? onDoubleTap;
 
   const EditorialDetail({
     super.key,
@@ -975,42 +995,56 @@ class EditorialDetail extends StatelessWidget {
     this.standfirst,
     required this.children,
     this.actions = const [],
+    this.onDoubleTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final ed = Ed.of(context);
+    Widget content = CustomScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+          sliver: SliverToBoxAdapter(
+            child: EditorialMasthead(kicker: kicker, title: title, standfirst: standfirst),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 48),
+          sliver: SliverList.list(children: children),
+        ),
+      ],
+    );
+    if (onDoubleTap != null) {
+      content = GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onDoubleTap: () {
+          HapticFeedback.selectionClick();
+          onDoubleTap!();
+        },
+        child: content,
+      );
+    }
     return Scaffold(
       backgroundColor: ed.paper,
       body: SafeArea(
-        child: CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverPadding(
+        child: Column(
+          children: [
+            Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  children: [
-                    EditorialAction(label: '←  Back', muted: true, onTap: () => Navigator.maybePop(context)),
-                    const Spacer(),
-                    for (final (label, onTap) in actions) ...[
-                      const SizedBox(width: 18),
-                      EditorialAction(label: label, onTap: onTap),
-                    ],
+              child: Row(
+                children: [
+                  EditorialAction(label: '←  Back', muted: true, onTap: () => Navigator.maybePop(context)),
+                  const Spacer(),
+                  for (final (label, onTap) in actions) ...[
+                    const SizedBox(width: 18),
+                    EditorialAction(label: label, onTap: onTap),
                   ],
-                ),
+                ],
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              sliver: SliverToBoxAdapter(
-                child: EditorialMasthead(kicker: kicker, title: title, standfirst: standfirst),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 48),
-              sliver: SliverList.list(children: children),
-            ),
+            Expanded(child: content),
           ],
         ),
       ),

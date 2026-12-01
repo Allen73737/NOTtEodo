@@ -247,6 +247,7 @@ class MoodboardScreen extends ConsumerWidget {
                         date: pin.date,
                         imageUrl: pin.imageUrl,
                         handwrittenNote: pin.note,
+                        onDoubleTap: () => openEntryEditor(context, EntryKind.pin, editing: pin, startEditing: true),
                       ),
                       Positioned(
                         top: 8,

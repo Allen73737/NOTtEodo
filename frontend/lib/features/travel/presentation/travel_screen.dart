@@ -171,6 +171,7 @@ class _TravelScreenState extends ConsumerState<TravelScreen> {
               style: PodTextureStyle.glass,
               padding: EdgeInsets.zero,
               onTap: () => openEntryEditor(context, EntryKind.trip, editing: trip),
+              onDoubleTap: () => openEntryEditor(context, EntryKind.trip, editing: trip, startEditing: true),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

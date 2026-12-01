@@ -131,6 +131,7 @@ class _PlannerEditorialViewState extends ConsumerState<PlannerEditorialView> {
                 title: e.title,
                 meta: ['until ${DateFormat('HH:mm').format(e.endsAt)}', if (e.notes.isNotEmpty) e.notes].join('  ·  '),
                 onTap: () => openEntryEditor(context, EntryKind.event, editing: e),
+                onDoubleTap: () => openEntryEditor(context, EntryKind.event, editing: e, startEditing: true),
                 onLongPress: () => showEditorialMenu(context, title: e.title, items: [
                   EditorialMenuItem('Edit', () => openEntryEditor(context, EntryKind.event, editing: e, startEditing: true)),
                   EditorialMenuItem('Delete', () => n.deleteEvent(e.id), destructive: true),
@@ -157,6 +158,7 @@ class _PlannerEditorialViewState extends ConsumerState<PlannerEditorialView> {
                 done: t.completed,
                 onLeadingTap: () => n.toggleTask(t.id),
                 onTap: () => openEntryEditor(context, EntryKind.task, editing: t),
+                onDoubleTap: () => openEntryEditor(context, EntryKind.task, editing: t, startEditing: true),
                 onSwipeRight: EditorialSwipe(label: t.completed ? 'Undo' : 'Done', onSwipe: () => n.toggleTask(t.id)),
                 onSwipeLeft: t.completed ? null : EditorialSwipe(label: 'Tomorrow', onSwipe: () => n.moveToTomorrow(t.id, now: _day)),
               );
@@ -178,6 +180,7 @@ class _PlannerEditorialViewState extends ConsumerState<PlannerEditorialView> {
                 title: h.title,
                 meta: h.time,
                 onLeadingTap: DateLabels.isSameDay(_day, today) ? () => ref.read(habitsProvider.notifier).bump(h.id, by: done ? -1 : 1) : null,
+                onDoubleTap: () => openEntryEditor(context, EntryKind.habit, editing: h, startEditing: true),
               );
             },
           ),

@@ -530,6 +530,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: GestureDetector(
             onTap: () => openEntryEditor(context, EntryKind.task, editing: task),
+            onDoubleTap: () => openEntryEditor(context, EntryKind.task, editing: task, startEditing: true),
             child: BentoPod(
               style: PodTextureStyle.paper,
               showWaxSeal: isDone,

@@ -111,6 +111,7 @@ class _NotesEditorialViewState extends ConsumerState<NotesEditorialView> {
       leadingColor: Ed.of(context).accent,
       maxLines: 2,
       onTap: () => pushEditorial(context, NoteReader(noteId: n.id)),
+      onDoubleTap: () => openEntryEditor(context, EntryKind.note, editing: n, startEditing: true),
       onLongPress: () => _menu(n),
       onSwipeRight: EditorialSwipe(
         label: n.isPinned ? 'Unpin' : 'Pin',
@@ -321,6 +322,7 @@ class NoteReader extends ConsumerWidget {
     return EditorialDetail(
       kicker: [note.space == 'General Space' ? 'Note' : note.space, if (note.group != null) note.group!, 'edited ${note.date}'].join('  ·  '),
       title: note.title.isEmpty ? 'Untitled' : note.title,
+      onDoubleTap: () => openEntryEditor(context, EntryKind.note, editing: note, startEditing: true),
       actions: [
         ('Copy', () => copyToClipboard('${note.title}\n\n${note.body}', what: 'Note')),
         ('Edit', () => openEntryEditor(context, EntryKind.note, editing: note, startEditing: true)),

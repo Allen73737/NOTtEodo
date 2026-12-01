@@ -123,6 +123,7 @@ class _WardrobeEditorialViewState extends ConsumerState<WardrobeEditorialView> {
               leadingColor: Ed.of(context).accent,
               imageUrl: o.imageUrl,
               onTap: () => pushEditorial(context, _OutfitPage(outfitId: o.id)),
+              onDoubleTap: () => openEntryEditor(context, EntryKind.outfit, editing: o, startEditing: true),
               onLongPress: () => showEditorialMenu(context, title: o.title, subtitle: meta(o), items: [
                 EditorialMenuItem(worn ? 'Not worn today' : 'Wearing it today', () => wear(o)),
                 EditorialMenuItem(o.cost > 0 ? 'Change cost (${money(o.cost)})' : 'Add what it cost', () => setCost(o)),
@@ -153,6 +154,7 @@ class _OutfitPage extends ConsumerWidget {
     return EditorialDetail(
       kicker: [o.tag, o.fabric, o.weather].where((s) => s.trim().isNotEmpty).join('  ·  '),
       title: o.title,
+      onDoubleTap: () => openEntryEditor(context, EntryKind.outfit, editing: o, startEditing: true),
       actions: [
         ('Wore it', () => ref.read(wardrobeProvider.notifier).toggleWorn(o.id)),
         ('Edit', () => openEntryEditor(context, EntryKind.outfit, editing: o, startEditing: true)),

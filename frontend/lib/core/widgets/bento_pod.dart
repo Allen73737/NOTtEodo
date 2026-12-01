@@ -19,6 +19,7 @@ class BentoPod extends ConsumerStatefulWidget implements SelfRevealing {
   final Widget child;
   final PodTextureStyle style;
   final VoidCallback? onTap;
+  final VoidCallback? onDoubleTap;
   final EdgeInsetsGeometry? padding;
   final bool showWaxSeal;
   final WaxSealType waxSealType;
@@ -34,6 +35,7 @@ class BentoPod extends ConsumerStatefulWidget implements SelfRevealing {
     required this.child,
     this.style = PodTextureStyle.glass,
     this.onTap,
+    this.onDoubleTap,
     this.padding,
     this.showWaxSeal = false,
     this.waxSealType = WaxSealType.monogramN,
@@ -94,7 +96,7 @@ class _BentoPodState extends ConsumerState<BentoPod> with TickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tappable = widget.onTap != null;
+    final tappable = widget.onTap != null || widget.onDoubleTap != null;
 
     String cardStyle = 'bento';
     try {
@@ -126,10 +128,18 @@ class _BentoPodState extends ConsumerState<BentoPod> with TickerProviderStateMix
       pod = Pressable(
         pressedScale: isEditorial ? 0.99 : 0.975,
         hoverLift: isEditorial ? 1.0 : 4.0,
-        onTap: () {
-          HapticFeedback.lightImpact();
-          widget.onTap!();
-        },
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                widget.onTap!();
+              },
+        onDoubleTap: widget.onDoubleTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                widget.onDoubleTap!();
+              },
         onLongPress: peekable ? _startPeek : null,
         child: peekable ? RepaintBoundary(key: _picture, child: pod) : pod,
       );

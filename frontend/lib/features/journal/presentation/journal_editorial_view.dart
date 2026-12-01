@@ -138,6 +138,7 @@ class _JournalEditorialViewState extends ConsumerState<JournalEditorialView> {
       ].join('\n'),
       leading: '${m.createdAt.day}'.padLeft(2, '0'),
       onTap: () => pushEditorial(context, MemoirReader(memoirId: m.id)),
+      onDoubleTap: () => openEntryEditor(context, EntryKind.memoir, editing: m, startEditing: true),
       onLongPress: () => showEditorialMenu(context, title: m.title, subtitle: DateLabels.long(m.createdAt), items: [
         EditorialMenuItem('Read', () => pushEditorial(context, MemoirReader(memoirId: m.id))),
         EditorialMenuItem('Edit', () => openEntryEditor(context, EntryKind.memoir, editing: m, startEditing: true)),
@@ -173,6 +174,7 @@ class MemoirReader extends ConsumerWidget {
     return EditorialDetail(
       kicker: '${DateLabels.long(m.createdAt)}  ·  ${DateLabels.time(m.createdAt)}  ·  ${m.mood}',
       title: m.title,
+      onDoubleTap: () => openEntryEditor(context, EntryKind.memoir, editing: m, startEditing: true),
       actions: [
         ('Copy', () => copyToClipboard('${m.title}\n\n${m.excerpt}', what: 'Entry')),
         ('Edit', () => openEntryEditor(context, EntryKind.memoir, editing: m, startEditing: true)),

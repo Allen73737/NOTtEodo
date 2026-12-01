@@ -11,6 +11,7 @@ import 'reveal.dart';
 class Pressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onDoubleTap;
   final VoidCallback? onLongPress;
 
   /// Scale while held down.
@@ -25,6 +26,7 @@ class Pressable extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.onDoubleTap,
     this.onLongPress,
     this.pressedScale = 0.96,
     this.hoverLift = 2,
@@ -83,17 +85,18 @@ class _PressableState extends State<Pressable> with TickerProviderStateMixin {
       },
     );
 
-    if (widget.onTap != null || widget.onLongPress != null) {
+    if (widget.onTap != null || widget.onDoubleTap != null || widget.onLongPress != null) {
       content = GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.enabled ? widget.onTap : null,
+        onDoubleTap: widget.enabled ? widget.onDoubleTap : null,
         onLongPress: widget.enabled ? widget.onLongPress : null,
         child: content,
       );
     }
 
     return MouseRegion(
-      cursor: widget.onTap != null && widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
+      cursor: (widget.onTap != null || widget.onDoubleTap != null) && widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => widget.enabled ? _hover.forward() : null,
       onExit: (_) => _hover.reverse(),
       child: Listener(

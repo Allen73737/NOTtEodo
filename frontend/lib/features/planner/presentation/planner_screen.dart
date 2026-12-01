@@ -336,6 +336,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               title: trip.title,
               subtitle: '${trip.destination} · ${trip.date}',
               onTap: () => openEntryEditor(context, EntryKind.trip, editing: trip),
+              onDoubleTap: () => openEntryEditor(context, EntryKind.trip, editing: trip, startEditing: true),
             ),
           for (final e in visibleEvents)
             _AgendaTile(
@@ -348,6 +349,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               endTime: e.endsAt,
               itemId: e.id,
               onTap: () => openEntryEditor(context, EntryKind.event, editing: e),
+              onDoubleTap: () => openEntryEditor(context, EntryKind.event, editing: e, startEditing: true),
             ),
           if (_selectedHour == null)
             for (final t in dayTasks)
@@ -363,6 +365,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                 itemId: t.id,
                 onIconTap: () => ref.read(tasksProvider.notifier).toggleTask(t.id),
                 onTap: () => openEntryEditor(context, EntryKind.task, editing: t),
+                onDoubleTap: () => openEntryEditor(context, EntryKind.task, editing: t, startEditing: true),
               ),
 
           if (visibleEvents.isEmpty && (dayTasks.isEmpty || _selectedHour != null) && dayTrips.isEmpty)
@@ -429,6 +432,7 @@ class _AgendaTile extends StatelessWidget {
   final String subtitle;
   final bool struck;
   final VoidCallback onTap;
+  final VoidCallback? onDoubleTap;
   final VoidCallback? onIconTap;
   final DateTime? startTime;
   final DateTime? endTime;
@@ -441,6 +445,7 @@ class _AgendaTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.onDoubleTap,
     this.struck = false,
     this.onIconTap,
     this.startTime,
@@ -502,6 +507,7 @@ class _AgendaTile extends StatelessWidget {
         style: PodTextureStyle.paper,
         padding: const EdgeInsets.fromLTRB(18, 14, 4, 14),
         onTap: onTap,
+        onDoubleTap: onDoubleTap,
         child: Row(
           children: [
             SizedBox(

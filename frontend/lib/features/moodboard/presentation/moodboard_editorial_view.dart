@@ -108,6 +108,7 @@ class _MoodboardEditorialViewState extends ConsumerState<MoodboardEditorialView>
                   children: [
                     EditorialFlippableImage(
                       pin: p,
+                      onDoubleTap: () => openEntryEditor(context, EntryKind.pin, editing: p, startEditing: true),
                       onLongPress: () => _menu(p, boards),
                     ),
                     const SizedBox(height: 12),
@@ -142,9 +143,10 @@ class _MoodboardEditorialViewState extends ConsumerState<MoodboardEditorialView>
 /// A 3D flippable photo in the editorial view: tap flips to reveal handwritten notes and source details.
 class EditorialFlippableImage extends StatefulWidget {
   final MoodboardPin pin;
+  final VoidCallback? onDoubleTap;
   final VoidCallback onLongPress;
 
-  const EditorialFlippableImage({super.key, required this.pin, required this.onLongPress});
+  const EditorialFlippableImage({super.key, required this.pin, this.onDoubleTap, required this.onLongPress});
 
   @override
   State<EditorialFlippableImage> createState() => _EditorialFlippableImageState();
@@ -194,6 +196,12 @@ class _EditorialFlippableImageState extends State<EditorialFlippableImage> with 
 
     return GestureDetector(
       onTap: _flip,
+      onDoubleTap: widget.onDoubleTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              widget.onDoubleTap!();
+            },
       onLongPress: widget.onLongPress,
       behavior: HitTestBehavior.opaque,
       child: AnimatedBuilder(

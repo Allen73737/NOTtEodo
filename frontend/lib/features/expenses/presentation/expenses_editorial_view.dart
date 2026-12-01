@@ -326,6 +326,7 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
                 meta: [e.category, if (e.recurring) 'monthly', if (e.note.isNotEmpty) e.note].join('  ·  '),
                 trailing: money(e.amount),
                 onTap: () => openEntryEditor(context, EntryKind.expense, editing: e),
+                onDoubleTap: () => openEntryEditor(context, EntryKind.expense, editing: e, startEditing: true),
                 onLongPress: () => _menu(e, money),
                 onSwipeLeft: EditorialSwipe(label: 'Delete', removes: true, onSwipe: () => _expenses.deleteExpense(e.id)),
               );

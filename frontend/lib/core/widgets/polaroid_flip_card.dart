@@ -15,6 +15,7 @@ class PolaroidFlipCard extends StatefulWidget {
   final String imageUrl;
   final String handwrittenNote;
   final Widget? frontChild;
+  final VoidCallback? onDoubleTap;
 
   const PolaroidFlipCard({
     super.key,
@@ -23,6 +24,7 @@ class PolaroidFlipCard extends StatefulWidget {
     required this.imageUrl,
     required this.handwrittenNote,
     this.frontChild,
+    this.onDoubleTap,
   });
 
   @override
@@ -78,6 +80,12 @@ class _PolaroidFlipCardState extends State<PolaroidFlipCard> with SingleTickerPr
 
     return GestureDetector(
       onTap: _flipCard,
+      onDoubleTap: widget.onDoubleTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              widget.onDoubleTap!();
+            },
       child: AnimatedBuilder(
         animation: _animation,
         builder: (context, child) {

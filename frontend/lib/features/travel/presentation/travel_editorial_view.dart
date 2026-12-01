@@ -41,6 +41,7 @@ class TravelEditorialView extends ConsumerWidget {
           title: t.destination.isNotEmpty && t.destination != t.title ? '${t.title} — ${t.destination}' : t.title,
           meta: meta(t),
           onTap: () => pushEditorial(context, TripPage(tripId: t.id)),
+          onDoubleTap: () => openEntryEditor(context, EntryKind.trip, editing: t, startEditing: true),
           onLongPress: () => showEditorialMenu(context, title: t.title, items: [
             EditorialMenuItem('Open', () => pushEditorial(context, TripPage(tripId: t.id))),
             EditorialMenuItem('Edit', () => openEntryEditor(context, EntryKind.trip, editing: t, startEditing: true)),
@@ -133,6 +134,7 @@ class TripPage extends ConsumerWidget {
       kicker: [t.date, if (t.flight.isNotEmpty) t.flight].join('  ·  '),
       title: t.destination.isEmpty ? t.title : t.destination,
       standfirst: t.destination.isEmpty || t.destination == t.title ? null : t.title,
+      onDoubleTap: () => openEntryEditor(context, EntryKind.trip, editing: t, startEditing: true),
       actions: [('Edit', () => openEntryEditor(context, EntryKind.trip, editing: t, startEditing: true))],
       children: [
         EditorialFigure(

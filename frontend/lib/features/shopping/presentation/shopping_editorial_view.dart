@@ -87,6 +87,7 @@ class ShoppingEditorialView extends ConsumerWidget {
           done: i.checked,
           onLeadingTap: () => n.toggleItem(i.id),
           onTap: () => n.toggleItem(i.id),
+          onDoubleTap: () => openEntryEditor(context, EntryKind.shopping, editing: i, startEditing: true),
           onLongPress: () => showEditorialMenu(context, title: i.name, items: [
             EditorialMenuItem('Change quantity (${i.quantity})', () => quantity(i)),
             EditorialMenuItem('Edit', () => openEntryEditor(context, EntryKind.shopping, editing: i, startEditing: true)),

@@ -112,6 +112,7 @@ class HabitsEditorialView extends ConsumerWidget {
         done: false,
         onLeadingTap: active ? () => log(h) : null,
         onTap: active ? () => log(h) : null,
+        onDoubleTap: () => openEntryEditor(context, EntryKind.habit, editing: h, startEditing: true),
         onLongPress: () => menu(h),
         onSwipeRight: active ? EditorialSwipe(label: h.isCounted ? '+1' : (isDone ? 'Undo' : 'Done'), onSwipe: () => log(h)) : null,
         onSwipeLeft: active

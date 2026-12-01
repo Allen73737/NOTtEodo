@@ -249,127 +249,133 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
               ),
               const SizedBox(height: 20),
 
-              // Digital Receipt Card
-              Container(
-                width: double.infinity,
-                decoration: edBox(
-                  color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: borderColor, width: 1.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.06),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 7),
+              // Digital Receipt Card (double-tap to edit directly)
+              GestureDetector(
+                onDoubleTap: () {
+                  Navigator.pop(ctx);
+                  openEntryEditor(context, EntryKind.expense, editing: item, startEditing: true);
+                },
+                child: Container(
+                  width: double.infinity,
+                  decoration: edBox(
+                    color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: borderColor, width: 1.0),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.06),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 7),
 
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item.title,
-                                  style: GoogleFonts.dmSans(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.bold,
-                                    color: titaniumPrimary,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item.title,
+                                    style: GoogleFonts.dmSans(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.bold,
+                                      color: titaniumPrimary,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                _money(item.amount),
-                                style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], 
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: accent,
+                                const SizedBox(width: 12),
+                                Text(
+                                  _money(item.amount),
+                                  style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], 
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: accent,
+                                  ),
                                 ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'TX: 0x${item.id.hashCode.toRadixString(16).padLeft(8, '0').toUpperCase()} · DATE: ${item.dateLong}',
+                              style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], 
+                                fontSize: 11,
+                                letterSpacing: 0.8,
+                                color: titaniumSecondary,
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'TX: 0x${item.id.hashCode.toRadixString(16).padLeft(8, '0').toUpperCase()} · DATE: ${item.dateLong}',
-                            style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], 
-                              fontSize: 11,
-                              letterSpacing: 0.8,
-                              color: titaniumSecondary,
                             ),
-                          ),
-                          const Divider(height: 22, thickness: 0.8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                  child: _buildCertField(
-                                      'CATEGORY', item.category, isDark, titaniumSecondary, titaniumPrimary)),
-                              Expanded(
-                                  child: _buildCertField('DATE', item.date, isDark,
-                                      titaniumSecondary, titaniumPrimary)),
-                              Expanded(
-                                  child: _buildCertField(
-                                      'STATUS', 'CLEARED', isDark, titaniumSecondary, const Color(0xFF8E2433),
-                                      isAccent: true)),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-
-                          // Authenticity Security Stamp & Barcode
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: edBox(
-                              color: isDark ? const Color(0xFF000000) : const Color(0xFFEDF2F7),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: borderColor.withValues(alpha: 0.6)),
-                            ),
-                            child: Row(
+                            const Divider(height: 22, thickness: 0.8),
+                            Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Expanded(
-                                  child: Row(
-                                  children: [
-                                    const Icon(LucideIcons.shieldCheck, size: 14, color: Color(0xFF8E2433)),
-                                    const SizedBox(width: 6),
-                                    Flexible(
-                                      child: Text(
-                                      'NOTtEodo verified expense',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.dmSans(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 0.1,
-                                        color: isDark ? const Color(0xFFDDD6CA) : const Color(0xFF635F59),
-                                      ),
-                                    ),
-                                    ),
-                                  ],
-                                  ),
-                                ),
-                                const SizedBox(width: 16, height: 16),
+                                    child: _buildCertField(
+                                        'CATEGORY', item.category, isDark, titaniumSecondary, titaniumPrimary)),
+                                Expanded(
+                                    child: _buildCertField('DATE', item.date, isDark,
+                                        titaniumSecondary, titaniumPrimary)),
+                                Expanded(
+                                    child: _buildCertField(
+                                        'STATUS', 'CLEARED', isDark, titaniumSecondary, const Color(0xFF8E2433),
+                                        isAccent: true)),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
+                            const SizedBox(height: 14),
 
-                    const SizedBox(height: 7),
-                  ],
+                            // Authenticity Security Stamp & Barcode
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: edBox(
+                                color: isDark ? const Color(0xFF000000) : const Color(0xFFEDF2F7),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: borderColor.withValues(alpha: 0.6)),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Row(
+                                    children: [
+                                      const Icon(LucideIcons.shieldCheck, size: 14, color: Color(0xFF8E2433)),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                        'NOTtEodo verified expense',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.dmSans(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 0.1,
+                                          color: isDark ? const Color(0xFFDDD6CA) : const Color(0xFF635F59),
+                                        ),
+                                      ),
+                                      ),
+                                    ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16, height: 16),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 7),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -409,7 +415,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                     ),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      openEntryEditor(context, EntryKind.expense, editing: item);
+                      openEntryEditor(context, EntryKind.expense, editing: item, startEditing: true);
                     },
                     icon: Icon(LucideIcons.pencil, size: 16, color: titaniumSecondary),
                   ),
@@ -1914,21 +1920,25 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                   ),
                   CardFigure(_money(totalAmount)),
                   const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          budget == null
-                              ? 'No monthly budget yet'
-                              : over
-                                  ? '${_money(totalAmount - budget)} over your ${_money(budget)} budget'
-                                  : '${_money(remainingBudget)} left of ${_money(budget)}',
-                          style: c.meta.copyWith(fontSize: 13.5, color: over ? c.mark : c.muted),
+                  GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onDoubleTap: () => _showEditBudgetDialog(context, isDark),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            budget == null
+                                ? 'No monthly budget yet'
+                                : over
+                                    ? '${_money(totalAmount - budget)} over your ${_money(budget)} budget'
+                                    : '${_money(remainingBudget)} left of ${_money(budget)}',
+                            style: c.meta.copyWith(fontSize: 13.5, color: over ? c.mark : c.muted),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      CardLink(label: budget == null ? 'Set a budget' : 'Edit', onTap: () => _showEditBudgetDialog(context, isDark)),
-                    ],
+                        const SizedBox(width: 10),
+                        CardLink(label: budget == null ? 'Set a budget' : 'Edit', onTap: () => _showEditBudgetDialog(context, isDark)),
+                      ],
+                    ),
                   ),
                   if (budget != null) CardMeter(fraction: totalAmount / budget, over: over),
                   const CardRule(),
@@ -2260,6 +2270,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                   margin: const EdgeInsets.only(bottom: 8),
                   child: InkWell(
                     onTap: () => _inspectTransaction(context, item, isDark),
+                    onDoubleTap: () => openEntryEditor(context, EntryKind.expense, editing: item, startEditing: true),
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),

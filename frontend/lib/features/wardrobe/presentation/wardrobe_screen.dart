@@ -262,6 +262,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                           style: PodTextureStyle.glass,
                           padding: EdgeInsets.zero,
                           onTap: () => openEntryEditor(context, EntryKind.outfit, editing: outfit),
+                          onDoubleTap: () => openEntryEditor(context, EntryKind.outfit, editing: outfit, startEditing: true),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

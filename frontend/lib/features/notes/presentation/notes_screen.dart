@@ -698,6 +698,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
             openEntryEditor(context, EntryKind.note, editing: note);
           }
         },
+        onDoubleTap: _isSelectionMode
+            ? null
+            : () => openEntryEditor(context, EntryKind.note, editing: note, startEditing: true),
         child: Stack(
           children: [
             _buildNoteCardContent(note, isDark, primaryTextColor, subtextColor, accentColor),

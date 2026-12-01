@@ -39,6 +39,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                         onTap: () {
                           ref.read(shoppingProvider.notifier).toggleShoppingItem(item.id);
                         },
+                        onDoubleTap: () => openEntryEditor(context, EntryKind.shopping, editing: item, startEditing: true),
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: edBox(
@@ -129,7 +130,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                                     icon: Icon(LucideIcons.moreVertical, size: 16, color: isDark ? Colors.white38 : Colors.black38),
                                     onSelected: (v) async {
                                       if (v == 'edit') {
-                                        openEntryEditor(context, EntryKind.shopping, editing: item);
+                                        openEntryEditor(context, EntryKind.shopping, editing: item, startEditing: true);
                                       } else if (v == 'link' && item.url != null) {
                                         final raw = item.url!.trim();
                                         final uri = Uri.tryParse(raw.startsWith('http') ? raw : 'https://$raw');
