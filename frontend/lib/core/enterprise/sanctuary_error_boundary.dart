@@ -24,6 +24,18 @@ class SanctuaryErrorBoundary extends StatefulWidget {
 
 class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
   static bool _inErrorBuilder = false;
+  static int _detachedDepth = 0;
+
+  /// Runs an offscreen widget render (such as home-screen widget snapshot capture)
+  /// without letting errors in its isolated BuildOwner replace the main app UI.
+  static Future<T> runDetached<T>(Future<T> Function() action) async {
+    _detachedDepth++;
+    try {
+      return await action();
+    } finally {
+      _detachedDepth--;
+    }
+  }
 
   FlutterErrorDetails? _errorDetails;
   late final Widget Function(FlutterErrorDetails) _originalErrorWidgetBuilder;
@@ -40,6 +52,10 @@ class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
       }
       _inErrorBuilder = true;
       try {
+        if (_detachedDepth > 0) {
+          _logOnce(details);
+          return ErrorWidget(details.exception);
+        }
         if (mounted) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _errorDetails == null) {

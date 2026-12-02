@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:notteodo/core/enterprise/sanctuary_error_boundary.dart';
 import 'package:notteodo/core/enterprise/enterprise_shortcuts.dart';
 import 'package:notteodo/core/widgets/app_drawer.dart';
+import 'package:notteodo/core/widgets/homescreen/aesthetic_homescreen_widgets.dart';
+import 'package:notteodo/core/widgets/homescreen/aesthetic_widget_models.dart';
 import 'package:notteodo/features/settings/presentation/settings_screen.dart';
 import 'package:notteodo/main.dart';
 
@@ -281,6 +283,104 @@ void main() {
       await tester.tap(find.text('Stay'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Exit NOTtEodo?'), findsNothing);
+    });
+
+    testWidgets('AestheticHomescreenWidgetCard renders without MediaQuery ancestor', (tester) async {
+      for (final editorial in [false, true]) {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AestheticHomescreenWidgetCard(
+                  config: AestheticWidgetConfig(
+                    id: 'test-widget-$editorial',
+                    type: AestheticWidgetType.stickyNote,
+                    editorial: editorial,
+                  ),
+                  forHomeScreen: true,
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(AestheticHomescreenWidgetCard), findsOneWidget);
+      }
+    });
+
+    testWidgets('SanctuaryErrorBoundaryState.runDetached ignores offscreen errors', (tester) async {
+      final defaultErrorBuilder = ErrorWidget.builder;
+      addTearDown(() => ErrorWidget.builder = defaultErrorBuilder);
+
+      final boundaryKey = GlobalKey<SanctuaryErrorBoundaryState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SanctuaryErrorBoundary(
+            key: boundaryKey,
+            child: const Scaffold(body: Text('Main Content')),
+          ),
+        ),
+      );
+
+      await SanctuaryErrorBoundaryState.runDetached(() async {
+        ErrorWidget.builder(FlutterErrorDetails(exception: StateError('Offscreen error')));
+      });
+      await tester.pump();
+
+      expect(find.text('Main Content'), findsOneWidget);
+      expect(find.text('Restore equilibrium'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('MainShellScreen handles pause and resume without triggering SanctuaryErrorBoundary', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+
+      final errors = <String>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        errors.add(details.exceptionAsString());
+      };
+
+      try {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: SanctuaryErrorBoundary(
+              child: MaterialApp(
+                home: MainShellScreen(
+                  isDarkMode: false,
+                  onToggleDarkMode: (_) {},
+                  onLogout: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pump(const Duration(milliseconds: 200));
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.text('Restore equilibrium'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 2));
+        tester.takeException();
+      } finally {
+        FlutterError.onError = previousOnError;
+        tester.view.resetPhysicalSize();
+      }
+
+      expect(errors, isEmpty);
     });
   });
 }

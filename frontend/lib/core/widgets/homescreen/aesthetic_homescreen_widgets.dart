@@ -30,7 +30,15 @@ class AestheticHomescreenWidgetCard extends StatelessWidget {
 
     // A home-screen widget has a fixed size, like the real one on the phone, so
     // large system text is capped here rather than spilling out of the card.
-    return MediaQuery.withClampedTextScaling(maxScaleFactor: 1.0, child: Builder(builder: (context) => _card(context, theme, size)));
+    // HomeWidget.renderFlutterWidget mounts an offscreen tree without a MediaQuery
+    // ancestor, so guard against null rather than calling MediaQuery.withClampedTextScaling.
+    final baseMq = MediaQuery.maybeOf(context) ?? const MediaQueryData();
+    return MediaQuery(
+      data: baseMq.copyWith(
+        textScaler: baseMq.textScaler.clamp(maxScaleFactor: 1.0),
+      ),
+      child: Builder(builder: (context) => _card(context, theme, size)),
+    );
   }
 
   Widget _card(BuildContext context, AestheticPaperTheme theme, WidgetGridSize size) {

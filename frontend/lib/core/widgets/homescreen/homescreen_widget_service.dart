@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
+import '../../enterprise/sanctuary_error_boundary.dart';
 import '../../enterprise/sanctuary_logger.dart';
 import '../../services/local_store.dart';
 import 'aesthetic_homescreen_widgets.dart';
@@ -37,14 +38,23 @@ class HomescreenWidgetService {
     try {
       await initialize();
 
-      // Render pixel-perfect widget bitmap
-      final widgetTree = AestheticHomescreenWidgetCard(config: config, forHomeScreen: true);
+      // Render pixel-perfect widget bitmap in an isolated boundary with a valid
+      // MediaQuery/Directionality so offscreen snapshot renders never affect the main UI.
+      final widgetTree = Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(),
+          child: AestheticHomescreenWidgetCard(config: config, forHomeScreen: true),
+        ),
+      );
 
-      final imagePath = await HomeWidget.renderFlutterWidget(
-        widgetTree,
-        key: 'notteodo_widget_image',
-        logicalSize: Size(config.size.width, config.size.height),
-        pixelRatio: 2.0, // keeps the image small enough for the launcher to accept
+      final imagePath = await SanctuaryErrorBoundaryState.runDetached(
+        () => HomeWidget.renderFlutterWidget(
+          widgetTree,
+          key: 'notteodo_widget_image',
+          logicalSize: Size(config.size.width, config.size.height),
+          pixelRatio: 2.0, // keeps the image small enough for the launcher to accept
+        ),
       );
 
       // Remember the placed design so it can be redrawn with fresh data later.
