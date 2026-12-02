@@ -2095,27 +2095,29 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                           child: Icon(LucideIcons.users, color: primaryActionColor, size: 18),
                         ),
                         const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Bill splits & printable receipts',
-                              style: GoogleFonts.dmSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.1,
-                                color: primaryActionColor,
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Bill splits & printable receipts',
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.1,
+                                  color: primaryActionColor,
+                                ),
                               ),
-                            ),
-                            Text(
-                              'Shared Bills & Settlements',
-                              style: GoogleFonts.dmSans(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.bold,
-                                color: primaryTextColor,
+                              Text(
+                                'Shared Bills & Settlements',
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: primaryTextColor,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),

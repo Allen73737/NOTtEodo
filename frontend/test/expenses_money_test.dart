@@ -72,9 +72,9 @@ void main() {
 
     for (final (label, open) in <(String, Finder Function())>[
       ('Add expense', () => find.text('Add expense')),
-      ('Export', () => find.text('Export')),
-      ('Split', () => find.byTooltip('Split Bill Calculator')),
-      ('Add split balance', () => find.byTooltip('Add Split Balance')),
+      ('Export', () => find.text('Import / Export')),
+      ('Split', () => find.text('Split & Scan')),
+      ('Add split balance', () => find.byTooltip('Add IOU Balance')),
       ('Subscriptions', () => find.text('Subscriptions')),
     ]) {
       testWidgets('$label opens cleanly', (tester) async {
@@ -85,17 +85,21 @@ void main() {
           errors.add(d.exceptionAsString().split('\n').first);
           if (const bool.fromEnvironment('DUMP')) debugPrint('=====DUMP $d');
         };
-        await pump(tester, c);
-        final target = open();
-        await tester.ensureVisible(target.first);
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.tap(target.first, warnIfMissed: false);
-        for (var i = 0; i < 12; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
+        try {
+          await pump(tester, c);
+          final target = open();
+          expect(target, findsWidgets);
+          await tester.ensureVisible(target.first);
+          await tester.pump(const Duration(milliseconds: 300));
+          await tester.tap(target.first, warnIfMissed: false);
+          for (var i = 0; i < 12; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          final err = tester.takeException();
+          if (err != null) errors.add('$err');
+        } finally {
+          FlutterError.onError = previous;
         }
-        final err = tester.takeException();
-        FlutterError.onError = previous;
-        if (err != null) errors.add('$err');
         expect(errors, isEmpty, reason: errors.join('\n'));
       });
     }

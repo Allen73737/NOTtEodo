@@ -58,17 +58,21 @@ class CategoryBreakdownPod extends StatelessWidget {
             children: [
               Icon(LucideIcons.pieChart, size: 16, color: terracotta),
               const SizedBox(width: 8),
-              Text(
-                'CATEGORY ALLOCATION',
-                style: GoogleFonts.dmSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.9,
-                  color: terracotta,
+              Expanded(
+                child: Text(
+                  'CATEGORY ALLOCATION',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.9,
+                    color: terracotta,
+                  ),
                 ),
               ),
-              const Spacer(),
-              if (selectedCategory != 'All')
+              if (selectedCategory != 'All') ...[
+                const SizedBox(width: 8),
                 GestureDetector(
                   onTap: () => onSelectCategory('All'),
                   child: Text(
@@ -80,6 +84,7 @@ class CategoryBreakdownPod extends StatelessWidget {
                     ),
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -306,13 +311,17 @@ class PaymentAndPulsePod extends StatelessWidget {
             children: [
               Icon(LucideIcons.activity, size: 16, color: terracotta),
               const SizedBox(width: 8),
-              Text(
-                'CASHFLOW INTELLIGENCE',
-                style: GoogleFonts.dmSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.9,
-                  color: terracotta,
+              Expanded(
+                child: Text(
+                  'CASHFLOW INTELLIGENCE',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.9,
+                    color: terracotta,
+                  ),
                 ),
               ),
             ],

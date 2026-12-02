@@ -118,18 +118,18 @@ void main() {
 
       expect(find.text('Expenses'), findsOneWidget);
       expect(find.text('Add expense'), findsOneWidget);
-      expect(find.text('Split'), findsOneWidget);
-      expect(find.text('Export'), findsOneWidget);
+      expect(find.text('Split & Scan'), findsOneWidget);
+      expect(find.text('Import / Export'), findsOneWidget);
       expect(find.text('Per day until month end'), findsOneWidget);
       expect(find.text('Subscriptions'), findsOneWidget);
 
       // Open Split Bill modal
-      await tester.tap(find.text('Split'));
+      await tester.tap(find.text('Split & Scan'));
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Group bill & tip splitter'), findsOneWidget);
-      expect(find.text('Record My Share'), findsOneWidget);
-      expect(find.text('Record Owed'), findsOneWidget);
+      expect(find.text('Split, Scan & Print Bill'), findsOneWidget);
+      expect(find.text('Log My Share'), findsOneWidget);
+      expect(find.text('Log IOUs'), findsOneWidget);
     });
   });
 }

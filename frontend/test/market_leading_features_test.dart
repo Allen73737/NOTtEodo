@@ -176,7 +176,7 @@ void main() {
       expect(find.text('7-day pacing & financial health'), findsOneWidget);
       expect(find.text('Per day until month end'), findsOneWidget);
       expect(find.text('Transactions'), findsOneWidget);
-      expect(find.text('Bill splits & settlements'), findsOneWidget);
+      expect(find.text('Bill splits & printable receipts'), findsOneWidget);
 
       // Verify absence of confusing esoteric terms
       expect(find.text('Swiss Bank Perforated Provenance Certificate'), findsNothing);

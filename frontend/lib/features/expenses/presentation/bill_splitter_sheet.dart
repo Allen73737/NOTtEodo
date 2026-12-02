@@ -786,15 +786,20 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              _items.isEmpty ? 'BILL AMOUNT & CHARGES' : 'ITEMIZED ITEMS (${_items.length})',
-                              style: GoogleFonts.dmSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.7,
-                                color: terracotta,
+                            Expanded(
+                              child: Text(
+                                _items.isEmpty ? 'BILL AMOUNT & CHARGES' : 'ITEMIZED ITEMS (${_items.length})',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.7,
+                                  color: terracotta,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             TextButton.icon(
                               onPressed: () => _showItemEditor(),
                               icon: const Icon(LucideIcons.plus, size: 14),
@@ -959,10 +964,15 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Grand Total (Sub ${money(_effectiveSubtotal)})',
-                              style: GoogleFonts.dmSans(fontSize: 12.5, color: muted),
+                            Expanded(
+                              child: Text(
+                                'Grand Total (Sub ${money(_effectiveSubtotal)})',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.dmSans(fontSize: 12.5, color: muted),
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               money(_grandTotal),
                               style: GoogleFonts.dmSans(
