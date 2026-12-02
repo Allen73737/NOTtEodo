@@ -87,4 +87,7 @@ flutter {
 dependencies {
     // AppCompat launch theme: required by the biometric prompt on Android 8 and below.
     implementation("androidx.appcompat:appcompat:1.7.0")
+    // On-device receipt OCR for bill scanning and Android PrintHelper for paper bill printing / PDF export.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("androidx.print:print:1.1.0")
 }

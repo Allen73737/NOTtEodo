@@ -8,8 +8,35 @@ import '../../../core/state/sanctuary_state.dart';
 
 class BudgetEnvelopesWidget extends ConsumerWidget {
   final String currencySymbol;
+  final DateTime? activeMonth;
+  final ValueChanged<String>? onTapEnvelope;
 
-  const BudgetEnvelopesWidget({super.key, this.currencySymbol = '₹'});
+  const BudgetEnvelopesWidget({
+    super.key,
+    this.currencySymbol = '₹',
+    this.activeMonth,
+    this.onTapEnvelope,
+  });
+
+  double _liveSpentForEnvelope(BudgetEnvelopeItem env, List<ExpenseItem> expenses) {
+    final target = activeMonth;
+    final key = env.name.trim().toLowerCase();
+    double matched = 0;
+    for (final e in expenses) {
+      if (target != null && (e.spentAt.year != target.year || e.spentAt.month != target.month)) {
+        continue;
+      }
+      final cat = e.category.trim().toLowerCase();
+      final title = e.title.trim().toLowerCase();
+      if (cat == key ||
+          cat.contains(key) ||
+          key.contains(cat) ||
+          title.contains(key)) {
+        matched += e.amount;
+      }
+    }
+    return matched > 0 ? matched : env.spent;
+  }
 
   IconData _getEnvelopeIcon(String name) {
     final lower = name.toLowerCase();
@@ -124,6 +151,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
     const terracotta = Color(0xFF8E2433);
 
     final envelopes = ref.watch(budgetEnvelopesProvider);
+    final allExpenses = ref.watch(expensesProvider).items;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,6 +225,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
               for (final env in envelopes) ...[
                 _EnvelopeCard(
                   envelope: env,
+                  liveSpent: _liveSpentForEnvelope(env, allExpenses),
                   currencySymbol: currencySymbol,
                   icon: _getEnvelopeIcon(env.name),
                   cardBg: cardBg,
@@ -204,6 +233,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
                   textColor: textColor,
                   subtextColor: subtextColor,
                   accentColor: terracotta,
+                  onTap: onTapEnvelope == null ? null : () => onTapEnvelope!(env.name),
                   onDelete: () {
                     SanctuaryHapticEngine.selection();
                     ref.read(budgetEnvelopesProvider.notifier).deleteEnvelope(env.id);
@@ -220,6 +250,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
 
 class _EnvelopeCard extends StatelessWidget {
   final BudgetEnvelopeItem envelope;
+  final double liveSpent;
   final String currencySymbol;
   final IconData icon;
   final Color cardBg;
@@ -227,10 +258,12 @@ class _EnvelopeCard extends StatelessWidget {
   final Color textColor;
   final Color subtextColor;
   final Color accentColor;
+  final VoidCallback? onTap;
   final VoidCallback onDelete;
 
   const _EnvelopeCard({
     required this.envelope,
+    required this.liveSpent,
     required this.currencySymbol,
     required this.icon,
     required this.cardBg,
@@ -238,98 +271,104 @@ class _EnvelopeCard extends StatelessWidget {
     required this.textColor,
     required this.subtextColor,
     required this.accentColor,
+    this.onTap,
     required this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
-    final ratio = envelope.allocated > 0 ? (envelope.spent / envelope.allocated).clamp(0.0, 1.0) : 0.0;
-    final isOver = envelope.spent > envelope.allocated;
+    final ratio = envelope.allocated > 0 ? (liveSpent / envelope.allocated).clamp(0.0, 1.0) : 0.0;
+    final isOver = liveSpent > envelope.allocated;
+    final remaining = (envelope.allocated - liveSpent).clamp(0.0, double.infinity);
     final barColor = isOver ? const Color(0xFFE53935) : (ratio > 0.85 ? const Color(0xFFB5505E) : accentColor);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: barColor.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: barColor.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 16, color: barColor),
                 ),
-                child: Icon(icon, size: 16, color: barColor),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      envelope.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: textColor,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        envelope.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: textColor,
+                        ),
                       ),
-                    ),
-                    Text(
-                      isOver
-                          ? 'Over budget by $currencySymbol${(envelope.spent - envelope.allocated).toStringAsFixed(0)}'
-                          : '$currencySymbol${envelope.remaining.toStringAsFixed(0)} remaining of $currencySymbol${envelope.allocated.toStringAsFixed(0)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: isOver ? const Color(0xFFE53935) : subtextColor,
-                        fontWeight: isOver ? FontWeight.w600 : FontWeight.normal,
+                      Text(
+                        isOver
+                            ? 'Over budget by $currencySymbol${(liveSpent - envelope.allocated).toStringAsFixed(0)}'
+                            : '$currencySymbol${remaining.toStringAsFixed(0)} remaining of $currencySymbol${envelope.allocated.toStringAsFixed(0)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: isOver ? const Color(0xFFE53935) : subtextColor,
+                          fontWeight: isOver ? FontWeight.w600 : FontWeight.normal,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Text(
-                '$currencySymbol${envelope.spent.toStringAsFixed(0)}',
-                style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], 
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
+                Text(
+                  '$currencySymbol${liveSpent.toStringAsFixed(0)}',
+                  style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], 
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              InkWell(
-                onTap: onDelete,
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(LucideIcons.x, size: 14, color: subtextColor.withValues(alpha: 0.6)),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: onDelete,
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(LucideIcons.x, size: 14, color: subtextColor.withValues(alpha: 0.6)),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Progress bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: SizedBox(
-              height: 5,
-              child: LinearProgressIndicator(
-                value: ratio,
-                backgroundColor: subtextColor.withValues(alpha: 0.15),
-                valueColor: AlwaysStoppedAnimation<Color>(barColor),
+              ],
+            ),
+            const SizedBox(height: 10),
+            // Progress bar
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: SizedBox(
+                height: 5,
+                child: LinearProgressIndicator(
+                  value: ratio,
+                  backgroundColor: subtextColor.withValues(alpha: 0.15),
+                  valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

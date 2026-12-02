@@ -1,8 +1,8 @@
 import 'dart:async';
 import '../../../core/services/cloudinary_media_service.dart';
-import '../../../core/services/device_media_service.dart';
 import '../../../core/services/sanctuary_supabase_service.dart';
 import '../../../core/widgets/app_toast_engine.dart';
+import '../../../core/widgets/media_source_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:notteodo/core/widgets/card_kit.dart' show cardDockClearance;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,7 +52,10 @@ class MoodboardScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   ),
                   onPressed: () async {
-                    final media = await DeviceMediaService().pickImage();
+                    final media = await pickImageWithSourceChoice(
+                      context,
+                      title: 'Add Inspiration Photo',
+                    );
                     if (media != null && context.mounted) {
                       final nameCtrl = TextEditingController();
                       final noteCtrl = TextEditingController();

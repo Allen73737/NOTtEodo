@@ -7,9 +7,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../performance/sanctuary_motion_engine.dart';
-import '../services/device_media_service.dart';
 import '../state/app_settings.dart';
 import 'app_toast_engine.dart';
+import 'media_source_sheet.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
 
 /// A curated persona archetype avatar preset
@@ -297,20 +297,20 @@ class _SanctuaryAvatarModalState extends ConsumerState<_SanctuaryAvatarModal>
                   ],
                 ),
                 IconButton(
-                  tooltip: 'Upload custom photo',
+                  tooltip: 'Take photo or upload from device',
                   icon: const Icon(LucideIcons.camera, size: 20, color: terracotta),
                   onPressed: () async {
-                    Navigator.pop(context);
-                    final media = await DeviceMediaService().pickImage();
+                    final media = await pickImageWithSourceChoice(context, title: 'Curator Photo');
                     if (media != null) {
                       ref.read(appSettingsProvider.notifier).setAvatarCustomPath(media.path);
                       SanctuaryHapticEngine.sealImpression();
                       if (context.mounted) {
-                        AppToastEngine().showToast(
-                          context,
+                        AppToastEngine().notify(
                           title: 'Custom Photo Saved',
                           message: 'Your profile photo has been updated.',
+                          type: ToastType.success,
                         );
+                        Navigator.pop(context);
                       }
                     }
                   },

@@ -1,6 +1,12 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:notteodo/core/services/receipt_scanner_service.dart';
 import 'package:notteodo/core/state/sanctuary_state.dart';
 import 'package:notteodo/core/utils/date_labels.dart';
+import 'package:notteodo/core/widgets/media_source_sheet.dart';
+import 'package:notteodo/features/expenses/presentation/bill_splitter_sheet.dart';
+import 'package:notteodo/features/expenses/presentation/expenses_screen.dart';
 
 void main() {
   final monday = DateTime(2026, 11, 2); // a Monday
@@ -137,6 +143,132 @@ void main() {
       expect(n.state.single.boardLabel, 'Unsorted');
       n.moveToBoard(p.id, ' Kitchen ');
       expect(MoodboardPin.fromJson(n.state.single.toJson()).board, 'Kitchen');
+    });
+  });
+
+  group('expenses, receipt scanner, bill splitter & camera upload', () {
+    test('receipt text parser extracts merchant, items, tax, tip, discount and total', () {
+      const sampleReceipt = '''
+BLUE TOKAI COFFEE ROASTERS
+12-03-2026
+2x Pour Over Coffee     480.00
+Avocado Toast           320.00
+Subtotal                800.00
+GST 5%                   40.00
+Tip                      60.00
+Discount                -50.00
+Grand Total             850.00
+''';
+      final parsed = ReceiptScannerService.parseReceiptTextSync(sampleReceipt);
+      expect(parsed.merchant.toLowerCase(), contains('blue tokai'));
+      expect(parsed.items.length, 2);
+      expect(parsed.items.first.quantity, 2);
+      expect(parsed.items.first.amount, 480.0);
+      expect(parsed.tax, 40.0);
+      expect(parsed.tip, 60.0);
+      expect(parsed.discount, 50.0);
+      expect(parsed.total, 850.0);
+    });
+
+    test('bill splitter computes equal, itemized, and custom shares accurately', () {
+      final equal = BillSplitCalculator.computeShares(
+        participants: const ['You', 'Asha', 'Rohan'],
+        splitMode: 'equal',
+        items: const [],
+        manualSubtotal: 100.0,
+        tax: 0,
+        tip: 0,
+        discount: 0,
+        customShares: const {},
+      );
+      expect(equal.fold<double>(0, (s, e) => s + e.amount), closeTo(100.0, 0.02));
+      expect(equal.length, 3);
+
+      final items = [
+        const BillLineItem(id: '1', title: 'Pasta', amount: 300, assignedTo: ['You', 'Asha']),
+        const BillLineItem(id: '2', title: 'Steak', amount: 700, assignedTo: ['Rohan']),
+      ];
+      final itemized = BillSplitCalculator.computeShares(
+        participants: const ['You', 'Asha', 'Rohan'],
+        splitMode: 'items',
+        items: items,
+        manualSubtotal: 0,
+        tax: 100,
+        tip: 0,
+        discount: 0,
+        customShares: const {},
+      );
+      // Subtotal 1000 + 100 tax (10% extra): You 165, Asha 165, Rohan 770.
+      final byName = {for (final s in itemized) s.name: s.amount};
+      expect(byName['You'], closeTo(165.0, 0.02));
+      expect(byName['Asha'], closeTo(165.0, 0.02));
+      expect(byName['Rohan'], closeTo(770.0, 0.02));
+    });
+
+    test('SplitBillsNotifier & SavingsGoalsNotifier round-trip and update cleanly', () {
+      final bills = SplitBillsNotifier();
+      final bill = SplitBillRecord(
+        id: 'b1',
+        title: 'Dinner',
+        participants: const ['You', 'Sam'],
+        items: const [BillLineItem(id: 'i1', title: 'Pizza', amount: 600)],
+        shares: const [
+          SplitParticipantShare(name: 'You', amount: 300, settled: true),
+          SplitParticipantShare(name: 'Sam', amount: 300, settled: false),
+        ],
+      );
+      bills.upsertBill(bill);
+      expect(bills.state.single.settled, isFalse);
+      bills.toggleParticipantSettled('b1', 'Sam');
+      expect(bills.state.single.settled, isTrue);
+      final restoredBill = SplitBillRecord.fromJson(bills.state.single.toJson());
+      expect(restoredBill.title, 'Dinner');
+      expect(restoredBill.items.single.amount, 600);
+
+      final goals = SavingsGoalsNotifier();
+      goals.addGoal(title: 'Emergency Fund', target: 10000, initialSaved: 2500);
+      final gid = goals.state.single.id;
+      goals.contribute(gid, 1500);
+      expect(goals.state.single.saved, 4000);
+      final restoredGoal = SavingsGoalItem.fromJson(goals.state.single.toJson());
+      expect(restoredGoal.progress, closeTo(0.4, 0.001));
+    });
+
+    testWidgets('photo picker modal offers live camera and device storage options', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => pickImageWithSourceChoice(context),
+                child: const Text('Open Picker'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Picker'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Take Photo with Camera'), findsOneWidget);
+      expect(find.text('Upload Photo from Device'), findsOneWidget);
+    });
+
+    testWidgets('ExpensesScreen has analytics pods and zero Wardrobe coupling', (tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(body: ExpensesScreen()),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.textContaining('Add to Wardrobe'), findsNothing);
+      expect(find.textContaining('Auto-add to Wardrobe'), findsNothing);
+      expect(find.text('Split & Scan'), findsOneWidget);
+      expect(find.text('CATEGORY ALLOCATION'), findsOneWidget);
+      expect(find.text('SAVINGS GOALS & RESERVES'), findsOneWidget);
     });
   });
 }

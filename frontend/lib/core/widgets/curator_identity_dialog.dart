@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../services/device_media_service.dart';
 import '../utils/date_labels.dart';
 import '../state/app_settings.dart';
 import '../state/sanctuary_state.dart';
 import 'app_toast_engine.dart';
+import 'media_source_sheet.dart';
 import 'sanctuary_avatar_catalog.dart';
 
 class CuratorIdentityDialog extends ConsumerStatefulWidget {
@@ -130,11 +130,12 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
                 decoration: BoxDecoration(color: const Color(0xFF8C7B74).withValues(alpha: 0.15), shape: BoxShape.circle),
                 child: const Icon(LucideIcons.camera, size: 20, color: Color(0xFF8C7B74)),
               ),
-              title: Text('Upload Photo from Device', style: GoogleFonts.dmSans(fontWeight: FontWeight.bold, color: primaryTextColor)),
-              subtitle: Text('Select an image from gallery or file storage', style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor)),
+              title: Text('Camera or Upload Photo', style: GoogleFonts.dmSans(fontWeight: FontWeight.bold, color: primaryTextColor)),
+              subtitle: Text('Take a picture with camera or pick from device storage', style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor)),
               onTap: () async {
                 Navigator.pop(ctx);
-                final media = await DeviceMediaService().pickImage();
+                if (!context.mounted) return;
+                final media = await pickImageWithSourceChoice(context, title: 'Update Curator Photo');
                 if (media != null && context.mounted) {
                   ref.read(appSettingsProvider.notifier).setAvatarCustomPath(media.path);
                   AppToastEngine().showToast(context, title: 'Avatar Updated', message: 'Your curator passport photo is refreshed.');

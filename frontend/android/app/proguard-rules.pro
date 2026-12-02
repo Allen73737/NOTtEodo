@@ -23,3 +23,9 @@
 # The app's own Android entry points (activity, receivers, tiles, widget provider)
 # are referenced from the manifest and by name from Flutter method channels.
 -keep class com.notteodo.notteodo.** { *; }
+
+
+# On-device ML Kit text recognition
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_** { *; }
+-dontwarn com.google.mlkit.**

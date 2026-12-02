@@ -9,10 +9,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/editorial/editorial_kit.dart';
 import '../../../core/services/cloudinary_media_service.dart';
-import '../../../core/services/device_media_service.dart';
 import '../../../core/services/sanctuary_supabase_service.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/entry_editor.dart';
+import '../../../core/widgets/media_source_sheet.dart';
 
 /// The moodboard as a picture essay: each pin is its image with a caption beneath,
 /// gathered into boards. Hold a pin to move it to a board or attach its source link.
@@ -29,7 +29,10 @@ class _MoodboardEditorialViewState extends ConsumerState<MoodboardEditorialView>
   MoodboardNotifier get _pins => ref.read(moodboardProvider.notifier);
 
   Future<void> _addFromPhotos() async {
-    final media = await DeviceMediaService().pickImage();
+    final media = await pickImageWithSourceChoice(
+      context,
+      title: 'Add Inspiration Photo',
+    );
     if (media == null || !mounted) return;
     final title = await showEditorialPrompt(context, title: 'Name this pin', hint: 'e.g. Autumn palette');
     if (title == null || !mounted) return;

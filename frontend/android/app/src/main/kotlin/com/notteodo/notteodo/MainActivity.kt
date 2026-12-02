@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -24,6 +25,10 @@ import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.print.PrintHelper
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -522,6 +527,106 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        // 6. On-Device Receipt OCR Scanner Channel
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "notteodo/scanner")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "scanText" -> {
+                        val path = call.argument<String>("path")
+                        if (path.isNullOrBlank()) {
+                            result.success("")
+                            return@setMethodCallHandler
+                        }
+                        scanReceiptImageText(path, result)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // 7. Native Android Paper Receipt Print / Save-as-PDF Channel
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "notteodo/printer")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "printImage" -> {
+                        val bytes = call.argument<ByteArray>("bytes")
+                        val jobName = call.argument<String>("jobName") ?: "NOTtEodo_Bill"
+                        if (bytes == null || bytes.isEmpty()) {
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            if (bitmap == null) {
+                                result.success(false)
+                                return@setMethodCallHandler
+                            }
+                            val printer = PrintHelper(this)
+                            printer.scaleMode = PrintHelper.SCALE_MODE_FIT
+                            printer.colorMode = PrintHelper.COLOR_MODE_MONOCHROME
+                            printer.printBitmap(jobName, bitmap)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("PRINT_FAILED", e.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun scanReceiptImageText(path: String, result: MethodChannel.Result) {
+        try {
+            val file = java.io.File(path)
+            if (!file.exists()) {
+                result.success("")
+                return
+            }
+            val image = InputImage.fromFilePath(this, Uri.fromFile(file))
+            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            recognizer.process(image)
+                .addOnSuccessListener { visionText ->
+                    // Reconstruct receipt rows by grouping lines whose vertical center sits on the same band.
+                    val lines = visionText.textBlocks.flatMap { it.lines }
+                    if (lines.isEmpty()) {
+                        recognizer.close()
+                        result.success(visionText.text)
+                        return@addOnSuccessListener
+                    }
+                    data class RowLine(val top: Int, val bottom: Int, val left: Int, val text: String)
+                    val sorted = lines.mapNotNull { line ->
+                        val box = line.boundingBox ?: return@mapNotNull null
+                        RowLine(box.top, box.bottom, box.left, line.text)
+                    }.sortedWith(compareBy<RowLine> { it.top }.thenBy { it.left })
+
+                    val groupedRows = mutableListOf<MutableList<RowLine>>()
+                    for (item in sorted) {
+                        val cy = (item.top + item.bottom) / 2.0
+                        val targetRow = groupedRows.lastOrNull()?.let { prevRow ->
+                            val avgCy = prevRow.map { (it.top + it.bottom) / 2.0 }.average()
+                            val avgH = prevRow.map { (it.bottom - it.top).coerceAtLeast(12) }.average()
+                            if (kotlin.math.abs(cy - avgCy) <= avgH * 0.65) prevRow else null
+                        }
+                        if (targetRow != null) {
+                            targetRow.add(item)
+                        } else {
+                            groupedRows.add(mutableListOf(item))
+                        }
+                    }
+
+                    val assembled = groupedRows.joinToString("\n") { row ->
+                        row.sortedBy { it.left }.joinToString("   ") { it.text }
+                    }
+                    recognizer.close()
+                    result.success(assembled)
+                }
+                .addOnFailureListener {
+                    recognizer.close()
+                    result.success("")
+                }
+        } catch (_: Exception) {
+            result.success("")
+        }
     }
 
     private fun showSystemNotification(id: Int, title: String, message: String, channelId: String) {

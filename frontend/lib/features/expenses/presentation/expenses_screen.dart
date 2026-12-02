@@ -1,6 +1,12 @@
 import 'dart:async';
-import '../../../core/services/device_media_service.dart';
+import 'dart:convert';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart';
 import '../../../core/services/ai_financial_service.dart';
+import '../../../core/services/data_portability_service.dart';
+import '../../../core/services/receipt_scanner_service.dart';
+import '../../../core/widgets/media_source_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +26,10 @@ import '../../../core/ai/ai_widgets.dart';
 import '../../../core/ai/spending_insights.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/widgets/expense_pacing_graph_widget.dart';
+import 'bill_splitter_sheet.dart';
 import 'budget_envelopes_widget.dart';
+import 'expense_analytics_pods.dart';
+import 'paper_receipt_sheet.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
 import '../../../core/tour/spotlight_tour.dart';
 
@@ -36,6 +45,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
   String _searchQuery = '';
   Timer? _searchDebounceTimer;
   int _selectedSort = 0; // 0: Most Recent, 1: Highest Amount, 2: Lowest Amount
+  DateTime _activeMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  bool _allTimeMode = false;
+  String _paymentFilter = 'All';
   String? _aiSpendingInsight;
   bool _isLoadingAiInsight = false;
 
@@ -134,23 +146,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
       context,
       title: 'Ledger Sorted',
       message: 'Active sorting: ${_sortLabels[_selectedSort]}',
-    );
-  }
-
-  void _clipToWardrobe(ExpenseItem item) {
-    HapticFeedback.mediumImpact();
-    ref.read(wardrobeProvider.notifier).addOutfit(
-          title: item.title,
-          category: 'Wardrobe Expenses',
-          vibe: 'Purchased',
-          tags: ['Expense Log', item.category, _money(item.amount)],
-          previewIcon: 'shirt',
-        );
-
-    AppToastEngine().showToast(
-      context,
-      title: 'Added to Wardrobe',
-      message: '"${item.title}" added to your Wardrobe.',
     );
   }
 
@@ -323,14 +318,64 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                                     child: _buildCertField(
                                         'CATEGORY', item.category, isDark, titaniumSecondary, titaniumPrimary)),
                                 Expanded(
-                                    child: _buildCertField('DATE', item.date, isDark,
+                                    child: _buildCertField('METHOD', item.paymentMethod, isDark,
                                         titaniumSecondary, titaniumPrimary)),
                                 Expanded(
                                     child: _buildCertField(
-                                        'STATUS', 'CLEARED', isDark, titaniumSecondary, const Color(0xFF8E2433),
+                                        'STATUS', item.recurring ? 'RECURRING' : 'CLEARED', isDark, titaniumSecondary, const Color(0xFF8E2433),
                                         isAccent: true)),
                               ],
                             ),
+                            if (item.lineItems.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                'ITEMIZED LINES (${item.lineItems.length})',
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.9,
+                                  color: titaniumSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              ...item.lineItems.take(6).map((li) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 3),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            li.quantity > 1 ? '${li.quantity}× ${li.title}' : li.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.dmSans(fontSize: 11.5, color: titaniumPrimary),
+                                          ),
+                                        ),
+                                        Text(
+                                          _money(li.amount, decimals: 2),
+                                          style: GoogleFonts.dmSans(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
+                                            color: titaniumPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )),
+                            ],
+                            if (item.receiptPath != null && File(item.receiptPath!).existsSync()) ...[
+                              const SizedBox(height: 12),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.file(
+                                  File(item.receiptPath!),
+                                  height: 110,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 14),
 
                             // Authenticity Security Stamp & Barcode
@@ -380,30 +425,81 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
               ),
               const SizedBox(height: 20),
 
-              // Actions Row
-              Row(
+              // Actions Wrap (Responsive on 360px phones)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Pressable(pressedScale: 0.95, hoverLift: 0, child: ElevatedButton.icon(
+                  Pressable(
+                    pressedScale: 0.95,
+                    hoverLift: 0,
+                    child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDark ? const Color(0xFF8E2433) : const Color(0xFF9E3442),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         elevation: 0,
                       ),
                       onPressed: () {
                         Navigator.pop(ctx);
-                        _clipToWardrobe(item);
+                        final existing = item.splitBillId == null
+                            ? null
+                            : ref.read(splitBillsProvider).where((b) => b.id == item.splitBillId).firstOrNull;
+                        showBillSplitterSheet(context, ref, existingBill: existing, fromExpense: existing == null ? item : null);
                       },
-                      icon: const Icon(LucideIcons.shirt, size: 16),
+                      icon: const Icon(LucideIcons.users, size: 15),
                       label: Text(
-                        'Add to Wardrobe',
-                        style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.bold),
+                        item.splitBillId != null ? 'Update Split' : 'Split Bill',
+                        style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold),
                       ),
-                    )),
+                    ),
                   ),
-                  const SizedBox(width: 8),
+                  Pressable(
+                    pressedScale: 0.95,
+                    hoverLift: 0,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: titaniumPrimary,
+                        side: BorderSide(color: borderColor),
+                        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        final existing = item.splitBillId == null
+                            ? null
+                            : ref.read(splitBillsProvider).where((b) => b.id == item.splitBillId).firstOrNull;
+                        final bill = existing ??
+                            SplitBillRecord(
+                              id: 'exp_${item.id}',
+                              title: item.title,
+                              paidBy: 'You',
+                              splitMode: 'equal',
+                              billDate: item.spentAt,
+                              subtotal: item.lineItems.isNotEmpty
+                                  ? item.lineItems.fold<double>(0, (s, e) => s + e.amount)
+                                  : item.amount,
+                              tax: item.lineItems.isNotEmpty
+                                  ? (item.amount - item.lineItems.fold<double>(0, (s, e) => s + e.amount)).clamp(0.0, double.infinity)
+                                  : 0,
+                              items: item.lineItems.isNotEmpty
+                                  ? item.lineItems
+                                  : [BillLineItem(id: '1', title: item.title, amount: item.amount)],
+                              shares: [SplitParticipantShare(name: 'You', amount: item.amount, settled: true)],
+                              receiptPath: item.receiptPath ?? '',
+                              note: item.note,
+                            );
+                        showPaperReceiptDialog(context, bill: bill, currencySymbol: _symbol);
+                      },
+                      icon: Icon(LucideIcons.receipt, size: 15, color: accent),
+                      label: Text(
+                        'Paper Bill',
+                        style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
                   IconButton(
                     tooltip: 'Edit expense',
                     style: IconButton.styleFrom(
@@ -419,7 +515,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                     },
                     icon: Icon(LucideIcons.pencil, size: 16, color: titaniumSecondary),
                   ),
-                  const SizedBox(width: 8),
                   IconButton(
                     tooltip: 'Copy Receipt',
                     style: IconButton.styleFrom(
@@ -431,13 +526,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                     ),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(
-                        text: '🧾 NOTTEODO EXPENSE RECEIPT\n'
+                        text: 'NOTTEODO EXPENSE RECEIPT\n'
                             'Title: ${item.title}\n'
                             'Category: ${item.category}\n'
+                            'Payment: ${item.paymentMethod}\n'
                             'Amount: ${_money(item.amount, decimals: 2)}\n'
                             'Transaction ID: 0x${item.id.hashCode.toRadixString(16).padLeft(8, '0').toUpperCase()}\n'
                             'Date: ${item.dateLong}\n'
-                            'Status: Recorded & Verified',
+                            'Status: Cleared',
                       ));
                       AppToastEngine().showToast(
                         context,
@@ -447,12 +543,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                     },
                     icon: Icon(LucideIcons.copy, size: 16, color: titaniumSecondary),
                   ),
-                  const SizedBox(width: 8),
                   Pressable(pressedScale: 0.95, hoverLift: 0, child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFB5505E),
                       side: const BorderSide(color: Color(0xFFB5505E), width: 1.0),
-                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+                      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     onPressed: () {
@@ -507,9 +602,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
   void _showNewDisbursementModal(BuildContext context, bool isDark) {
     final titleCtrl = TextEditingController();
     final amtCtrl = TextEditingController();
-    String category = 'Clothing';
-    bool clipToWardrobe = true;
+    final notesCtrl = TextEditingController();
+    String category = 'Food';
+    String paymentMethod = 'UPI';
     bool isRecurring = false;
+    bool isScanning = false;
+    String? receiptPath;
+    List<BillLineItem> scannedItems = [];
 
     showModalBottomSheet(
       context: context,
@@ -534,24 +633,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                       title: title,
                       amount: rawAmt,
                       category: category,
+                      note: notesCtrl.text.trim(),
                       recurring: isRecurring,
+                      paymentMethod: paymentMethod,
+                      receiptPath: receiptPath,
+                      lineItems: scannedItems,
                     );
-
-                if (category == 'Clothing' && clipToWardrobe) {
-                  ref.read(wardrobeProvider.notifier).addOutfit(
-                        title: title,
-                        category: 'Purchased Clothing',
-                        vibe: 'Daily Casual',
-                        tags: ['Expense', _money(rawAmt)],
-                        previewIcon: 'shirt',
-                      );
-                }
 
                 Navigator.pop(ctx);
                 AppToastEngine().showToast(
                   context,
                   title: 'Expense Recorded',
-                  message: '${_money(rawAmt)} logged under $category',
+                  message: '${_money(rawAmt)} logged under $category ($paymentMethod)',
                 );
               } else {
                 AppToastEngine().showToast(
@@ -669,39 +762,80 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                       ),
                       const SizedBox(height: 10),
 
-                      // Device Receipt Upload Button
+                      // Camera / Device Receipt OCR Scanner Button
                       Row(
                         children: [
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: borderColor),
+                                side: BorderSide(color: receiptPath != null ? primaryActionColor : borderColor),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               ),
-                              onPressed: () async {
-                                final media = await DeviceMediaService().pickImage();
-                                if (media != null) {
-                                  final parsed = await AiFinancialService().parseNaturalLanguageExpense(media.name);
-                                  setModalState(() {
-                                    if (titleCtrl.text.isEmpty) {
-                                      titleCtrl.text = parsed.title;
-                                      category = parsed.category;
-                                    }
-                                  });
-                                  if (context.mounted) {
-                                    AppToastEngine().showToast(
-                                      context,
-                                      title: 'Receipt Attached',
-                                      message: 'Attached "${media.name}" from device.',
-                                    );
-                                  }
-                                }
-                              },
-                              icon: Icon(LucideIcons.uploadCloud, size: 14, color: primaryActionColor),
+                              onPressed: isScanning
+                                  ? null
+                                  : () async {
+                                      final media = await pickImageWithSourceChoice(
+                                        modalContext,
+                                        title: 'Scan Receipt',
+                                        subtitle: 'Take a photo right now or pick a receipt image to auto-fill details',
+                                      );
+                                      if (media == null) return;
+                                      setModalState(() {
+                                        isScanning = true;
+                                        receiptPath = media.path;
+                                      });
+                                      try {
+                                        final scanned = await ReceiptScannerService().scanImage(
+                                          imagePath: media.path,
+                                          fileName: media.name,
+                                        );
+                                        if (!modalContext.mounted) return;
+                                        setModalState(() {
+                                          isScanning = false;
+                                          if (titleCtrl.text.trim().isEmpty || titleCtrl.text == 'Expense') {
+                                            titleCtrl.text = scanned.merchant;
+                                          }
+                                          final bestTotal = scanned.total > 0 ? scanned.total : scanned.subtotal;
+                                          if (bestTotal > 0 && (double.tryParse(amtCtrl.text.trim()) ?? 0) == 0) {
+                                            amtCtrl.text = bestTotal == bestTotal.roundToDouble()
+                                                ? bestTotal.toStringAsFixed(0)
+                                                : bestTotal.toStringAsFixed(2);
+                                          }
+                                          category = scanned.category;
+                                          if (scanned.items.isNotEmpty) {
+                                            scannedItems = scanned.items;
+                                          }
+                                        });
+                                        if (context.mounted) {
+                                          AppToastEngine().showToast(
+                                            context,
+                                            title: scanned.items.isNotEmpty ? 'Receipt Scanned' : 'Receipt Attached',
+                                            message: scanned.items.isNotEmpty
+                                                ? '${scanned.items.length} line item(s) read from ${scanned.merchant}.'
+                                                : 'Attached "${media.name}".',
+                                          );
+                                        }
+                                      } catch (_) {
+                                        if (modalContext.mounted) setModalState(() => isScanning = false);
+                                      }
+                                    },
+                              icon: isScanning
+                                  ? SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: primaryActionColor),
+                                    )
+                                  : Icon(LucideIcons.scanLine, size: 15, color: primaryActionColor),
                               label: Text(
-                                'Upload Receipt from Device',
-                                style: GoogleFonts.dmSans(fontSize: 12, color: textColor),
+                                isScanning
+                                    ? 'Reading receipt…'
+                                    : receiptPath != null
+                                        ? 'Receipt Scanned (${scannedItems.length} items) · Rescan'
+                                        : 'Scan Receipt (Camera / Device)',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.w600, color: textColor),
                               ),
                             ),
                           ),
@@ -849,7 +983,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                               HapticFeedback.selectionClick();
                               setModalState(() {
                                 category = c;
-                                if (c == 'Clothing') clipToWardrobe = true;
                               });
                             },
                             child: AnimatedContainer(
@@ -890,48 +1023,62 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                       ),
                       const SizedBox(height: 18),
 
-                      // Lookbook Auto-Sync Toggle for Clothing
-                      if (category == 'Clothing')
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: edBox(
-                            color: primaryActionColor.withValues(alpha: 0.08),
+                      // Payment Method Selector
+                      Text(
+                        'Payment method',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.1,
+                          color: subColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: ['UPI', 'Card', 'Cash', 'Bank', 'Wallet'].map((m) {
+                          final selected = paymentMethod == m;
+                          return ChoiceChip(
+                            label: Text(
+                              m,
+                              style: GoogleFonts.dmSans(
+                                fontSize: 12,
+                                fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                                color: selected ? primaryActionColor : textColor,
+                              ),
+                            ),
+                            selected: selected,
+                            selectedColor: primaryActionColor.withValues(alpha: 0.14),
+                            backgroundColor: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC),
+                            side: BorderSide(color: selected ? primaryActionColor : borderColor),
+                            onSelected: (_) => setModalState(() => paymentMethod = m),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Optional Note
+                      TextField(
+                        controller: notesCtrl,
+                        style: GoogleFonts.dmSans(fontSize: 13.5, color: textColor),
+                        decoration: InputDecoration(
+                          hintText: 'Optional note or reference',
+                          hintStyle: GoogleFonts.dmSans(fontSize: 12.5, color: subColor.withValues(alpha: 0.45)),
+                          filled: true,
+                          fillColor: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: primaryActionColor.withValues(alpha: 0.3)),
+                            borderSide: BorderSide(color: borderColor),
                           ),
-                          child: Row(
-                            children: [
-                              Icon(LucideIcons.shirt, color: primaryActionColor, size: 20),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Auto-add to Wardrobe',
-                                      style: GoogleFonts.dmSans(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: textColor,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Add purchased clothing to your wardrobe',
-                                      style: GoogleFonts.dmSans(fontSize: 11, color: subColor),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Switch.adaptive(
-                                value: clipToWardrobe,
-                                activeColor: primaryActionColor,
-                                onChanged: (val) {
-                                  setModalState(() => clipToWardrobe = val);
-                                },
-                              ),
-                            ],
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: borderColor),
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 10),
 
                       // Monthly Recurring Toggle
                       Container(
@@ -1007,365 +1154,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
       );
   }
 
-  /// Interactive Bill Splitter & Tip Calculator Modal
-  void _showBillSplitterModal(BuildContext context, bool isDark) {
-    final billCtrl = TextEditingController();
-    int splitCount = 2;
-    int tipPercent = 10;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: overlayScrim(context),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (modalContext, setModalState) {
-            final bottomInset = MediaQuery.of(modalContext).viewInsets.bottom;
-            final sheetBg = isDark ? const Color(0xFF000000) : Colors.white;
-            final textColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF1B1917);
-            final subColor = isDark ? const Color(0xFFA6A6A6) : const Color(0xFF635F59);
-            final borderColor = isDark ? const Color(0xFF26221E) : const Color(0xFFE8E3D8);
-            final terracotta = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
-
-            final billTotal = double.tryParse(billCtrl.text.trim()) ?? 0.0;
-            final tipAmount = billTotal * (tipPercent / 100.0);
-            final grandTotal = billTotal + tipAmount;
-            final perPerson = splitCount > 0 ? (grandTotal / splitCount) : grandTotal;
-
-            void recordMyShare() {
-              if (perPerson <= 0) return;
-              HapticFeedback.mediumImpact();
-              ref.read(expensesProvider.notifier).addExpense(
-                    title: 'Shared Bill (${splitCount}p split)',
-                    amount: perPerson,
-                    category: 'Food & Dining',
-                    note: 'Bill: ${_money(billTotal)} + Tip ${_money(tipAmount)} ($tipPercent%)',
-                  );
-              Navigator.pop(ctx);
-              AppToastEngine().showToast(
-                context,
-                title: 'Share Recorded',
-                message: 'Your ${_money(perPerson)} share added to Food & Dining.',
-              );
-            }
-
-            void recordFriendOwed() {
-              if (perPerson <= 0 || splitCount <= 1) return;
-              HapticFeedback.mediumImpact();
-              final friendShareTotal = grandTotal - perPerson;
-              ref.read(expensesProvider.notifier).addSettlement(
-                    from: 'Friends (${splitCount - 1}p)',
-                    to: 'You',
-                    amount: friendShareTotal.toStringAsFixed(0),
-                  );
-              Navigator.pop(ctx);
-              AppToastEngine().showToast(
-                context,
-                title: 'Settlement Logged',
-                message: '${_money(friendShareTotal)} owed by friends added to Settlements.',
-              );
-            }
-
-            return Container(
-              decoration: BoxDecoration(
-                color: sheetBg,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                border: Border.all(color: borderColor, width: 1.2),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.75 : 0.15),
-                    blurRadius: 36,
-                    offset: const Offset(0, -8),
-                  ),
-                ],
-              ),
-              padding: EdgeInsets.fromLTRB(24, 16, 24, 24 + bottomInset),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 44,
-                        height: 4,
-                        decoration: edBox(
-                          color: borderColor,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Header
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: edBox(
-                            color: terracotta.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: terracotta.withValues(alpha: 0.3)),
-                          ),
-                          child: Icon(LucideIcons.users, color: terracotta, size: 20),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Group bill & tip splitter',
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.1,
-                                  color: terracotta,
-                                ),
-                              ),
-                              Text(
-                                'Split Expenses Fairly',
-                                style: GoogleFonts.bodoniModa(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: textColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Bill Total Input
-                    Text(
-                      'Total bill amount',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.1,
-                        color: subColor,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: billCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], fontSize: 18, fontWeight: FontWeight.bold, color: textColor),
-                      onChanged: (_) => setModalState(() {}),
-                      decoration: InputDecoration(
-                        prefixText: '$_symbol ',
-                        prefixStyle: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], fontSize: 18, fontWeight: FontWeight.bold, color: terracotta),
-                        hintText: '0.00',
-                        hintStyle: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], color: subColor.withValues(alpha: 0.4)),
-                        filled: true,
-                        fillColor: isDark ? const Color(0xFF161412) : const Color(0xFFF6F2EB),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: borderColor)),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: borderColor)),
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: terracotta, width: 1.5)),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Tip Percentage Chips
-                    Text(
-                      'Tip percentage',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.1,
-                        color: subColor,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [0, 5, 10, 15, 18, 20].map((t) {
-                        final isSel = tipPercent == t;
-                        return Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setModalState(() => tipPercent = t);
-                            },
-                            child: Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: edBox(
-                                color: isSel ? terracotta : (isDark ? const Color(0xFF161412) : const Color(0xFFF6F2EB)),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: isSel ? terracotta : borderColor),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  '$t%',
-                                  style: GoogleFonts.dmSans(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: isSel ? Colors.white : textColor,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // People Split Stepper
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Number of people',
-                              style: GoogleFonts.dmSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.1,
-                                color: subColor,
-                              ),
-                            ),
-                            Text(
-                              '$splitCount people sharing equally',
-                              style: GoogleFonts.dmSans(fontSize: 12, color: subColor),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            IconButton(
-                              onPressed: splitCount > 1
-                                  ? () {
-                                      HapticFeedback.selectionClick();
-                                      setModalState(() => splitCount--);
-                                    }
-                                  : null,
-                              icon: const Icon(LucideIcons.minusCircle, size: 20),
-                              color: terracotta,
-                            ),
-                            Text(
-                              '$splitCount',
-                              style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], fontSize: 16, fontWeight: FontWeight.bold, color: textColor),
-                            ),
-                            IconButton(
-                              onPressed: splitCount < 20
-                                  ? () {
-                                      HapticFeedback.selectionClick();
-                                      setModalState(() => splitCount++);
-                                    }
-                                  : null,
-                              icon: const Icon(LucideIcons.plusCircle, size: 20),
-                              color: terracotta,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Results Summary Pod
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: edBox(
-                        color: terracotta.withValues(alpha: isDark ? 0.12 : 0.08),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: terracotta.withValues(alpha: 0.35)),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Subtotal + Tip ($tipPercent%)', style: GoogleFonts.dmSans(fontSize: 12, color: subColor)),
-                              Text(
-                                '${_money(billTotal)} + ${_money(tipAmount)} = ${_money(grandTotal)}',
-                                style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], fontSize: 12, color: subColor),
-                              ),
-                            ],
-                          ),
-                          const Divider(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Each person owes',
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.1,
-                                  color: terracotta,
-                                ),
-                              ),
-                              Text(
-                                _money(perPerson),
-                                style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], 
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: textColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // 1-Tap Action Buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: billTotal > 0 ? recordMyShare : null,
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: terracotta),
-                              foregroundColor: terracotta,
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            child: Text(
-                              'Record My Share',
-                              style: GoogleFonts.dmSans(fontWeight: FontWeight.bold, fontSize: 12.5),
-                            ),
-                          ),
-                        ),
-                        if (splitCount > 1) ...[
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: billTotal > 0 ? recordFriendOwed : null,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: terracotta,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(vertical: 13),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                              child: Text(
-                                'Record Owed',
-                                style: GoogleFonts.dmSans(fontWeight: FontWeight.bold, fontSize: 12.5),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  /// Financial Audit Report Export Modal
+  /// Financial Audit Report Export & CSV Import Modal
   void _showExportReportModal(BuildContext context, bool isDark) {
     HapticFeedback.selectionClick();
     final expensesState = ref.read(expensesProvider);
@@ -1450,46 +1239,93 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
             ],
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: Text('Close', style: GoogleFonts.dmSans(color: subColor)),
-            ),
-            OutlinedButton.icon(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: mdBuffer.toString()));
-                Navigator.pop(dialogCtx);
-                AppToastEngine().showToast(
-                  context,
-                  title: 'Markdown Statement Copied',
-                  message: 'Formatted summary copied to clipboard.',
-                );
-              },
-              icon: const Icon(LucideIcons.copy, size: 14),
-              label: Text('Copy Markdown', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: terracotta,
-                side: BorderSide(color: terracotta),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            ElevatedButton.icon(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: csvBuffer.toString()));
-                Navigator.pop(dialogCtx);
-                AppToastEngine().showToast(
-                  context,
-                  title: 'CSV Export Copied',
-                  message: 'Bank-compatible CSV copied to clipboard.',
-                );
-              },
-              icon: const Icon(LucideIcons.download, size: 14),
-              label: Text('Copy CSV', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: terracotta,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                elevation: 0,
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogCtx),
+                  child: Text('Close', style: GoogleFonts.dmSans(color: subColor)),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt']);
+                      if (files.isEmpty) return;
+                      final raw = utf8.decode(await files.first.xFile.readAsBytes(), allowMalformed: true);
+                      final rows = DataPortabilityService.expensesFromCsv(raw);
+                      if (rows.isEmpty) {
+                        if (context.mounted) {
+                          AppToastEngine().showToast(
+                            context,
+                            title: 'Nothing Imported',
+                            message: 'Needs a header row with description and amount/debit columns.',
+                          );
+                        }
+                        return;
+                      }
+                      final added = ref.read(expensesProvider.notifier).importExpenses(rows);
+                      if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                      if (context.mounted) {
+                        AppToastEngine().showToast(
+                          context,
+                          title: 'Imported $added Expense(s)',
+                          message: 'Merged from ${files.first.name}.',
+                        );
+                      }
+                    } catch (_) {
+                      if (context.mounted) {
+                        AppToastEngine().showToast(context, title: 'Import Failed', message: 'Could not read CSV file.');
+                      }
+                    }
+                  },
+                  icon: const Icon(LucideIcons.upload, size: 14),
+                  label: Text('Import CSV', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: textColor,
+                    side: BorderSide(color: borderColor),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: mdBuffer.toString()));
+                    Navigator.pop(dialogCtx);
+                    AppToastEngine().showToast(
+                      context,
+                      title: 'Markdown Statement Copied',
+                      message: 'Formatted summary copied to clipboard.',
+                    );
+                  },
+                  icon: const Icon(LucideIcons.copy, size: 14),
+                  label: Text('Copy Markdown', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: terracotta,
+                    side: BorderSide(color: terracotta),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: csvBuffer.toString()));
+                    Navigator.pop(dialogCtx);
+                    AppToastEngine().showToast(
+                      context,
+                      title: 'CSV Export Copied',
+                      message: 'Bank-compatible CSV copied to clipboard.',
+                    );
+                  },
+                  icon: const Icon(LucideIcons.download, size: 14),
+                  label: Text('Copy CSV', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: terracotta,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    elevation: 0,
+                  ),
+                ),
+              ],
             ),
           ],
         );
@@ -1811,42 +1647,61 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
     final borderColor = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8);
 
     final expensesState = ref.watch(expensesProvider);
+    final splitBills = ref.watch(splitBillsProvider);
     ref.watch(appSettingsProvider.select((s) => (s.currencySymbol, s.monthlyBudget)));
     final budget = _monthlyBudget;
     final today = DateTime.now();
-    final totalAmount = expensesState.items
-        .where((e) => e.spentAt.year == today.year && e.spentAt.month == today.month)
+    final isCurrentMonth = _activeMonth.year == today.year && _activeMonth.month == today.month;
+
+    final monthExpenses = expensesState.items
+        .where((e) => e.spentAt.year == _activeMonth.year && e.spentAt.month == _activeMonth.month)
+        .toList();
+    final prevMonth = DateTime(_activeMonth.year, _activeMonth.month - 1);
+    final prevMonthTotal = expensesState.items
+        .where((e) => e.spentAt.year == prevMonth.year && e.spentAt.month == prevMonth.month)
         .fold<double>(0, (sum, e) => sum + e.amount);
+
+    final activeExpenses = _allTimeMode ? expensesState.items : monthExpenses;
+    final totalAmount = activeExpenses.fold<double>(0, (sum, e) => sum + e.amount);
+    final momDeltaPct = (!_allTimeMode && prevMonthTotal > 0)
+        ? ((totalAmount - prevMonthTotal) / prevMonthTotal) * 100
+        : null;
+
     final insights = !ref.watch(appSettingsProvider.select((s) => s.smartSuggestions))
         ? const <Insight>[]
         : SpendingInsights.analyze(
-      expensesState.items,
-      now: today,
-      monthlyBudget: budget,
-      currency: _symbol,
-    );
+            expensesState.items,
+            now: today,
+            monthlyBudget: budget,
+            currency: _symbol,
+          );
     final remainingBudget = budget == null ? 0.0 : (budget - totalAmount).clamp(0.0, budget);
     final recurringTotal = expensesState.items.where((e) => e.recurring).fold<double>(0, (sum, e) => sum + e.amount);
-    final daysInMonth = DateTime(today.year, today.month + 1, 0).day;
-    final daysLeft = (daysInMonth - today.day) + 1;
-    final dailyAllowance = remainingBudget / (daysLeft > 0 ? daysLeft : 1);
+    final daysInMonth = DateTime(_activeMonth.year, _activeMonth.month + 1, 0).day;
+    final daysLeft = isCurrentMonth ? ((daysInMonth - today.day) + 1) : 1;
+    final dailyAllowance = isCurrentMonth
+        ? remainingBudget / (daysLeft > 0 ? daysLeft : 1)
+        : (daysInMonth > 0 ? totalAmount / daysInMonth : 0.0);
 
     // The usual categories, plus any the person has used (e.g. "Shared", or imported ones).
     final categories = [
       ..._categories,
-      for (final c in {for (final e in expensesState.items) e.category})
+      for (final c in {for (final e in activeExpenses) e.category})
         if (!_categories.any((k) => k.toLowerCase() == c.toLowerCase())) c,
     ];
     final selectedCategory = categories.contains(_selectedCategory) ? _selectedCategory : 'All';
 
     // Filter items
-    var filteredExpenses = expensesState.items.where((e) {
+    var filteredExpenses = activeExpenses.where((e) {
       final matchesCat = selectedCategory == 'All' || e.category.toLowerCase() == selectedCategory.toLowerCase();
-      final matchesSearch = _searchQuery.isEmpty ||
-          e.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          e.note.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          e.category.toLowerCase().contains(_searchQuery.toLowerCase());
-      return matchesCat && matchesSearch;
+      final matchesPayment = _paymentFilter == 'All' || e.paymentMethod.toLowerCase() == _paymentFilter.toLowerCase();
+      final q = _searchQuery.toLowerCase();
+      final matchesSearch = q.isEmpty ||
+          e.title.toLowerCase().contains(q) ||
+          e.note.toLowerCase().contains(q) ||
+          e.category.toLowerCase().contains(q) ||
+          e.paymentMethod.toLowerCase().contains(q);
+      return matchesCat && matchesPayment && matchesSearch;
     }).toList();
 
     // Sort items
@@ -1857,6 +1712,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
     }
 
     final filteredTotal = filteredExpenses.fold<double>(0, (sum, e) => sum + e.amount);
+
+    double parseSettlementAmount(String raw) => double.tryParse(raw.replaceAll(',', '').trim()) ?? 0.0;
+    final openOwedToYou = expensesState.settlements
+        .where((s) => !s.isSettled && s.to.toLowerCase() == 'you')
+        .fold<double>(0, (sum, s) => sum + parseSettlementAmount(s.amount));
+    final openYouOwe = expensesState.settlements
+        .where((s) => !s.isSettled && s.from.toLowerCase() == 'you')
+        .fold<double>(0, (sum, s) => sum + parseSettlementAmount(s.amount));
 
     return SingleChildScrollView(
       physics: SanctuaryMotionEngine.fluidPhysics,
@@ -1880,28 +1743,131 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    TourTarget(id: 'expenses.split', child: CardLink(label: 'Split', onTap: () => _showBillSplitterModal(context, isDark))),
-                    TourTarget(id: 'expenses.export', child: CardLink(label: 'Export', onTap: () => _showExportReportModal(context, isDark))),
+                    TourTarget(id: 'expenses.split', child: CardLink(label: 'Split & Scan', onTap: () => showBillSplitterSheet(context, ref))),
+                    TourTarget(id: 'expenses.export', child: CardLink(label: 'Import / Export', onTap: () => _showExportReportModal(context, isDark))),
                     TourTarget(id: 'page.primary', child: CardAction(label: 'Add expense', icon: LucideIcons.plus, onTap: () => _showNewDisbursementModal(context, isDark))),
                   ],
                 ),
               ],
             );
           }),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
 
-          // This month: one figure, one line, then two plain facts and Nodo's note.
+          // Month Switcher & Scope Toggle Strip
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                decoration: edBox(
+                  color: surfaceColor,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => setState(() {
+                        _allTimeMode = false;
+                        _activeMonth = DateTime(_activeMonth.year, _activeMonth.month - 1);
+                      }),
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Icon(LucideIcons.chevronLeft, size: 15, color: primaryTextColor),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        _allTimeMode ? 'All Months' : DateFormat('MMM yyyy').format(_activeMonth),
+                        style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold, color: primaryTextColor),
+                      ),
+                    ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: isCurrentMonth && !_allTimeMode
+                          ? null
+                          : () => setState(() {
+                                _allTimeMode = false;
+                                final next = DateTime(_activeMonth.year, _activeMonth.month + 1);
+                                if (!next.isAfter(DateTime(today.year, today.month))) {
+                                  _activeMonth = next;
+                                }
+                              }),
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Icon(
+                          LucideIcons.chevronRight,
+                          size: 15,
+                          color: (isCurrentMonth && !_allTimeMode) ? subtextColor.withValues(alpha: 0.35) : primaryTextColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => _allTimeMode = !_allTimeMode),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  decoration: edBox(
+                    color: _allTimeMode ? primaryActionColor.withValues(alpha: 0.14) : surfaceColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _allTimeMode ? primaryActionColor : borderColor),
+                  ),
+                  child: Text(
+                    'All Time',
+                    style: GoogleFonts.dmSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: _allTimeMode ? primaryActionColor : subtextColor,
+                    ),
+                  ),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => showBillSplitterSheet(context, ref),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  decoration: edBox(
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.scanLine, size: 13, color: primaryActionColor),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Scan Bill',
+                        style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold, color: primaryTextColor),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // This month: Hero Summary + MoM Comparison + Runway + Nodo Note
           Builder(builder: (context) {
             final c = CardInk.of(context);
-            final over = budget != null && totalAmount > budget;
-            const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            final over = !_allTimeMode && budget != null && totalAmount > budget;
             Widget fact(String label, String value, {VoidCallback? onTap}) {
               final body = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label, style: c.meta, maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 3),
-                  RollingText(value, style: c.body.copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
+                  RollingText(value, style: c.body.copyWith(fontSize: 15.5, fontWeight: FontWeight.w700)),
                 ],
               );
               return onTap == null ? body : Pressable(onTap: onTap, pressedScale: 0.97, hoverLift: 0, child: body);
@@ -1915,37 +1881,64 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                 children: [
                   Row(
                     children: [
-                      Expanded(child: CardLabel('Spending in ${months[today.month - 1]}')),
+                      Expanded(
+                        child: CardLabel(
+                          _allTimeMode ? 'All-time spending' : 'Spending in ${DateFormat('MMMM yyyy').format(_activeMonth)}',
+                        ),
+                      ),
+                      if (momDeltaPct != null) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: edBox(
+                            color: (momDeltaPct > 0 ? const Color(0xFFB5505E) : const Color(0xFF4F7A5A)).withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${momDeltaPct > 0 ? '▲' : '▼'} ${momDeltaPct.abs().toStringAsFixed(0)}% vs ${DateFormat('MMM').format(prevMonth)}',
+                            style: GoogleFonts.dmSans(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: momDeltaPct > 0 ? const Color(0xFFB5505E) : const Color(0xFF4F7A5A),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   CardFigure(_money(totalAmount)),
                   const SizedBox(height: 4),
-                  GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onDoubleTap: () => _showEditBudgetDialog(context, isDark),
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            budget == null
-                                ? 'No monthly budget yet'
-                                : over
-                                    ? '${_money(totalAmount - budget)} over your ${_money(budget)} budget'
-                                    : '${_money(remainingBudget)} left of ${_money(budget)}',
-                            style: c.meta.copyWith(fontSize: 13.5, color: over ? c.mark : c.muted),
+                  if (!_allTimeMode)
+                    GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onDoubleTap: () => _showEditBudgetDialog(context, isDark),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              budget == null
+                                  ? 'No monthly budget yet'
+                                  : over
+                                      ? '${_money(totalAmount - budget)} over your ${_money(budget)} budget'
+                                      : '${_money(remainingBudget)} left of ${_money(budget)}',
+                              style: c.meta.copyWith(fontSize: 13.5, color: over ? c.mark : c.muted),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        CardLink(label: budget == null ? 'Set a budget' : 'Edit', onTap: () => _showEditBudgetDialog(context, isDark)),
-                      ],
+                          const SizedBox(width: 10),
+                          CardLink(label: budget == null ? 'Set a budget' : 'Edit', onTap: () => _showEditBudgetDialog(context, isDark)),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (budget != null) CardMeter(fraction: totalAmount / budget, over: over),
+                  if (!_allTimeMode && budget != null) CardMeter(fraction: totalAmount / budget, over: over),
                   const CardRule(),
                   Row(
                     children: [
-                      Expanded(child: fact('Per day until month end', budget == null ? '—' : _money(dailyAllowance))),
-                      const SizedBox(width: 16),
+                      Expanded(
+                        child: fact(
+                          isCurrentMonth && !_allTimeMode ? 'Per day until month end' : 'Daily average',
+                          !_allTimeMode && isCurrentMonth && budget == null ? '—' : _money(dailyAllowance),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
                       Expanded(child: fact('Subscriptions', _money(recurringTotal), onTap: () => _showSubscriptionsModal(context, isDark))),
                     ],
                   ),
@@ -1981,7 +1974,29 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
             ));
           }),
           const SizedBox(height: 18),
-          TourTarget(id: 'expenses.envelopes', child: BudgetEnvelopesWidget(currencySymbol: _symbol)),
+          TourTarget(
+            id: 'expenses.envelopes',
+            child: BudgetEnvelopesWidget(
+              currencySymbol: _symbol,
+              activeMonth: _allTimeMode ? null : _activeMonth,
+              onTapEnvelope: (cat) => setState(() => _selectedCategory = _selectedCategory == cat ? 'All' : cat),
+            ),
+          ),
+          const SizedBox(height: 18),
+          CategoryBreakdownPod(
+            expenses: activeExpenses,
+            currencySymbol: _symbol,
+            selectedCategory: selectedCategory,
+            onSelectCategory: (cat) => setState(() => _selectedCategory = cat),
+            colorForCategory: (cat, dark) => _getCategoryColor(cat, dark),
+          ),
+          const SizedBox(height: 18),
+          PaymentAndPulsePod(
+            expenses: activeExpenses,
+            currencySymbol: _symbol,
+          ),
+          const SizedBox(height: 18),
+          SavingsGoalsPod(currencySymbol: _symbol),
           const SizedBox(height: 18),
           ExpensePacingGraphWidget(
             onAddExpense: () => _showNewDisbursementModal(context, isDark),
@@ -1991,7 +2006,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
             InsightsPanel(insights: insights, title: 'Insights'),
           ],
           const SizedBox(height: 22),
-          // Search, then category words.
+
+          // Search, payment filter & category words.
           Builder(builder: (context) {
             final c = CardInk.of(context);
             return Container(
@@ -2012,7 +2028,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                 },
                 style: c.body.copyWith(fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Search expenses',
+                  hintText: 'Search merchant, category, or method',
                   hintStyle: c.meta.copyWith(fontSize: 14),
                   prefixIcon: Icon(LucideIcons.search, size: 16, color: c.muted),
                   border: InputBorder.none,
@@ -2028,171 +2044,388 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
             selected: selectedCategory,
             onSelected: (c) => setState(() => _selectedCategory = c),
           ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: ['All', 'UPI', 'Card', 'Cash', 'Bank', 'Wallet'].map((pm) {
+              final active = _paymentFilter == pm;
+              return ChoiceChip(
+                label: Text(
+                  pm == 'All' ? 'All Payments' : pm,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 11.5,
+                    fontWeight: active ? FontWeight.bold : FontWeight.w500,
+                    color: active ? primaryActionColor : subtextColor,
+                  ),
+                ),
+                selected: active,
+                selectedColor: primaryActionColor.withValues(alpha: 0.14),
+                backgroundColor: surfaceColor,
+                side: BorderSide(color: active ? primaryActionColor : borderColor),
+                onSelected: (_) => setState(() => _paymentFilter = pm),
+              );
+            }).toList(),
+          ),
           const SizedBox(height: 22),
 
-          // 7. Bill Splits & Shared Balances
+          // 7. Bill Splits, Printable Bills & Shared Balances
           BentoPod(
             style: PodTextureStyle.glass,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: edBox(
-                              color: primaryActionColor.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: primaryActionColor.withValues(alpha: 0.4)),
-                            ),
-                            child: Icon(LucideIcons.users, color: primaryActionColor, size: 18),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: edBox(
+                            color: primaryActionColor.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: primaryActionColor.withValues(alpha: 0.4)),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Bill splits & settlements',
-                                  style: GoogleFonts.dmSans(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.1,
-                                    color: primaryActionColor,
-                                  ),
-                                ),
-                                Text(
-                                  'Shared Bill Splits',
-                                  style: GoogleFonts.dmSans(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: primaryTextColor,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-
-                    IconButton(
-                      icon: Icon(LucideIcons.divide, size: 18, color: primaryActionColor),
-                      tooltip: 'Split Bill Calculator',
-                      onPressed: () => _showBillSplitterModal(context, isDark),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      icon: Icon(LucideIcons.userPlus, size: 18, color: primaryActionColor),
-                      tooltip: 'Add Split Balance',
-                      onPressed: () => _showAddSettlementDialog(context, isDark),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // Settlement Items (Pure RenderBox Column)
-                Column(
-                  children: expensesState.settlements.map((s) {
-                    final bool isSettled = s.isSettled;
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: edBox(
-                        color: isSettled
-                            ? (isDark ? const Color(0xFF161412) : const Color(0xFFF7F3EC))
-                            : (isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC)),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSettled ? primaryActionColor.withValues(alpha: 0.4) : borderColor,
+                          child: Icon(LucideIcons.users, color: primaryActionColor, size: 18),
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: edBox(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isSettled ? primaryActionColor : borderColor,
-                                width: 1.2,
-                              ),
-                              color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              s.from.substring(0, 1).toUpperCase(),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Bill splits & printable receipts',
                               style: GoogleFonts.dmSans(
                                 fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.1,
+                                color: primaryActionColor,
+                              ),
+                            ),
+                            Text(
+                              'Shared Bills & Settlements',
+                              style: GoogleFonts.dmSans(
+                                fontSize: 14.5,
                                 fontWeight: FontWeight.bold,
                                 color: primaryTextColor,
                               ),
                             ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => showBillSplitterSheet(context, ref),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: primaryActionColor,
+                            side: BorderSide(color: primaryActionColor.withValues(alpha: 0.5)),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              '${s.from} owes ${s.to}',
+                          icon: const Icon(LucideIcons.scanLine, size: 14),
+                          label: Text('Split / Scan', style: GoogleFonts.dmSans(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                        ),
+                        IconButton(
+                          icon: Icon(LucideIcons.userPlus, size: 18, color: primaryActionColor),
+                          tooltip: 'Add IOU Balance',
+                          onPressed: () => _showAddSettlementDialog(context, isDark),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Net settlement strip
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: edBox(
+                          color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: borderColor),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Owed to you', style: GoogleFonts.dmSans(fontSize: 10.5, color: subtextColor)),
+                            const SizedBox(height: 2),
+                            Text(
+                              _money(openOwedToYou, decimals: 2),
                               style: GoogleFonts.dmSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: primaryTextColor,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                                color: const Color(0xFF4F7A5A),
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            s.display(_symbol),
-                            style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], 
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.bold,
-                              color: isSettled ? primaryActionColor : const Color(0xFFB5505E),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              ref.read(expensesProvider.notifier).toggleSettlement(s.id);
-                              AppToastEngine().showToast(
-                                context,
-                                title: isSettled ? 'Settlement Reopened' : 'Marked Settled',
-                                message: 'Payment status for ${s.from} updated.',
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: edBox(
-                                color: isSettled ? primaryActionColor.withValues(alpha: 0.25) : primaryActionColor,
-                                borderRadius: BorderRadius.circular(8),
-                                border: isSettled ? Border.all(color: primaryActionColor) : null,
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: edBox(
+                          color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: borderColor),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('You owe', style: GoogleFonts.dmSans(fontSize: 10.5, color: subtextColor)),
+                            const SizedBox(height: 2),
+                            Text(
+                              _money(openYouOwe, decimals: 2),
+                              style: GoogleFonts.dmSans(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                                color: const Color(0xFFB5505E),
                               ),
-                              child: Text(
-                                isSettled ? '✓ Settled' : 'Settle Up',
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: isSettled ? primaryActionColor : Colors.white,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                if (splitBills.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    'SAVED SPLIT BILLS (${splitBills.length})',
+                    style: GoogleFonts.dmSans(fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 0.8, color: subtextColor),
+                  ),
+                  const SizedBox(height: 8),
+                  ...splitBills.map((bill) {
+                    final settledCount = bill.shares.where((s) => s.settled).length;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: edBox(
+                        color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  bill.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.dmSans(fontSize: 14, fontWeight: FontWeight.bold, color: primaryTextColor),
                                 ),
                               ),
+                              const SizedBox(width: 8),
+                              Text(
+                                _money(bill.grandTotal, decimals: 2),
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.bold,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                  color: primaryActionColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${DateFormat('MMM d').format(bill.billDate)} · ${bill.items.length} item(s) · Paid by ${bill.paidBy} · $settledCount/${bill.shares.length} settled',
+                            style: GoogleFonts.dmSans(fontSize: 11, color: subtextColor),
+                          ),
+                          if (bill.shares.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: bill.shares.map((s) {
+                                return ActionChip(
+                                  label: Text(
+                                    '${s.name}: ${_money(s.amount, decimals: 2)}${s.settled ? ' ✓' : ''}',
+                                    style: GoogleFonts.dmSans(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: s.settled ? const Color(0xFF4F7A5A) : primaryTextColor,
+                                      decoration: s.settled ? TextDecoration.lineThrough : null,
+                                    ),
+                                  ),
+                                  backgroundColor: isDark ? const Color(0xFF141414) : Colors.white,
+                                  side: BorderSide(color: s.settled ? const Color(0xFF4F7A5A) : borderColor),
+                                  onPressed: () => ref.read(splitBillsProvider.notifier).toggleParticipantSettled(bill.id, s.name),
+                                );
+                              }).toList(),
                             ),
+                          ],
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => showPaperReceiptDialog(context, bill: bill, currencySymbol: _symbol),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: primaryTextColor,
+                                  side: BorderSide(color: borderColor),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                icon: Icon(LucideIcons.printer, size: 13, color: primaryActionColor),
+                                label: Text('Paper Bill', style: GoogleFonts.dmSans(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () => showBillSplitterSheet(context, ref, existingBill: bill),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: primaryActionColor,
+                                  side: BorderSide(color: primaryActionColor.withValues(alpha: 0.4)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                icon: const Icon(LucideIcons.scanLine, size: 13),
+                                label: Text('Scan / Update', style: GoogleFonts.dmSans(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete bill',
+                                icon: Icon(LucideIcons.trash2, size: 15, color: subtextColor),
+                                onPressed: () => ref.read(splitBillsProvider.notifier).deleteBill(bill.id),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     );
-                  }).toList(),
-                ),
+                  }),
+                ],
+
+                if (expensesState.settlements.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    'IOUs & BALANCES',
+                    style: GoogleFonts.dmSans(fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 0.8, color: subtextColor),
+                  ),
+                  const SizedBox(height: 8),
+                  Column(
+                    children: expensesState.settlements.map((s) {
+                      final bool isSettled = s.isSettled;
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: edBox(
+                          color: isSettled
+                              ? (isDark ? const Color(0xFF161412) : const Color(0xFFF7F3EC))
+                              : (isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC)),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSettled ? primaryActionColor.withValues(alpha: 0.4) : borderColor,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 28,
+                              height: 28,
+                              decoration: edBox(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isSettled ? primaryActionColor : borderColor,
+                                  width: 1.2,
+                                ),
+                                color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                s.from.isEmpty ? '?' : s.from.substring(0, 1).toUpperCase(),
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: primaryTextColor,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                '${s.from} owes ${s.to}',
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: primaryTextColor,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              s.display(_symbol),
+                              style: GoogleFonts.dmSans(
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: isSettled ? primaryActionColor : const Color(0xFFB5505E),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                ref.read(expensesProvider.notifier).toggleSettlement(s.id);
+                                AppToastEngine().showToast(
+                                  context,
+                                  title: isSettled ? 'Settlement Reopened' : 'Marked Settled',
+                                  message: 'Payment status for ${s.from} updated.',
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                decoration: edBox(
+                                  color: isSettled ? primaryActionColor.withValues(alpha: 0.25) : primaryActionColor,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: isSettled ? Border.all(color: primaryActionColor) : null,
+                                ),
+                                child: Text(
+                                  isSettled ? '✓ Settled' : 'Settle Up',
+                                  style: GoogleFonts.dmSans(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: isSettled ? primaryActionColor : Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            InkWell(
+                              onTap: () => ref.read(expensesProvider.notifier).deleteSettlement(s.id),
+                              borderRadius: BorderRadius.circular(6),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(LucideIcons.x, size: 14, color: subtextColor),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
               ],
             ),
           ),
@@ -2257,10 +2490,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
           // 9. Transaction List (Pure RenderBox Column)
           if (filteredExpenses.isEmpty)
             const EmptyState(
-  icon: LucideIcons.inbox,
-  title: 'No expenses here',
-  message: 'Nothing matches this filter yet. Log a spend with the + button.',
-)
+              icon: LucideIcons.inbox,
+              title: 'No expenses here',
+              message: 'Nothing matches this filter yet. Log a spend with the + button.',
+            )
           else
             Column(
               children: filteredExpenses.map((item) {
@@ -2315,28 +2548,41 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 2),
-                                Row(
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 2,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    Flexible(
-                                      child: Text(
-                                        item.category,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.dmSans(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: catColor,
-                                        ),
+                                    Text(
+                                      item.category,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.dmSans(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: catColor,
                                       ),
                                     ),
-                                    Flexible(
-                                      child: Text(
-                                        ' · ${item.date}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.dmSans(fontSize: 11, color: subtextColor),
-                                      ),
+                                    Text(
+                                      '· ${item.date}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.dmSans(fontSize: 11, color: subtextColor),
                                     ),
+                                    if (item.paymentMethod.isNotEmpty)
+                                      Text(
+                                        '· ${item.paymentMethod}',
+                                        style: GoogleFonts.dmSans(fontSize: 10.5, color: subtextColor),
+                                      ),
+                                    if (item.receiptPath != null)
+                                      Icon(LucideIcons.receipt, size: 11, color: primaryActionColor),
+                                    if (item.lineItems.isNotEmpty)
+                                      Text(
+                                        '${item.lineItems.length} items',
+                                        style: GoogleFonts.dmSans(fontSize: 10.5, fontWeight: FontWeight.w600, color: primaryActionColor),
+                                      ),
+                                    if (item.recurring)
+                                      Icon(LucideIcons.repeat, size: 11, color: subtextColor),
                                   ],
                                 ),
                               ],
@@ -2350,7 +2596,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                             children: [
                               Text(
                                 _money(item.amount),
-                                style: GoogleFonts.dmSans(fontFeatures: const [FontFeature.tabularFigures()], 
+                                style: GoogleFonts.dmSans(
+                                  fontFeatures: const [FontFeature.tabularFigures()],
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.bold,
                                   color: primaryTextColor,

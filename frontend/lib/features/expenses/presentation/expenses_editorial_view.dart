@@ -13,7 +13,10 @@ import '../../../core/state/sanctuary_state.dart';
 import '../../../core/utils/date_labels.dart';
 import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/widgets/entry_editor.dart';
+import 'bill_splitter_sheet.dart';
 import 'budget_envelopes_widget.dart';
+import 'expense_analytics_pods.dart';
+import 'paper_receipt_sheet.dart';
 
 /// Spending as a monthly statement: the month's total against the budget, where it
 /// went by category, then every expense by day. Step between months, import a bank
@@ -94,35 +97,29 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
     _expenses.addSettlement(from: who, to: to, amount: amount.replaceAll(',', ''));
   }
 
-  /// Splits a bill equally and offers to record what everyone else owes you.
-  Future<void> _splitBill(String Function(double) money) async {
-    final total = double.tryParse((await showEditorialPrompt(
-              context,
-              title: 'Split a bill',
-              hint: 'Total amount',
-              keyboard: const TextInputType.numberWithOptions(decimal: true),
-            ) ??
-            '')
-        .replaceAll(',', ''));
-    if (total == null || total <= 0 || !mounted) return;
-    final people = int.tryParse(await showEditorialPrompt(context, title: 'Between how many people?', initial: '2', keyboard: TextInputType.number) ?? '');
-    if (people == null || people < 2 || !mounted) return;
-    final share = total / people;
-    await showEditorialMenu(context, title: '${money(share)} each', subtitle: '${money(total)} between $people people', items: [
-      EditorialMenuItem('Add my share as an expense', () => _expenses.addExpense(title: 'Shared bill', amount: share, category: 'Shared')),
-      EditorialMenuItem('Record what the others owe me', () async {
-        for (var i = 1; i < people; i++) {
-          final name = await showEditorialPrompt(context, title: 'Person $i of ${people - 1}', hint: 'Name');
-          if (name == null || name.isEmpty || !mounted) break;
-          _expenses.addSettlement(from: name, to: 'You', amount: share.toStringAsFixed(2));
-        }
-      }),
-    ]);
-  }
-
   void _menu(ExpenseItem e, String Function(double) money) {
+    final existingBill = e.splitBillId == null
+        ? null
+        : ref.read(splitBillsProvider).where((b) => b.id == e.splitBillId).firstOrNull;
     showEditorialMenu(context, title: e.title, subtitle: '${money(e.amount)}  ·  ${e.category}  ·  ${DateLabels.long(e.spentAt)}', items: [
       EditorialMenuItem('Edit', () => openEntryEditor(context, EntryKind.expense, editing: e, startEditing: true)),
+      EditorialMenuItem('Split / Scan this bill', () => showBillSplitterSheet(context, ref, existingBill: existingBill, fromExpense: existingBill == null ? e : null)),
+      EditorialMenuItem('Paper receipt', () {
+        final bill = existingBill ??
+            SplitBillRecord(
+              id: 'ed_${e.id}',
+              title: e.title,
+              paidBy: 'You',
+              splitMode: 'equal',
+              billDate: e.spentAt,
+              subtotal: e.amount,
+              items: e.lineItems.isNotEmpty ? e.lineItems : [BillLineItem(id: '1', title: e.title, amount: e.amount)],
+              shares: [SplitParticipantShare(name: 'You', amount: e.amount, settled: true)],
+              receiptPath: e.receiptPath ?? '',
+              note: e.note,
+            );
+        showPaperReceiptDialog(context, bill: bill, currencySymbol: ref.read(appSettingsProvider).currencySymbol);
+      }),
       EditorialMenuItem(e.recurring ? 'Stop repeating monthly' : 'Repeat every month', () {
         _expenses.setRecurring(e.id, !e.recurring);
         if (!e.recurring) _expenses.rollRecurring();
@@ -210,7 +207,7 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
                   EditorialAction(label: budget == null ? 'Set a budget' : 'Budget ${money(budget)}', muted: true, onTap: () => _setBudget(symbol)),
                   EditorialAction(label: 'Import CSV', muted: true, onTap: _importCsv),
                   EditorialAction(label: 'Export CSV', muted: true, onTap: _exportCsv),
-                  EditorialAction(label: 'Split a bill', muted: true, onTap: () => _splitBill(money)),
+                  EditorialAction(label: 'Split & scan bill', muted: true, onTap: () => showBillSplitterSheet(context, ref)),
                 ],
               ),
             ],
@@ -245,9 +242,49 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: BudgetEnvelopesWidget(currencySymbol: symbol),
+            child: BudgetEnvelopesWidget(
+              currencySymbol: symbol,
+              activeMonth: _month,
+              onTapEnvelope: (cat) => setState(() => _category = _category == cat ? null : cat),
+            ),
           ),
         ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SavingsGoalsPod(currencySymbol: symbol),
+          ),
+        ),
+        if (ref.watch(splitBillsProvider).isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: EditorialSectionLabel(
+              'Split bills & paper receipts',
+              count: ref.watch(splitBillsProvider).length,
+              actionLabel: 'Scan / Split',
+              onAction: () => showBillSplitterSheet(context, ref),
+            ),
+          ),
+          SliverList.builder(
+            itemCount: ref.watch(splitBillsProvider).length,
+            itemBuilder: (context, i) {
+              final b = ref.watch(splitBillsProvider)[i];
+              return EditorialEntry(
+                key: ValueKey('sb-${b.id}'),
+                id: b.id,
+                title: b.title,
+                meta: '${DateLabels.long(b.billDate)} · ${b.items.length} items · tap for paper bill, double-tap to scan/update',
+                trailing: money(b.grandTotal),
+                onTap: () => showPaperReceiptDialog(context, bill: b, currencySymbol: symbol),
+                onDoubleTap: () => showBillSplitterSheet(context, ref, existingBill: b),
+                onSwipeLeft: EditorialSwipe(
+                  label: 'Delete',
+                  removes: true,
+                  onSwipe: () => ref.read(splitBillsProvider.notifier).deleteBill(b.id),
+                ),
+              );
+            },
+          ),
+        ],
         if (categories.isNotEmpty) ...[
           const SliverToBoxAdapter(child: EditorialSectionLabel('Where it went')),
           SliverList.builder(

@@ -7,8 +7,9 @@ import '../services/sanctuary_supabase_service.dart';
 import '../ai/ai_widgets.dart';
 import '../ai/smart_classifier.dart';
 import '../ai/wardrobe_classifier.dart';
-import '../services/device_media_service.dart';
 import '../services/ai_copilot_service.dart';
+import '../services/receipt_scanner_service.dart';
+import 'media_source_sheet.dart';
 import '../services/calendar_reminder_service.dart';
 import '../performance/sanctuary_motion_engine.dart';
 import 'app_toast_engine.dart';
@@ -170,6 +171,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
 
   String? _garmentImagePath;
   bool _isAnalyzingGarment = false;
+  String? _receiptPath;
+  String _paymentMethod = 'UPI';
+  List<BillLineItem> _receiptLineItems = const [];
+  bool _isScanningReceipt = false;
   String? _coverUrl;
   String? _audioAttachmentUrl;
   int? _audioAttachmentDuration;
@@ -404,6 +409,9 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         _body.text = x?.note ?? '';
         _date = x?.spentAt ?? DateTime.now();
         _recurring = x?.recurring ?? false;
+        _paymentMethod = x?.paymentMethod ?? 'UPI';
+        _receiptPath = x?.receiptPath;
+        _receiptLineItems = x?.lineItems ?? const [];
       case EntryKind.trip:
         final t = e as TravelTrip?;
         _title.text = t?.title ?? '';
@@ -451,7 +459,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   /// Every value the form can change, so leaving can tell whether anything would be lost.
   String _snapshot() => [
         _title.text, _body.text, _a.text, _b.text, _c.text, _amount.text, _buyingLink.text, _choice, _choice2,
-        _date, _endDate, _repeat, _duration, _private, _recurring, _coverUrl, _audioAttachmentUrl, _garmentImagePath,
+        _date, _endDate, _repeat, _duration, _private, _recurring, _coverUrl, _audioAttachmentUrl, _garmentImagePath, _receiptPath, _paymentMethod,
       ].join('\u0001');
 
   /// The form as it was opened (or last reset).
@@ -626,9 +634,30 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         final n = ref.read(expensesProvider.notifier);
         final amount = _parsedAmount!;
         if (e is ExpenseItem) {
-          n.updateExpense(e.id, title: title, amount: amount, category: _choice, note: body, spentAt: _date, recurring: _recurring);
+          n.updateExpense(
+            e.id,
+            title: title,
+            amount: amount,
+            category: _choice,
+            note: body,
+            spentAt: _date,
+            recurring: _recurring,
+            paymentMethod: _paymentMethod,
+            receiptPath: _receiptPath,
+            lineItems: _receiptLineItems,
+          );
         } else {
-          n.addExpense(title: title, amount: amount, category: _choice, note: body, spentAt: _date, recurring: _recurring);
+          n.addExpense(
+            title: title,
+            amount: amount,
+            category: _choice,
+            note: body,
+            spentAt: _date,
+            recurring: _recurring,
+            paymentMethod: _paymentMethod,
+            receiptPath: _receiptPath,
+            lineItems: _receiptLineItems,
+          );
           _warnIfOverBudget();
         }
       case EntryKind.trip:
@@ -1444,9 +1473,12 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
 
   Future<void> _pickCoverPhoto() async {
     try {
-      final List<PlatformFile> files = await FilePicker.pickFiles(type: FileType.image);
-      if (mounted && files.isNotEmpty && files.first.path != null) {
-        setState(() => _coverUrl = files.first.path);
+      final media = await pickImageWithSourceChoice(
+        context,
+        title: 'Choose Cover Photo',
+      );
+      if (mounted && media != null) {
+        setState(() => _coverUrl = media.path);
       }
     } catch (_) {}
   }
@@ -1597,7 +1629,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 onPressed: () async {
-                  final media = await DeviceMediaService().pickImage();
+                  final media = await pickImageWithSourceChoice(
+                    context,
+                    title: 'Attach Photo',
+                  );
                   if (mounted && media != null) {
                     setState(() {
                       final tag = '\n\n📎 Attachment: ${media.name} (${media.path})';
@@ -1766,7 +1801,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                   onPressed: _isAnalyzingGarment
                       ? null
                       : () async {
-                          final media = await DeviceMediaService().pickImage();
+                          final media = await pickImageWithSourceChoice(
+                            context,
+                            title: 'Scan Garment Photo',
+                          );
                           if (mounted && media != null) {
                             setState(() {
                               _isAnalyzingGarment = true;
@@ -1832,6 +1870,22 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             subtitle: Text('Rent, bills, subscriptions. A copy is added on this day each month.',
                 style: GoogleFonts.dmSans(fontSize: 11.5, color: sub)),
           ),
+          const SizedBox(height: 10),
+          _label('PAYMENT METHOD', sub),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: ['UPI', 'Card', 'Cash', 'Bank', 'Wallet'].map((pm) {
+              final selected = _paymentMethod == pm;
+              return ChoiceChip(
+                label: Text(pm, style: GoogleFonts.dmSans(fontSize: 12, fontWeight: selected ? FontWeight.bold : FontWeight.w500)),
+                selected: selected,
+                selectedColor: accent.withValues(alpha: 0.16),
+                onSelected: (_) => setState(() => _paymentMethod = pm),
+              );
+            }).toList(),
+          ),
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerRight,
@@ -1842,23 +1896,63 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                 backgroundColor: accent.withValues(alpha: 0.08),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
-              onPressed: () async {
-                final media = await DeviceMediaService().pickImage();
-                if (mounted && media != null) {
-                  setState(() {
-                    _body.text = _body.text.isEmpty ? 'Receipt: ${media.name}' : '${_body.text} · Receipt: ${media.name}';
-                  });
-                  if (mounted) {
-                    AppToastEngine().showToast(
-                      context,
-                      title: 'Receipt Attached',
-                      message: 'Attached: ${media.name}',
-                    );
-                  }
-                }
-              },
-              icon: const Icon(LucideIcons.uploadCloud, size: 13),
-              label: Text('Upload Receipt from Device', style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.bold)),
+              onPressed: _isScanningReceipt
+                  ? null
+                  : () async {
+                      final media = await pickImageWithSourceChoice(
+                        context,
+                        title: 'Scan or Attach Receipt',
+                        subtitle: 'Take a photo right now or pick a receipt image to auto-fill details',
+                      );
+                      if (!mounted || media == null) return;
+                      setState(() {
+                        _isScanningReceipt = true;
+                        _receiptPath = media.path;
+                      });
+                      try {
+                        final scanned = await ReceiptScannerService().scanImage(
+                          imagePath: media.path,
+                          fileName: media.name,
+                        );
+                        if (!mounted) return;
+                        setState(() {
+                          _isScanningReceipt = false;
+                          if (_title.text.trim().isEmpty && scanned.merchant.isNotEmpty) {
+                            _title.text = scanned.merchant;
+                          }
+                          final total = scanned.total > 0 ? scanned.total : scanned.subtotal;
+                          if (_amount.text.trim().isEmpty && total > 0) {
+                            _amount.text = _trimZeros(total);
+                          }
+                          if (!_touched.contains('choice') && scanned.category.isNotEmpty) {
+                            _choice = scanned.category;
+                          }
+                          if (scanned.items.isNotEmpty) {
+                            _receiptLineItems = scanned.items;
+                          }
+                        });
+                        AppToastEngine().showToast(
+                          context,
+                          title: scanned.items.isNotEmpty ? 'Receipt Scanned' : 'Receipt Attached',
+                          message: scanned.items.isNotEmpty
+                              ? '${scanned.items.length} line item(s) detected from ${scanned.merchant}.'
+                              : 'Attached: ${media.name}',
+                        );
+                      } catch (_) {
+                        if (mounted) setState(() => _isScanningReceipt = false);
+                      }
+                    },
+              icon: _isScanningReceipt
+                  ? SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
+                  : const Icon(LucideIcons.scanLine, size: 13),
+              label: Text(
+                _isScanningReceipt
+                    ? 'Scanning receipt…'
+                    : _receiptPath != null
+                        ? 'Receipt Attached (${_receiptLineItems.length} items) · Rescan'
+                        : 'Scan Receipt (Camera / Device)',
+                style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -1962,7 +2056,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 onPressed: () async {
-                  final media = await DeviceMediaService().pickImage();
+                  final media = await pickImageWithSourceChoice(
+                    context,
+                    title: 'Attach Photo',
+                  );
                   if (mounted && media != null) {
                     setState(() {
                       _a.text = media.path;
@@ -2000,8 +2097,8 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                     }
                   }
                 },
-                icon: const Icon(LucideIcons.uploadCloud, size: 13),
-                label: Text('Upload from Device', style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.bold)),
+                icon: const Icon(LucideIcons.camera, size: 13),
+                label: Text('Camera / Device', style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.bold)),
               ),
             ],
           ),

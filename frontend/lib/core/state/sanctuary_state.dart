@@ -273,6 +273,273 @@ class TaskItem {
 List<T> _readList<T>(Object? raw, T Function(Map<String, dynamic>) fromJson) =>
     raw is List ? raw.whereType<Map>().map((e) => fromJson(Map<String, dynamic>.from(e))).toList() : <T>[];
 
+class BillLineItem {
+  final String id;
+  final String title;
+  final int quantity;
+  final double amount;
+  final List<String> assignedTo;
+
+  const BillLineItem({
+    required this.id,
+    required this.title,
+    this.quantity = 1,
+    required this.amount,
+    this.assignedTo = const [],
+  });
+
+  BillLineItem copyWith({
+    String? id,
+    String? title,
+    int? quantity,
+    double? amount,
+    List<String>? assignedTo,
+  }) =>
+      BillLineItem(
+        id: id ?? this.id,
+        title: title ?? this.title,
+        quantity: quantity ?? this.quantity,
+        amount: amount ?? this.amount,
+        assignedTo: assignedTo ?? this.assignedTo,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'quantity': quantity,
+        'amount': amount,
+        if (assignedTo.isNotEmpty) 'assignedTo': assignedTo,
+      };
+
+  factory BillLineItem.fromJson(Map<String, dynamic> j) => BillLineItem(
+        id: j['id'] as String? ?? newId(),
+        title: j['title'] as String? ?? 'Item',
+        quantity: (j['quantity'] as num?)?.toInt() ?? 1,
+        amount: (j['amount'] as num?)?.toDouble() ?? 0,
+        assignedTo: (j['assignedTo'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      );
+}
+
+class SplitParticipantShare {
+  final String name;
+  final double amount;
+  final bool settled;
+
+  const SplitParticipantShare({
+    required this.name,
+    required this.amount,
+    this.settled = false,
+  });
+
+  SplitParticipantShare copyWith({String? name, double? amount, bool? settled}) =>
+      SplitParticipantShare(
+        name: name ?? this.name,
+        amount: amount ?? this.amount,
+        settled: settled ?? this.settled,
+      );
+
+  Map<String, dynamic> toJson() => {'name': name, 'amount': amount, 'settled': settled};
+
+  factory SplitParticipantShare.fromJson(Map<String, dynamic> j) => SplitParticipantShare(
+        name: j['name'] as String? ?? 'Friend',
+        amount: (j['amount'] as num?)?.toDouble() ?? 0,
+        settled: j['settled'] as bool? ?? false,
+      );
+}
+
+class SplitBillRecord {
+  final String id;
+  final String title;
+  final DateTime billDate;
+  final String paidBy;
+  final List<String> participants;
+  final String splitMode; // 'items' | 'equal' | 'custom'
+  final List<BillLineItem> items;
+  final double subtotal;
+  final double tax;
+  final double tip;
+  final double discount;
+  final Map<String, double> customShares;
+  final List<SplitParticipantShare> shares;
+  final String receiptPath;
+  final String rawOcrText;
+  final String note;
+  final bool settled;
+
+  SplitBillRecord({
+    required this.id,
+    required this.title,
+    DateTime? billDate,
+    this.paidBy = 'You',
+    this.participants = const ['You'],
+    this.splitMode = 'equal',
+    this.items = const [],
+    this.subtotal = 0,
+    this.tax = 0,
+    this.tip = 0,
+    this.discount = 0,
+    this.customShares = const {},
+    this.shares = const [],
+    this.receiptPath = '',
+    this.rawOcrText = '',
+    this.note = '',
+    this.settled = false,
+  }) : billDate = billDate ?? DateTime.now();
+
+  double get effectiveSubtotal => items.isNotEmpty
+      ? items.fold<double>(0, (s, item) => s + item.amount)
+      : subtotal;
+
+  double get grandTotal => (effectiveSubtotal + tax + tip - discount).clamp(0.0, double.infinity);
+
+  SplitBillRecord copyWith({
+    String? id,
+    String? title,
+    DateTime? billDate,
+    String? paidBy,
+    List<String>? participants,
+    String? splitMode,
+    List<BillLineItem>? items,
+    double? subtotal,
+    double? tax,
+    double? tip,
+    double? discount,
+    Map<String, double>? customShares,
+    List<SplitParticipantShare>? shares,
+    String? receiptPath,
+    String? rawOcrText,
+    String? note,
+    bool? settled,
+  }) =>
+      SplitBillRecord(
+        id: id ?? this.id,
+        title: title ?? this.title,
+        billDate: billDate ?? this.billDate,
+        paidBy: paidBy ?? this.paidBy,
+        participants: participants ?? this.participants,
+        splitMode: splitMode ?? this.splitMode,
+        items: items ?? this.items,
+        subtotal: subtotal ?? this.subtotal,
+        tax: tax ?? this.tax,
+        tip: tip ?? this.tip,
+        discount: discount ?? this.discount,
+        customShares: customShares ?? this.customShares,
+        shares: shares ?? this.shares,
+        receiptPath: receiptPath ?? this.receiptPath,
+        rawOcrText: rawOcrText ?? this.rawOcrText,
+        note: note ?? this.note,
+        settled: settled ?? this.settled,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'billDate': billDate.toIso8601String(),
+        'paidBy': paidBy,
+        'participants': participants,
+        'splitMode': splitMode,
+        'items': [for (final i in items) i.toJson()],
+        'subtotal': subtotal,
+        'tax': tax,
+        'tip': tip,
+        'discount': discount,
+        if (customShares.isNotEmpty) 'customShares': customShares,
+        'shares': [for (final s in shares) s.toJson()],
+        if (receiptPath.isNotEmpty) 'receiptPath': receiptPath,
+        if (rawOcrText.isNotEmpty) 'rawOcrText': rawOcrText,
+        if (note.isNotEmpty) 'note': note,
+        if (settled) 'settled': true,
+      };
+
+  factory SplitBillRecord.fromJson(Map<String, dynamic> j) => SplitBillRecord(
+        id: j['id'] as String? ?? newId(),
+        title: j['title'] as String? ?? 'Shared Bill',
+        billDate: _readDate(j['billDate']),
+        paidBy: j['paidBy'] as String? ?? 'You',
+        participants: (j['participants'] as List?)?.map((e) => e.toString()).toList() ?? const ['You'],
+        splitMode: j['splitMode'] as String? ?? 'equal',
+        items: (j['items'] as List?)
+                ?.whereType<Map>()
+                .map((e) => BillLineItem.fromJson(Map<String, dynamic>.from(e)))
+                .toList() ??
+            const [],
+        subtotal: (j['subtotal'] as num?)?.toDouble() ?? 0,
+        tax: (j['tax'] as num?)?.toDouble() ?? 0,
+        tip: (j['tip'] as num?)?.toDouble() ?? 0,
+        discount: (j['discount'] as num?)?.toDouble() ?? 0,
+        customShares: {
+          if (j['customShares'] is Map)
+            for (final e in (j['customShares'] as Map).entries)
+              e.key.toString(): (e.value as num?)?.toDouble() ?? 0,
+        },
+        shares: (j['shares'] as List?)
+                ?.whereType<Map>()
+                .map((e) => SplitParticipantShare.fromJson(Map<String, dynamic>.from(e)))
+                .toList() ??
+            const [],
+        receiptPath: j['receiptPath'] as String? ?? '',
+        rawOcrText: j['rawOcrText'] as String? ?? '',
+        note: j['note'] as String? ?? '',
+        settled: j['settled'] as bool? ?? false,
+      );
+}
+
+class SavingsGoalItem {
+  final String id;
+  final String title;
+  final double target;
+  final double saved;
+  final String category;
+  final DateTime? deadline;
+
+  const SavingsGoalItem({
+    required this.id,
+    required this.title,
+    required this.target,
+    this.saved = 0,
+    this.category = 'Reserve',
+    this.deadline,
+  });
+
+  double get progress => target > 0 ? (saved / target).clamp(0.0, 1.0) : 0.0;
+  double get remaining => (target - saved).clamp(0.0, double.infinity);
+
+  SavingsGoalItem copyWith({
+    String? id,
+    String? title,
+    double? target,
+    double? saved,
+    String? category,
+    DateTime? deadline,
+  }) =>
+      SavingsGoalItem(
+        id: id ?? this.id,
+        title: title ?? this.title,
+        target: target ?? this.target,
+        saved: saved ?? this.saved,
+        category: category ?? this.category,
+        deadline: deadline ?? this.deadline,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'target': target,
+        'saved': saved,
+        'category': category,
+        if (deadline != null) 'deadline': deadline!.toIso8601String(),
+      };
+
+  factory SavingsGoalItem.fromJson(Map<String, dynamic> j) => SavingsGoalItem(
+        id: j['id'] as String? ?? newId(),
+        title: j['title'] as String? ?? 'Savings Goal',
+        target: (j['target'] as num?)?.toDouble() ?? 0,
+        saved: (j['saved'] as num?)?.toDouble() ?? 0,
+        category: j['category'] as String? ?? 'Reserve',
+        deadline: j['deadline'] is String ? DateTime.tryParse(j['deadline'] as String) : null,
+      );
+}
+
 class ExpenseItem {
   final String id;
   final String title;
@@ -284,6 +551,11 @@ class ExpenseItem {
   /// Comes back every month (rent, subscriptions). Later months are added by
   /// [ExpensesNotifier.rollRecurring]; only the newest copy keeps the flag.
   final bool recurring;
+  final String paymentMethod;
+  final List<String> tags;
+  final String? receiptPath;
+  final List<BillLineItem> lineItems;
+  final String? splitBillId;
 
   ExpenseItem({
     required this.id,
@@ -293,6 +565,11 @@ class ExpenseItem {
     this.note = '',
     DateTime? spentAt,
     this.recurring = false,
+    this.paymentMethod = 'Card',
+    this.tags = const [],
+    this.receiptPath,
+    this.lineItems = const [],
+    this.splitBillId,
   }) : spentAt = spentAt ?? DateTime.now();
 
   /// "Aug 24" this year, with the year added otherwise.
@@ -309,6 +586,11 @@ class ExpenseItem {
     String? note,
     DateTime? spentAt,
     bool? recurring,
+    String? paymentMethod,
+    List<String>? tags,
+    String? receiptPath,
+    List<BillLineItem>? lineItems,
+    String? splitBillId,
   }) {
     return ExpenseItem(
       id: id ?? this.id,
@@ -318,6 +600,11 @@ class ExpenseItem {
       note: note ?? this.note,
       spentAt: spentAt ?? this.spentAt,
       recurring: recurring ?? this.recurring,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      tags: tags ?? this.tags,
+      receiptPath: receiptPath ?? this.receiptPath,
+      lineItems: lineItems ?? this.lineItems,
+      splitBillId: splitBillId ?? this.splitBillId,
     );
   }
 
@@ -329,6 +616,11 @@ class ExpenseItem {
         'note': note,
         'spentAt': spentAt.toIso8601String(),
         if (recurring) 'recurring': true,
+        if (paymentMethod != 'Card') 'paymentMethod': paymentMethod,
+        if (tags.isNotEmpty) 'tags': tags,
+        if (receiptPath != null && receiptPath!.isNotEmpty) 'receiptPath': receiptPath,
+        if (lineItems.isNotEmpty) 'lineItems': [for (final i in lineItems) i.toJson()],
+        if (splitBillId != null && splitBillId!.isNotEmpty) 'splitBillId': splitBillId,
       };
 
   factory ExpenseItem.fromJson(Map<String, dynamic> j) => ExpenseItem(
@@ -339,6 +631,15 @@ class ExpenseItem {
         note: j['note'] as String? ?? '',
         spentAt: _readDate(j['spentAt']),
         recurring: j['recurring'] as bool? ?? false,
+        paymentMethod: j['paymentMethod'] as String? ?? 'Card',
+        tags: (j['tags'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+        receiptPath: j['receiptPath'] as String?,
+        lineItems: (j['lineItems'] as List?)
+                ?.whereType<Map>()
+                .map((e) => BillLineItem.fromJson(Map<String, dynamic>.from(e)))
+                .toList() ??
+            const [],
+        splitBillId: j['splitBillId'] as String?,
       );
 }
 
@@ -1484,10 +1785,14 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
     required String title,
     required double amount,
     String category = 'General',
-    bool isClippedToWardrobe = false,
     String note = '',
     DateTime? spentAt,
     bool recurring = false,
+    String paymentMethod = 'Card',
+    List<String> tags = const [],
+    String? receiptPath,
+    List<BillLineItem> lineItems = const [],
+    String? splitBillId,
   }) {
     final newExpense = ExpenseItem(
       id: newId(),
@@ -1497,6 +1802,11 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
       note: note,
       spentAt: spentAt,
       recurring: recurring,
+      paymentMethod: paymentMethod,
+      tags: tags,
+      receiptPath: receiptPath,
+      lineItems: lineItems,
+      splitBillId: splitBillId,
     );
     final sorted = [newExpense, ...state.expenses]..sort((a, b) => b.spentAt.compareTo(a.spentAt));
     state = state.copyWith(expenses: sorted);
@@ -1511,10 +1821,35 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
     return newExpense;
   }
 
-  void updateExpense(String id, {String? title, double? amount, String? category, String? note, DateTime? spentAt, bool? recurring}) {
+  void updateExpense(
+    String id, {
+    String? title,
+    double? amount,
+    String? category,
+    String? note,
+    DateTime? spentAt,
+    bool? recurring,
+    String? paymentMethod,
+    List<String>? tags,
+    String? receiptPath,
+    List<BillLineItem>? lineItems,
+    String? splitBillId,
+  }) {
     final updated = state.expenses
         .map((e) => e.id == id
-            ? e.copyWith(title: title, amount: amount, category: category, note: note, spentAt: spentAt, recurring: recurring)
+            ? e.copyWith(
+                title: title,
+                amount: amount,
+                category: category,
+                note: note,
+                spentAt: spentAt,
+                recurring: recurring,
+                paymentMethod: paymentMethod,
+                tags: tags,
+                receiptPath: receiptPath,
+                lineItems: lineItems,
+                splitBillId: splitBillId,
+              )
             : e)
         .toList()
       ..sort((a, b) => b.spentAt.compareTo(a.spentAt));
@@ -1608,6 +1943,98 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
 final expensesProvider = StateNotifierProvider<ExpensesNotifier, ExpensesState>((ref) {
   return ExpensesNotifier(ref);
 });
+
+class SplitBillsNotifier extends PersistedListNotifier<SplitBillRecord> {
+  static const String collectionKey = 'splitBills';
+
+  SplitBillsNotifier() : super(collectionKey, SplitBillRecord.fromJson, _seed);
+
+  static List<SplitBillRecord> _seed() => const [];
+
+  @override
+  Map<String, dynamic> encode(SplitBillRecord item) => item.toJson();
+
+  SplitBillRecord upsertBill(SplitBillRecord bill) {
+    final exists = state.any((b) => b.id == bill.id);
+    if (exists) {
+      state = [for (final b in state) b.id == bill.id ? bill : b];
+    } else {
+      state = [bill, ...state];
+    }
+    return bill;
+  }
+
+  void toggleParticipantSettled(String billId, String participantName) {
+    state = [
+      for (final b in state)
+        if (b.id == billId)
+          () {
+            final updatedShares = [
+              for (final s in b.shares)
+                s.name == participantName ? s.copyWith(settled: !s.settled) : s,
+            ];
+            final allDone = updatedShares.isNotEmpty &&
+                updatedShares.every((s) => s.name == b.paidBy || s.settled);
+            return b.copyWith(shares: updatedShares, settled: allDone);
+          }()
+        else
+          b,
+    ];
+  }
+
+  void deleteBill(String id) {
+    state = state.where((b) => b.id != id).toList();
+  }
+}
+
+final splitBillsProvider = StateNotifierProvider<SplitBillsNotifier, List<SplitBillRecord>>(
+  (ref) => SplitBillsNotifier(),
+);
+
+class SavingsGoalsNotifier extends PersistedListNotifier<SavingsGoalItem> {
+  static const String collectionKey = 'savingsGoals';
+
+  SavingsGoalsNotifier() : super(collectionKey, SavingsGoalItem.fromJson, _seed);
+
+  static List<SavingsGoalItem> _seed() => const [];
+
+  @override
+  Map<String, dynamic> encode(SavingsGoalItem item) => item.toJson();
+
+  SavingsGoalItem addGoal({
+    required String title,
+    required double target,
+    double initialSaved = 0,
+    String category = 'Reserve',
+    DateTime? deadline,
+  }) {
+    final goal = SavingsGoalItem(
+      id: newId(),
+      title: title,
+      target: target,
+      saved: initialSaved,
+      category: category,
+      deadline: deadline,
+    );
+    state = [goal, ...state];
+    return goal;
+  }
+
+  void contribute(String id, double delta) {
+    state = [
+      for (final g in state)
+        g.id == id ? g.copyWith(saved: (g.saved + delta).clamp(0.0, double.infinity)) : g,
+    ];
+  }
+
+  void deleteGoal(String id) {
+    state = state.where((g) => g.id != id).toList();
+  }
+}
+
+final savingsGoalsProvider = StateNotifierProvider<SavingsGoalsNotifier, List<SavingsGoalItem>>(
+  (ref) => SavingsGoalsNotifier(),
+);
 
 // 4. HABITS
 class HabitsNotifier extends PersistedListNotifier<HabitItem> {
@@ -2163,6 +2590,8 @@ const List<String> dataCollections = [
   'tasks',
   ExpensesNotifier.expensesKey,
   ExpensesNotifier.settlementsKey,
+  SplitBillsNotifier.collectionKey,
+  SavingsGoalsNotifier.collectionKey,
   'habits',
   'shopping',
   'wardrobe',
@@ -2180,6 +2609,8 @@ void reloadAllFromStore(dynamic ref) {
   ref.read(notesProvider.notifier).reloadFromStore();
   ref.read(tasksProvider.notifier).reloadFromStore();
   ref.read(expensesProvider.notifier).reloadFromStore();
+  ref.read(splitBillsProvider.notifier).reloadFromStore();
+  ref.read(savingsGoalsProvider.notifier).reloadFromStore();
   ref.read(habitsProvider.notifier).reloadFromStore();
   ref.read(shoppingProvider.notifier).reloadFromStore();
   ref.read(wardrobeProvider.notifier).reloadFromStore();
@@ -2195,6 +2626,8 @@ void removeAllSamples(dynamic ref) {
   ref.read(notesProvider.notifier).removeSamples();
   ref.read(tasksProvider.notifier).removeSamples();
   ref.read(expensesProvider.notifier).removeSamples();
+  ref.read(splitBillsProvider.notifier).removeSamples();
+  ref.read(savingsGoalsProvider.notifier).removeSamples();
   ref.read(habitsProvider.notifier).removeSamples();
   ref.read(shoppingProvider.notifier).removeSamples();
   ref.read(wardrobeProvider.notifier).removeSamples();
@@ -2212,6 +2645,8 @@ void resetAllProviders(dynamic ref) {
     notesProvider,
     tasksProvider,
     expensesProvider,
+    splitBillsProvider,
+    savingsGoalsProvider,
     habitsProvider,
     shoppingProvider,
     wardrobeProvider,
