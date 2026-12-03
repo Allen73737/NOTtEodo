@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.CalendarContract
+import android.provider.ContactsContract
 import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -58,6 +59,8 @@ class MainActivity : FlutterFragmentActivity() {
     private val RECORD_AUDIO_REQ = 2001
     private val SPEECH_ACTIVITY_REQ = 2002
     private val POST_NOTIF_REQ = 2003
+    private val PICK_CONTACT_REQ = 2004
+    private var pendingContactResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -573,6 +576,33 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        // 8. Privacy-First Native Contact Picker Channel (uses ACTION_PICK, no READ_CONTACTS needed)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "notteodo/contacts")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "pickContact" -> {
+                        if (pendingContactResult != null) {
+                            pendingContactResult?.success(null)
+                            pendingContactResult = null
+                        }
+                        pendingContactResult = result
+                        try {
+                            val phoneIntent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
+                            startActivityForResult(phoneIntent, PICK_CONTACT_REQ)
+                        } catch (_: Exception) {
+                            try {
+                                val fallbackIntent = Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI)
+                                startActivityForResult(fallbackIntent, PICK_CONTACT_REQ)
+                            } catch (e: Exception) {
+                                pendingContactResult = null
+                                result.error("CONTACT_PICKER_UNAVAILABLE", e.message, null)
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     private fun scanReceiptImageText(path: String, result: MethodChannel.Result) {
@@ -923,6 +953,37 @@ class MainActivity : FlutterFragmentActivity() {
             } else {
                 res?.success(null)
             }
+        } else if (requestCode == PICK_CONTACT_REQ) {
+            val res = pendingContactResult
+            pendingContactResult = null
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null) {
+                try {
+                    var name = ""
+                    var phone = ""
+                    contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                            if (nameIdx >= 0) name = cursor.getString(nameIdx)?.trim() ?: ""
+                            if (name.isEmpty()) {
+                                val altIdx = cursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME)
+                                if (altIdx >= 0) name = cursor.getString(altIdx)?.trim() ?: ""
+                            }
+                            val phoneIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                            if (phoneIdx >= 0) phone = cursor.getString(phoneIdx)?.trim() ?: ""
+                        }
+                    }
+                    if (name.isNotEmpty() || phone.isNotEmpty()) {
+                        res?.success(mapOf("name" to (if (name.isNotEmpty()) name else phone), "phone" to phone))
+                    } else {
+                        res?.success(null)
+                    }
+                } catch (_: Exception) {
+                    res?.success(null)
+                }
+            } else {
+                res?.success(null)
+            }
         }
     }
 
@@ -937,6 +998,37 @@ class MainActivity : FlutterFragmentActivity() {
             pendingSpeechResult = null
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 if (res != null) startSpeechListening(res)
+            } else {
+                res?.success(null)
+            }
+        } else if (requestCode == PICK_CONTACT_REQ) {
+            val res = pendingContactResult
+            pendingContactResult = null
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null) {
+                try {
+                    var name = ""
+                    var phone = ""
+                    contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                            if (nameIdx >= 0) name = cursor.getString(nameIdx)?.trim() ?: ""
+                            if (name.isEmpty()) {
+                                val altIdx = cursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME)
+                                if (altIdx >= 0) name = cursor.getString(altIdx)?.trim() ?: ""
+                            }
+                            val phoneIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                            if (phoneIdx >= 0) phone = cursor.getString(phoneIdx)?.trim() ?: ""
+                        }
+                    }
+                    if (name.isNotEmpty() || phone.isNotEmpty()) {
+                        res?.success(mapOf("name" to (if (name.isNotEmpty()) name else phone), "phone" to phone))
+                    } else {
+                        res?.success(null)
+                    }
+                } catch (_: Exception) {
+                    res?.success(null)
+                }
             } else {
                 res?.success(null)
             }

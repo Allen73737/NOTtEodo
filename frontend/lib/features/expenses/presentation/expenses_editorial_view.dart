@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/editorial/editorial_kit.dart';
 import '../../../core/services/data_portability_service.dart';
+import '../../../core/services/expense_intelligence_service.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/utils/date_labels.dart';
@@ -118,7 +120,14 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
               receiptPath: e.receiptPath ?? '',
               note: e.note,
             );
-        showPaperReceiptDialog(context, bill: bill, currencySymbol: ref.read(appSettingsProvider).currencySymbol);
+        final uiPrefs = UiPrefs.of(ref.read(appSettingsProvider));
+        showPaperReceiptDialog(
+          context,
+          bill: bill,
+          currencySymbol: ref.read(appSettingsProvider).currencySymbol,
+          upiId: uiPrefs.upiId,
+          payeeName: uiPrefs.upiPayeeName.isNotEmpty ? uiPrefs.upiPayeeName : ref.read(appSettingsProvider).displayName,
+        );
       }),
       EditorialMenuItem(e.recurring ? 'Stop repeating monthly' : 'Repeat every month', () {
         _expenses.setRecurring(e.id, !e.recurring);
@@ -155,10 +164,20 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
     final pace = isCurrent && now.day > 0 ? total / now.day * daysInMonth : total;
 
     final q = _query.toLowerCase();
+    final splitBills = ref.watch(splitBillsProvider);
+    final uiPrefs = UiPrefs.of(settings);
+    final netBalances = NetPersonLedgerCalculator.compute(
+      settlements: settlements,
+      splitBills: splitBills,
+    );
     final shown = inMonth
         .where((e) =>
             (_category == null || e.category == _category) &&
-            (q.isEmpty || e.title.toLowerCase().contains(q) || e.note.toLowerCase().contains(q) || e.category.toLowerCase().contains(q)))
+            (q.isEmpty ||
+                e.title.toLowerCase().contains(q) ||
+                e.note.toLowerCase().contains(q) ||
+                e.category.toLowerCase().contains(q) ||
+                e.lineItems.any((li) => li.title.toLowerCase().contains(q))))
         .toList();
     final byDay = <String, List<ExpenseItem>>{};
     for (final e in shown) {
@@ -213,6 +232,50 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
             ],
           ),
         ),
+        if (netBalances.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: EditorialSectionLabel('Net by person', count: netBalances.length),
+          ),
+          SliverList.builder(
+            itemCount: netBalances.length,
+            itemBuilder: (context, i) {
+              final nb = netBalances[i];
+              final owesYou = nb.netAmount >= 0;
+              return EditorialEntry(
+                key: ValueKey('net-${nb.name}'),
+                id: 'net-${nb.name}',
+                title: owesYou ? '${nb.name} owes you' : 'You owe ${nb.name}',
+                meta: '${nb.totalOpenItems} open · tap to remind, swipe to settle all',
+                trailing: money(nb.netAmount.abs()),
+                leading: owesYou ? '+' : '−',
+                leadingColor: owesYou ? ed.accent : ed.faint,
+                onTap: () async {
+                  final msg = SplitShareFormatter.buildNetReminderMessage(
+                    personName: nb.name,
+                    netOwedToYou: owesYou ? nb.netAmount : -nb.netAmount,
+                    symbol: symbol,
+                    upiId: uiPrefs.upiId,
+                    payeeName: uiPrefs.upiPayeeName.isNotEmpty ? uiPrefs.upiPayeeName : settings.displayName,
+                    references: nb.billTitles,
+                  );
+                  try {
+                    await SharePlus.instance.share(ShareParams(text: msg));
+                  } catch (_) {
+                    await Clipboard.setData(ClipboardData(text: msg));
+                    AppToastEngine().notify(title: 'Copied', message: 'Balance reminder copied.');
+                  }
+                },
+                onSwipeRight: EditorialSwipe(
+                  label: 'Settle all',
+                  onSwipe: () {
+                    _expenses.settlePersonSettlements(nb.name);
+                    ref.read(splitBillsProvider.notifier).settlePersonAcrossBills(nb.name);
+                  },
+                ),
+              );
+            },
+          ),
+        ],
         if (settlements.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: EditorialSectionLabel('Owed and owing', count: settlements.where((s) => !s.settled).length, actionLabel: 'Add', onAction: _addSettlement),
@@ -274,7 +337,13 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
                 title: b.title,
                 meta: '${DateLabels.long(b.billDate)} · ${b.items.length} items · tap for paper bill, double-tap to scan/update',
                 trailing: money(b.grandTotal),
-                onTap: () => showPaperReceiptDialog(context, bill: b, currencySymbol: symbol),
+                onTap: () => showPaperReceiptDialog(
+                  context,
+                  bill: b,
+                  currencySymbol: symbol,
+                  upiId: uiPrefs.upiId,
+                  payeeName: uiPrefs.upiPayeeName.isNotEmpty ? uiPrefs.upiPayeeName : settings.displayName,
+                ),
                 onDoubleTap: () => showBillSplitterSheet(context, ref, existingBill: b),
                 onSwipeLeft: EditorialSwipe(
                   label: 'Delete',
@@ -360,7 +429,14 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
                 key: ValueKey(e.id),
                 id: e.id,
                 title: e.title,
-                meta: [e.category, if (e.recurring) 'monthly', if (e.note.isNotEmpty) e.note].join('  ·  '),
+                meta: [
+                  e.category,
+                  if (e.recurring) 'monthly',
+                  if (e.originalCurrency != null && e.originalAmount != null)
+                    '${CurrencyFxHelper.byCode(e.originalCurrency!).symbol}${e.originalAmount!.toStringAsFixed(e.originalAmount! == e.originalAmount!.roundToDouble() ? 0 : 2)}',
+                  if (e.receiptPath != null) 'receipt',
+                  if (e.note.isNotEmpty) e.note,
+                ].join('  ·  '),
                 trailing: money(e.amount),
                 onTap: () => openEntryEditor(context, EntryKind.expense, editing: e),
                 onDoubleTap: () => openEntryEditor(context, EntryKind.expense, editing: e, startEditing: true),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../performance/sanctuary_motion_engine.dart';
+import '../services/expense_intelligence_service.dart';
+import '../state/app_settings.dart';
 import 'app_toast_engine.dart';
 import '../state/sanctuary_state.dart';
 
@@ -115,6 +117,41 @@ class _SharedContentDialogState extends ConsumerState<SharedContentDialog> {
     Navigator.of(context).pop();
   }
 
+  void _addToExpenses(ParsedSmsTransaction parsed) {
+    SanctuaryHapticEngine.selection();
+    final settings = ref.read(appSettingsProvider);
+    final homeSym = settings.currencySymbol;
+    final fromPreset = CurrencyFxHelper.byCode(parsed.currencyCode);
+    final converted = fromPreset.symbol == homeSym
+        ? parsed.amount
+        : CurrencyFxHelper.convert(
+            amount: parsed.amount,
+            fromCode: parsed.currencyCode,
+            toSymbol: homeSym,
+          );
+    final title = parsed.merchant.isNotEmpty
+        ? parsed.merchant
+        : (_subject.isNotEmpty ? _subject : 'Shared Expense');
+    final amt = converted > 0 ? converted : 0.0;
+    ref.read(expensesProvider.notifier).addExpense(
+          title: title,
+          amount: amt,
+          category: parsed.category,
+          paymentMethod: parsed.paymentMethod,
+          note: _text.isNotEmpty ? _text : 'Shared from external app',
+          receiptPath: _uris.isNotEmpty ? _uris.first : null,
+          originalCurrency: fromPreset.symbol != homeSym && parsed.amount > 0 ? parsed.currencyCode : null,
+          originalAmount: fromPreset.symbol != homeSym && parsed.amount > 0 ? parsed.amount : null,
+        );
+    AppToastEngine().notify(
+      title: 'Logged to Expenses',
+      message: amt > 0
+          ? '${formatMoney(amt, homeSym)} · $title (${parsed.paymentMethod})'
+          : 'Saved "$title" (${parsed.paymentMethod})',
+    );
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -125,6 +162,15 @@ class _SharedContentDialogState extends ConsumerState<SharedContentDialog> {
     final subtextColor = isDark ? const Color(0xFF9E958E) : const Color(0xFF7A7067);
     final border = isDark ? const Color(0xFF2E2723) : const Color(0xFFE8DFD7);
     const terracotta = Color(0xFF8E2433);
+
+    final settings = ref.watch(appSettingsProvider);
+    final rules = UiPrefs.of(settings).merchantRules;
+    final homePreset = CurrencyFxHelper.bySymbol(settings.currencySymbol);
+    final parsedSms = SmsTransactionParser.parse(
+      '$_subject $_text',
+      fallbackCurrencyCode: homePreset.code,
+      learnedRules: rules,
+    );
 
     return Container(
       padding: EdgeInsets.only(
@@ -289,6 +335,16 @@ class _SharedContentDialogState extends ConsumerState<SharedContentDialog> {
             subtitle: 'Reflect and capture into personal diary',
             color: const Color(0xFFB5505E),
             onTap: _addToJournal,
+          ),
+          const SizedBox(height: 8),
+          _ShareOptionTile(
+            icon: LucideIcons.receipt,
+            title: 'Log as Expense',
+            subtitle: parsedSms.isValid
+                ? 'Detected ${CurrencyFxHelper.byCode(parsedSms.currencyCode).symbol}${parsedSms.amount.toStringAsFixed(0)} · ${parsedSms.merchant} (${parsedSms.paymentMethod})'
+                : 'Parse SMS/receipt text or attach media as expense',
+            color: const Color(0xFF7A1F2B),
+            onTap: () => _addToExpenses(parsedSms),
           ),
         ],
       ),

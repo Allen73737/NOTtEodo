@@ -556,6 +556,9 @@ class ExpenseItem {
   final String? receiptPath;
   final List<BillLineItem> lineItems;
   final String? splitBillId;
+  final String? tripId;
+  final String? originalCurrency;
+  final double? originalAmount;
 
   ExpenseItem({
     required this.id,
@@ -570,6 +573,9 @@ class ExpenseItem {
     this.receiptPath,
     this.lineItems = const [],
     this.splitBillId,
+    this.tripId,
+    this.originalCurrency,
+    this.originalAmount,
   }) : spentAt = spentAt ?? DateTime.now();
 
   /// "Aug 24" this year, with the year added otherwise.
@@ -591,6 +597,9 @@ class ExpenseItem {
     String? receiptPath,
     List<BillLineItem>? lineItems,
     String? splitBillId,
+    String? tripId,
+    String? originalCurrency,
+    double? originalAmount,
   }) {
     return ExpenseItem(
       id: id ?? this.id,
@@ -605,6 +614,9 @@ class ExpenseItem {
       receiptPath: receiptPath ?? this.receiptPath,
       lineItems: lineItems ?? this.lineItems,
       splitBillId: splitBillId ?? this.splitBillId,
+      tripId: tripId ?? this.tripId,
+      originalCurrency: originalCurrency ?? this.originalCurrency,
+      originalAmount: originalAmount ?? this.originalAmount,
     );
   }
 
@@ -621,6 +633,9 @@ class ExpenseItem {
         if (receiptPath != null && receiptPath!.isNotEmpty) 'receiptPath': receiptPath,
         if (lineItems.isNotEmpty) 'lineItems': [for (final i in lineItems) i.toJson()],
         if (splitBillId != null && splitBillId!.isNotEmpty) 'splitBillId': splitBillId,
+        if (tripId != null && tripId!.isNotEmpty) 'tripId': tripId,
+        if (originalCurrency != null && originalCurrency!.isNotEmpty) 'originalCurrency': originalCurrency,
+        if (originalAmount != null) 'originalAmount': originalAmount,
       };
 
   factory ExpenseItem.fromJson(Map<String, dynamic> j) => ExpenseItem(
@@ -640,6 +655,9 @@ class ExpenseItem {
                 .toList() ??
             const [],
         splitBillId: j['splitBillId'] as String?,
+        tripId: j['tripId'] as String?,
+        originalCurrency: j['originalCurrency'] as String?,
+        originalAmount: (j['originalAmount'] as num?)?.toDouble(),
       );
 }
 
@@ -649,6 +667,7 @@ class SettlementItem {
   final String to;
   final String amount;
   final bool settled;
+  final String? splitBillId;
 
   const SettlementItem({
     required this.id,
@@ -656,6 +675,7 @@ class SettlementItem {
     required this.to,
     required this.amount,
     this.settled = false,
+    this.splitBillId,
   });
 
   bool get isSettled => settled;
@@ -666,6 +686,7 @@ class SettlementItem {
     String? to,
     String? amount,
     bool? settled,
+    String? splitBillId,
   }) {
     return SettlementItem(
       id: id ?? this.id,
@@ -673,6 +694,7 @@ class SettlementItem {
       to: to ?? this.to,
       amount: amount ?? this.amount,
       settled: settled ?? this.settled,
+      splitBillId: splitBillId ?? this.splitBillId,
     );
   }
 
@@ -682,7 +704,14 @@ class SettlementItem {
   /// The amount in the person's currency, e.g. "$12.50" or "₹450".
   String display(String symbol) => formatMoney(value, symbol, decimals: value == value.roundToDouble() ? 0 : 2);
 
-  Map<String, dynamic> toJson() => {'id': id, 'from': from, 'to': to, 'amount': amount, 'settled': settled};
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'from': from,
+        'to': to,
+        'amount': amount,
+        'settled': settled,
+        if (splitBillId != null && splitBillId!.isNotEmpty) 'splitBillId': splitBillId,
+      };
 
   factory SettlementItem.fromJson(Map<String, dynamic> j) => SettlementItem(
         id: j['id'] as String,
@@ -690,6 +719,7 @@ class SettlementItem {
         to: j['to'] as String? ?? '',
         amount: j['amount'] as String? ?? '0',
         settled: j['settled'] as bool? ?? false,
+        splitBillId: j['splitBillId'] as String?,
       );
 }
 
@@ -1793,6 +1823,9 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
     String? receiptPath,
     List<BillLineItem> lineItems = const [],
     String? splitBillId,
+    String? tripId,
+    String? originalCurrency,
+    double? originalAmount,
   }) {
     final newExpense = ExpenseItem(
       id: newId(),
@@ -1807,6 +1840,9 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
       receiptPath: receiptPath,
       lineItems: lineItems,
       splitBillId: splitBillId,
+      tripId: tripId,
+      originalCurrency: originalCurrency,
+      originalAmount: originalAmount,
     );
     final sorted = [newExpense, ...state.expenses]..sort((a, b) => b.spentAt.compareTo(a.spentAt));
     state = state.copyWith(expenses: sorted);
@@ -1834,6 +1870,9 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
     String? receiptPath,
     List<BillLineItem>? lineItems,
     String? splitBillId,
+    String? tripId,
+    String? originalCurrency,
+    double? originalAmount,
   }) {
     final updated = state.expenses
         .map((e) => e.id == id
@@ -1849,6 +1888,9 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
                 receiptPath: receiptPath,
                 lineItems: lineItems,
                 splitBillId: splitBillId,
+                tripId: tripId,
+                originalCurrency: originalCurrency,
+                originalAmount: originalAmount,
               )
             : e)
         .toList()
@@ -1924,15 +1966,31 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
     );
   }
 
-  void addSettlement({required String from, required String to, required String amount}) {
+  void addSettlement({required String from, required String to, required String amount, String? splitBillId}) {
     final newSettlement = SettlementItem(
       id: newId(),
       from: from,
       to: to,
       amount: amount.replaceAll(RegExp(r'[^0-9.]'), ''),
       settled: false,
+      splitBillId: splitBillId,
     );
     state = state.copyWith(settlements: [newSettlement, ...state.settlements]);
+  }
+
+  /// Marks all unsettled IOUs involving [personName] as settled in one action.
+  void settlePersonSettlements(String personName) {
+    final key = personName.trim().toLowerCase();
+    if (key.isEmpty || key == 'you') return;
+    state = state.copyWith(
+      settlements: [
+        for (final s in state.settlements)
+          if (!s.settled && (s.from.trim().toLowerCase() == key || s.to.trim().toLowerCase() == key))
+            s.copyWith(settled: true)
+          else
+            s,
+      ],
+    );
   }
 
   void deleteSettlement(String id) {
@@ -1979,6 +2037,35 @@ class SplitBillsNotifier extends PersistedListNotifier<SplitBillRecord> {
           }()
         else
           b,
+    ];
+  }
+
+  /// Marks all open shares for [personName] (or bills paid by [personName] where You owe) as settled.
+  void settlePersonAcrossBills(String personName) {
+    final key = personName.trim().toLowerCase();
+    if (key.isEmpty || key == 'you') return;
+    state = [
+      for (final b in state)
+        () {
+          final paidByThisPerson = b.paidBy.trim().toLowerCase() == key;
+          bool changed = false;
+          final updatedShares = [
+            for (final s in b.shares)
+              if (!s.settled &&
+                  (s.name.trim().toLowerCase() == key ||
+                      (paidByThisPerson && s.name.trim().toLowerCase() == 'you')))
+                () {
+                  changed = true;
+                  return s.copyWith(settled: true);
+                }()
+              else
+                s,
+          ];
+          if (!changed) return b;
+          final allDone = updatedShares.isNotEmpty &&
+              updatedShares.every((s) => s.name == b.paidBy || s.settled);
+          return b.copyWith(shares: updatedShares, settled: allDone);
+        }(),
     ];
   }
 

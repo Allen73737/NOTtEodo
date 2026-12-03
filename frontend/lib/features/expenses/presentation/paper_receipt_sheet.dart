@@ -7,9 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/services/expense_intelligence_service.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/app_toast_engine.dart';
@@ -20,21 +22,32 @@ Future<void> showPaperReceiptDialog(
   BuildContext context, {
   required SplitBillRecord bill,
   required String currencySymbol,
+  String upiId = '',
+  String payeeName = '',
 }) async {
   await showDialog<void>(
     context: context,
-    builder: (_) => PaperReceiptDialog(bill: bill, currencySymbol: currencySymbol),
+    builder: (_) => PaperReceiptDialog(
+      bill: bill,
+      currencySymbol: currencySymbol,
+      upiId: upiId,
+      payeeName: payeeName,
+    ),
   );
 }
 
 class PaperReceiptDialog extends StatefulWidget {
   final SplitBillRecord bill;
   final String currencySymbol;
+  final String upiId;
+  final String payeeName;
 
   const PaperReceiptDialog({
     super.key,
     required this.bill,
     required this.currencySymbol,
+    this.upiId = '',
+    this.payeeName = '',
   });
 
   @override
@@ -170,6 +183,17 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog> {
           ? 'PAID'
           : (s.settled ? 'SETTLED' : 'OWES ${b.paidBy}');
       buf.writeln(' - ${s.name}: ${_money(s.amount)}  ($status)');
+    }
+    if (widget.upiId.trim().isNotEmpty && b.paidBy == 'You') {
+      buf.writeln('--------------------------------');
+      buf.writeln('UPI ID   : ${widget.upiId.trim()}');
+      final link = SplitShareFormatter.buildUpiUri(
+        upiId: widget.upiId.trim(),
+        payeeName: widget.payeeName.isNotEmpty ? widget.payeeName : 'NOTtEodo',
+        amount: b.grandTotal,
+        note: b.title,
+      );
+      if (link.isNotEmpty) buf.writeln('PAY LINK : $link');
     }
     buf.writeln('================================');
     return buf.toString();
@@ -381,6 +405,60 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog> {
                             );
                           }),
                           const SizedBox(height: 14),
+                          if (widget.upiId.trim().isNotEmpty && b.grandTotal > 0 && b.paidBy == 'You') ...[
+                            Builder(
+                              builder: (context) {
+                                final openDue = b.shares
+                                    .where((s) => s.name != b.paidBy && !s.settled)
+                                    .fold<double>(0, (sum, s) => sum + s.amount);
+                                final qrAmount = openDue > 0 ? openDue : b.grandTotal;
+                                final upiUri = SplitShareFormatter.buildUpiUri(
+                                  upiId: widget.upiId.trim(),
+                                  payeeName: widget.payeeName.isNotEmpty ? widget.payeeName : 'NOTtEodo',
+                                  amount: qrAmount,
+                                  note: b.title,
+                                );
+                                if (upiUri.isEmpty) return const SizedBox.shrink();
+                                return Column(
+                                  children: [
+                                    const _PerforatedLine(),
+                                    const SizedBox(height: 10),
+                                    Center(
+                                      child: Container(
+                                        padding: const EdgeInsets.all(6),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          border: Border.all(color: const Color(0xFFDCD3C4)),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: QrImageView(
+                                          data: upiUri,
+                                          size: 98,
+                                          backgroundColor: Colors.white,
+                                          eyeStyle: const QrEyeStyle(
+                                            eyeShape: QrEyeShape.square,
+                                            color: Color(0xFF1A1714),
+                                          ),
+                                          dataModuleStyle: const QrDataModuleStyle(
+                                            dataModuleShape: QrDataModuleShape.square,
+                                            color: Color(0xFF1A1714),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Center(
+                                      child: Text(
+                                        'SCAN TO PAY · ${widget.upiId.trim()}',
+                                        style: mono.copyWith(fontSize: 9.5, fontWeight: FontWeight.bold, color: const Color(0xFF1A1714)),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
                           SizedBox(
                             height: 36,
                             child: CustomPaint(

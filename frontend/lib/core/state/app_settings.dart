@@ -824,6 +824,74 @@ class AppSettingsNotifier extends StateNotifier<AppSettings> {
     final updated = Map<String, double>.from(state.focusMixerVolumes)..[trackId] = volume.clamp(0.0, 1.0);
     state = state.copyWith(focusMixerVolumes: updated);
   }
+
+  /// Saves the user's UPI payment handle & optional display name for split-bill QR and pay links.
+  void setUpiProfile({String? upiId, String? payeeName}) {
+    final next = {...state.ui};
+    if (upiId != null) {
+      final clean = upiId.trim();
+      if (clean.isEmpty) {
+        next.remove('upiId');
+      } else {
+        next['upiId'] = clean;
+      }
+    }
+    if (payeeName != null) {
+      final cleanName = payeeName.trim();
+      if (cleanName.isEmpty) {
+        next.remove('upiPayeeName');
+      } else {
+        next['upiPayeeName'] = cleanName;
+      }
+    }
+    state = state.copyWith(ui: next);
+  }
+
+  /// Creates or updates a saved friend squad (`{id, name, members}`) under UI preferences.
+  void upsertSplitSquadData(Map<String, dynamic> squadJson) {
+    final id = squadJson['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    final current = UiPrefs.of(state).rawSplitSquads;
+    final idx = current.indexWhere((m) => m['id']?.toString() == id);
+    final updated = [...current];
+    if (idx >= 0) {
+      updated[idx] = squadJson;
+    } else {
+      updated.add(squadJson);
+    }
+    setUi('splitSquads', updated);
+  }
+
+  void deleteSplitSquad(String id) {
+    final updated = UiPrefs.of(state).rawSplitSquads.where((m) => m['id']?.toString() != id).toList();
+    setUi('splitSquads', updated);
+  }
+
+  /// Remembers a merchant keyword -> category rule for automatic future classification.
+  void learnMerchantCategory(String merchant, String category) {
+    final cleanKey = merchant.trim().toLowerCase();
+    final cleanCat = category.trim();
+    if (cleanKey.length < 2 || cleanCat.isEmpty || cleanCat == 'General') return;
+    final current = Map<String, String>.from(UiPrefs.of(state).merchantRules);
+    current[cleanKey] = cleanCat;
+    // Keep rulebook bounded to the 120 most recent entries.
+    if (current.length > 120) {
+      final keysToKeep = current.keys.skip(current.length - 120).toList();
+      final trimmed = {for (final k in keysToKeep) k: current[k]!};
+      setUi('merchantRules', trimmed);
+    } else {
+      setUi('merchantRules', current);
+    }
+  }
+
+  void saveContactPhone(String name, String phone) {
+    final cleanName = name.trim();
+    final cleanPhone = phone.trim();
+    if (cleanName.isEmpty || cleanPhone.isEmpty) return;
+    final current = Map<String, String>.from(UiPrefs.of(state).contactPhones);
+    current[cleanName] = cleanPhone;
+    setUi('contactPhones', current);
+  }
 }
 
 final appSettingsProvider = StateNotifierProvider<AppSettingsNotifier, AppSettings>((ref) => AppSettingsNotifier());
@@ -886,4 +954,34 @@ class UiPrefs {
 
   /// Modules hidden from the menu and dock.
   Set<int> get hiddenModules => ((_m['hidden'] as List?) ?? const []).map((e) => (e as num).toInt()).toSet();
+
+  /// Personal UPI handle (e.g. `name@okicici`) used to generate split-bill payment links and QR codes.
+  String get upiId => (_m['upiId'] as String? ?? '').trim();
+
+  /// Optional payee display name embedded in `upi://pay` links.
+  String get upiPayeeName => (_m['upiPayeeName'] as String? ?? '').trim();
+
+  /// Raw JSON maps of saved friend squads (`{id, name, members}`).
+  List<Map<String, dynamic>> get rawSplitSquads => ((_m['splitSquads'] as List?) ?? const [])
+      .whereType<Map>()
+      .map((e) => Map<String, dynamic>.from(e))
+      .toList();
+
+  /// Learned merchant-to-category rules (`merchantKeyword -> category`).
+  Map<String, String> get merchantRules {
+    final raw = _m['merchantRules'];
+    if (raw is! Map) return const {};
+    return {
+      for (final entry in raw.entries) entry.key.toString(): entry.value.toString(),
+    };
+  }
+
+  /// Cached phone numbers for contacts added via the native picker (`name -> phone`).
+  Map<String, String> get contactPhones {
+    final raw = _m['contactPhones'];
+    if (raw is! Map) return const {};
+    return {
+      for (final entry in raw.entries) entry.key.toString(): entry.value.toString(),
+    };
+  }
 }

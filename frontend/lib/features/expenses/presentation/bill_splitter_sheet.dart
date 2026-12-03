@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/services/expense_intelligence_service.dart';
 import '../../../core/services/receipt_scanner_service.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
@@ -354,7 +356,16 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
       } else if (!merge && scanned.merchant != 'Scanned Bill' && scanned.merchant.isNotEmpty) {
         _titleCtrl.text = scanned.merchant;
       }
-      _category = scanned.category;
+      final rules = UiPrefs.of(ref.read(appSettingsProvider)).merchantRules;
+      final merchantLower = scanned.merchant.toLowerCase();
+      var resolvedCategory = scanned.category;
+      for (final r in rules.entries) {
+        if (merchantLower.contains(r.key)) {
+          resolvedCategory = r.value;
+          break;
+        }
+      }
+      _category = resolvedCategory;
       if (scanned.detectedDate != null) _billDate = scanned.detectedDate!;
 
       if (scanned.items.isNotEmpty) {
@@ -481,14 +492,204 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
   }
 
   void _addParticipant(String rawName) {
-    final name = rawName.trim();
-    if (name.isEmpty) return;
-    if (_participants.any((p) => p.toLowerCase() == name.toLowerCase())) return;
+    final parts = rawName
+        .split(RegExp(r'[,;\n]+'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return;
     setState(() {
-      _participants.add(name);
+      for (final name in parts) {
+        if (_participants.any((p) => p.toLowerCase() == name.toLowerCase())) continue;
+        _participants.add(name);
+      }
       _syncCustomControllers();
     });
     _friendCtrl.clear();
+  }
+
+  Future<void> _pickContactFromDevice() async {
+    final allow = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('Pick from Phone Contacts?'),
+        content: const Text(
+          'Select one person to add to this split bill. Your contact list is never read or stored in the background.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('Choose Contact')),
+        ],
+      ),
+    );
+    if (allow != true || !mounted) return;
+
+    final picked = await DeviceContactsPicker.pickContact();
+    if (!mounted) return;
+    if (picked == null) {
+      AppToastEngine().showToast(
+        context,
+        title: 'No Contact Selected',
+        message: 'Tip: Pick a contact on Android or add names separated by commas (e.g. Sam, Alex).',
+      );
+      return;
+    }
+    _addParticipant(picked.name);
+    if (picked.phone.isNotEmpty) {
+      ref.read(appSettingsProvider.notifier).saveContactPhone(picked.name, picked.phone);
+    }
+    HapticFeedback.selectionClick();
+  }
+
+  void _applySquad(SplitSquad squad) {
+    setState(() {
+      for (final m in squad.members) {
+        if (m.isEmpty || _participants.any((p) => p.toLowerCase() == m.toLowerCase())) continue;
+        _participants.add(m);
+      }
+      _syncCustomControllers();
+    });
+    HapticFeedback.selectionClick();
+  }
+
+  Future<void> _saveCurrentAsSquadDialog() async {
+    final others = _participants.where((p) => p != 'You').toList();
+    if (others.isEmpty) {
+      AppToastEngine().showToast(
+        context,
+        title: 'Add Friends First',
+        message: 'Add at least one friend to save a group preset.',
+      );
+      return;
+    }
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('Save People Group'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Members: ${_participants.join(', ')}', style: GoogleFonts.dmSans(fontSize: 12)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Group Name',
+                hintText: 'e.g. Flatmates, Office Lunch, Goa Crew',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dCtx, ctrl.text.trim()),
+            child: const Text('Save Group'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    final squad = SplitSquad(id: newId(), name: name, members: List<String>.from(_participants));
+    ref.read(appSettingsProvider.notifier).upsertSplitSquadData(squad.toJson());
+    HapticFeedback.mediumImpact();
+    AppToastEngine().showToast(
+      context,
+      title: 'Group Saved',
+      message: '"${squad.name}" (${others.length} friend${others.length == 1 ? '' : 's'}) ready for 1-tap reuse.',
+    );
+  }
+
+  Future<void> _editUpiHandleDialog() async {
+    final prefs = UiPrefs.of(ref.read(appSettingsProvider));
+    final upiCtrl = TextEditingController(text: prefs.upiId);
+    final nameCtrl = TextEditingController(
+      text: prefs.upiPayeeName.isNotEmpty ? prefs.upiPayeeName : ref.read(appSettingsProvider).displayName,
+    );
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('UPI Payment Handle'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Embeds a scannable UPI QR on Paper Bills and clickable payment links in split reminders.',
+              style: GoogleFonts.dmSans(fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: upiCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Your UPI ID',
+                hintText: 'e.g. yourname@okicici',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: nameCtrl,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Payee Display Name (optional)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      ref.read(appSettingsProvider.notifier).setUpiProfile(
+            upiId: upiCtrl.text,
+            payeeName: nameCtrl.text,
+          );
+    }
+    upiCtrl.dispose();
+    nameCtrl.dispose();
+  }
+
+  Future<void> _shareSplitMessage(String symbol, {String? forPerson}) async {
+    final bill = _buildRecord();
+    final settings = ref.read(appSettingsProvider);
+    final prefs = UiPrefs.of(settings);
+    final msg = SplitShareFormatter.buildShareMessage(
+      bill,
+      symbol,
+      upiId: prefs.upiId,
+      payeeName: prefs.upiPayeeName.isNotEmpty ? prefs.upiPayeeName : settings.displayName,
+      forPerson: forPerson,
+    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: msg,
+          subject: forPerson != null ? 'Your share · ${bill.title}' : 'Split Bill · ${bill.title}',
+        ),
+      );
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: msg));
+      if (mounted) {
+        AppToastEngine().showToast(
+          context,
+          title: 'Split Copied',
+          message: forPerson != null
+              ? 'Copied $forPerson\'s share & payment note to clipboard.'
+              : 'Copied split bill breakdown to clipboard.',
+        );
+      }
+    }
   }
 
   void _toggleItemAssignee(int itemIndex, String person) {
@@ -556,6 +757,7 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
           from: s.name,
           to: bill.paidBy,
           amount: s.amount.toStringAsFixed(2),
+          splitBillId: bill.id,
         );
         count++;
       }
@@ -575,9 +777,14 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final symbol = ref.watch(appSettingsProvider.select((s) => s.currencySymbol));
+    final settings = ref.watch(appSettingsProvider);
+    final symbol = settings.currencySymbol;
+    final uiPrefs = UiPrefs.of(settings);
+    final squads = [for (final m in uiPrefs.rawSplitSquads) SplitSquad.fromJson(m)];
+    final splitBills = ref.watch(splitBillsProvider);
     final knownFriends = {
       for (final s in ref.watch(expensesProvider).settlements) ...[s.from, s.to],
+      for (final b in splitBills) ...[b.paidBy, ...b.participants],
     }.where((n) => n.isNotEmpty && n != 'You' && !n.startsWith('Friends (')).toList();
 
     final sheetBg = isDark ? const Color(0xFF0A0908) : const Color(0xFFFAF7F0);
@@ -644,7 +851,13 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                 onPressed: _grandTotal > 0
                     ? () {
                         final bill = _buildRecord();
-                        showPaperReceiptDialog(context, bill: bill, currencySymbol: symbol);
+                        showPaperReceiptDialog(
+                          context,
+                          bill: bill,
+                          currencySymbol: symbol,
+                          upiId: uiPrefs.upiId,
+                          payeeName: uiPrefs.upiPayeeName.isNotEmpty ? uiPrefs.upiPayeeName : settings.displayName,
+                        );
                       }
                     : null,
                 icon: Icon(LucideIcons.printer, size: 19, color: terracotta),
@@ -1018,13 +1231,23 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                                 textCapitalization: TextCapitalization.words,
                                 onSubmitted: _addParticipant,
                                 decoration: InputDecoration(
-                                  hintText: 'Add person name (e.g. Sam)',
+                                  hintText: 'Add names (e.g. Sam, Alex)',
                                   isDense: true,
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
+                            IconButton.outlined(
+                              tooltip: 'Pick from Phone Contacts',
+                              onPressed: _pickContactFromDevice,
+                              style: IconButton.styleFrom(
+                                side: BorderSide(color: border),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              icon: Icon(LucideIcons.contact, size: 17, color: terracotta),
+                            ),
+                            const SizedBox(width: 6),
                             ElevatedButton(
                               onPressed: () => _addParticipant(_friendCtrl.text),
                               style: ElevatedButton.styleFrom(
@@ -1037,6 +1260,31 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                             ),
                           ],
                         ),
+                        if (squads.isNotEmpty || _participants.length >= 2) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              ...squads.map(
+                                (sq) => InputChip(
+                                  avatar: Icon(LucideIcons.users, size: 13, color: terracotta),
+                                  label: Text('${sq.name} (${sq.members.length})', style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.w600)),
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => _applySquad(sq),
+                                  onDeleted: () => ref.read(appSettingsProvider.notifier).deleteSplitSquad(sq.id),
+                                ),
+                              ),
+                              if (_participants.length >= 2)
+                                ActionChip(
+                                  avatar: Icon(LucideIcons.bookmarkPlus, size: 13, color: terracotta),
+                                  label: Text('Save Group', style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.w600, color: terracotta)),
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: _saveCurrentAsSquadDialog,
+                                ),
+                            ],
+                          ),
+                        ],
                         if (knownFriends.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Wrap(
@@ -1167,7 +1415,7 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                   ),
                   const SizedBox(height: 12),
 
-                  // 4. Plain-English Who Owes Whom Breakdown
+                  // 4. Plain-English Who Owes Whom Breakdown + Quick Pay Links
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
@@ -1178,14 +1426,37 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'LIVE SETTLEMENT SUMMARY',
-                          style: GoogleFonts.dmSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.7,
-                            color: terracotta,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'LIVE SETTLEMENT SUMMARY',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.7,
+                                  color: terracotta,
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: _editUpiHandleDialog,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                child: Text(
+                                  uiPrefs.upiId.isNotEmpty ? 'UPI: ${uiPrefs.upiId}' : '+ Set UPI ID',
+                                  style: GoogleFonts.dmSans(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: terracotta,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 8),
                         ...shares.map((s) {
@@ -1216,6 +1487,15 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                                     color: isPayer ? ink : terracotta,
                                   ),
                                 ),
+                                if (!isPayer && s.amount > 0) ...[
+                                  const SizedBox(width: 4),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    tooltip: 'Share ${s.name}\'s share',
+                                    onPressed: () => _shareSplitMessage(symbol, forPerson: s.name),
+                                    icon: Icon(LucideIcons.send, size: 14, color: terracotta),
+                                  ),
+                                ],
                               ],
                             ),
                           );
@@ -1238,11 +1518,22 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                 onPressed: _grandTotal > 0
                     ? () {
                         _saveBillRecord(toast: false);
-                        showPaperReceiptDialog(context, bill: _buildRecord(), currencySymbol: symbol);
+                        showPaperReceiptDialog(
+                          context,
+                          bill: _buildRecord(),
+                          currencySymbol: symbol,
+                          upiId: uiPrefs.upiId,
+                          payeeName: uiPrefs.upiPayeeName.isNotEmpty ? uiPrefs.upiPayeeName : settings.displayName,
+                        );
                       }
                     : null,
                 icon: const Icon(LucideIcons.printer, size: 15),
                 label: const Text('Paper Bill & Print'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _grandTotal > 0 ? () => _shareSplitMessage(symbol) : null,
+                icon: const Icon(LucideIcons.share2, size: 15),
+                label: const Text('Share Split'),
               ),
               OutlinedButton.icon(
                 onPressed: _grandTotal > 0 ? () => _saveBillRecord() : null,

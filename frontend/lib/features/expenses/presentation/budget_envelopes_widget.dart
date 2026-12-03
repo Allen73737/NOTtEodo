@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/performance/sanctuary_motion_engine.dart';
+import '../../../core/services/expense_intelligence_service.dart';
 import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/state/sanctuary_state.dart';
 
@@ -226,6 +227,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
                 _EnvelopeCard(
                   envelope: env,
                   liveSpent: _liveSpentForEnvelope(env, allExpenses),
+                  activeMonth: activeMonth,
                   currencySymbol: currencySymbol,
                   icon: _getEnvelopeIcon(env.name),
                   cardBg: cardBg,
@@ -251,6 +253,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
 class _EnvelopeCard extends StatelessWidget {
   final BudgetEnvelopeItem envelope;
   final double liveSpent;
+  final DateTime? activeMonth;
   final String currencySymbol;
   final IconData icon;
   final Color cardBg;
@@ -264,6 +267,7 @@ class _EnvelopeCard extends StatelessWidget {
   const _EnvelopeCard({
     required this.envelope,
     required this.liveSpent,
+    this.activeMonth,
     required this.currencySymbol,
     required this.icon,
     required this.cardBg,
@@ -278,9 +282,23 @@ class _EnvelopeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ratio = envelope.allocated > 0 ? (liveSpent / envelope.allocated).clamp(0.0, 1.0) : 0.0;
-    final isOver = liveSpent > envelope.allocated;
+    final pace = EnvelopePaceMetrics.compute(
+      spent: liveSpent,
+      allocated: envelope.allocated,
+      activeMonth: activeMonth,
+    );
+    final isOver = pace.status == EnvelopePaceStatus.overBudget;
+    final isWatch = pace.status == EnvelopePaceStatus.watchPace;
     final remaining = (envelope.allocated - liveSpent).clamp(0.0, double.infinity);
-    final barColor = isOver ? const Color(0xFFE53935) : (ratio > 0.85 ? const Color(0xFFB5505E) : accentColor);
+    final barColor = isOver
+        ? const Color(0xFFE53935)
+        : (isWatch ? const Color(0xFFB5505E) : accentColor);
+
+    final statusLine = isOver
+        ? 'Over by $currencySymbol${(liveSpent - envelope.allocated).toStringAsFixed(0)} of $currencySymbol${envelope.allocated.toStringAsFixed(0)}'
+        : isWatch
+            ? '$currencySymbol${remaining.toStringAsFixed(0)} left · Pace est. $currencySymbol${pace.projectedTotal.toStringAsFixed(0)}'
+            : '$currencySymbol${remaining.toStringAsFixed(0)} left · $currencySymbol${pace.safeDailyAllowance.toStringAsFixed(0)}/day safe';
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -322,15 +340,15 @@ class _EnvelopeCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        isOver
-                            ? 'Over budget by $currencySymbol${(liveSpent - envelope.allocated).toStringAsFixed(0)}'
-                            : '$currencySymbol${remaining.toStringAsFixed(0)} remaining of $currencySymbol${envelope.allocated.toStringAsFixed(0)}',
+                        statusLine,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: isOver ? const Color(0xFFE53935) : subtextColor,
-                          fontWeight: isOver ? FontWeight.w600 : FontWeight.normal,
+                          color: isOver
+                              ? const Color(0xFFE53935)
+                              : (isWatch ? const Color(0xFFB5505E) : subtextColor),
+                          fontWeight: (isOver || isWatch) ? FontWeight.w600 : FontWeight.normal,
                         ),
                       ),
                     ],
