@@ -42,7 +42,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '640');
     await tester.tap(find.text('Transport'));
     await tester.tap(find.text('Save Expense'));
-    await _pumpFrames(tester, 5);
+    await tester.pumpAndSettle();
 
     expect(closed, isTrue);
     final expenses = c.read(expensesProvider).expenses;

@@ -1034,13 +1034,20 @@ class EditorialDetail extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   EditorialAction(label: '←  Back', muted: true, onTap: () => Navigator.maybePop(context)),
-                  const Spacer(),
-                  for (final (label, onTap) in actions) ...[
-                    const SizedBox(width: 18),
-                    EditorialAction(label: label, onTap: onTap),
-                  ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 14,
+                      runSpacing: 2,
+                      children: [
+                        for (final (label, onTap) in actions) EditorialAction(label: label, onTap: onTap),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

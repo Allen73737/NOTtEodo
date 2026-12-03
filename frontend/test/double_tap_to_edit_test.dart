@@ -27,6 +27,15 @@ Future<void> _pumpFrames(WidgetTester tester, [int n = 12]) async {
 }
 
 Future<void> _doubleTap(WidgetTester tester, Finder target) async {
+  if (target.evaluate().isEmpty) {
+    final verticalScrollables = find.byWidgetPredicate(
+      (w) => w is Scrollable && (w.axisDirection == AxisDirection.down || w.axisDirection == AxisDirection.up),
+    );
+    if (verticalScrollables.evaluate().isNotEmpty) {
+      await tester.scrollUntilVisible(target, 200, scrollable: verticalScrollables.first);
+      await _pumpFrames(tester, 4);
+    }
+  }
   await tester.ensureVisible(target);
   await _pumpFrames(tester, 4);
   await tester.tap(target);
