@@ -6,6 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../editorial/editorial_kit.dart';
+import '../editorial/editorial_mode.dart';
 import '../motion/motion.dart';
 
 /// Bridges native synthesized sound effects (thermal receipt printer + dispatch whoosh)
@@ -74,18 +76,25 @@ Future<T> runWithSendingAnimation<T>(
   required Future<T> Function() action,
 }) async {
   HapticFeedback.lightImpact();
-  AppSoundFx.playSendSound();
 
-  if (context.mounted && !Motion.reduced(context)) {
+  if (EditorialMode.ceremoniesEnabled) {
+    AppSoundFx.playSendSound();
+  }
+
+  if (EditorialMode.ceremoniesEnabled && context.mounted && !Motion.reduced(context)) {
+    final isEditorial = EditorialMode.useEditorialCeremony;
     await showGeneralDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.42),
+      barrierColor: isEditorial
+          ? overlayScrim(context).withValues(alpha: 0.96)
+          : Colors.black.withValues(alpha: 0.42),
       transitionDuration: const Duration(milliseconds: 160),
       pageBuilder: (dialogCtx, _, __) {
         return _SendingDispatchModal(
           title: title,
           subtitle: subtitle,
+          isEditorial: isEditorial,
           onDone: () {
             if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
           },
@@ -100,11 +109,13 @@ Future<T> runWithSendingAnimation<T>(
 class _SendingDispatchModal extends StatefulWidget {
   final String title;
   final String subtitle;
+  final bool isEditorial;
   final VoidCallback onDone;
 
   const _SendingDispatchModal({
     required this.title,
     required this.subtitle,
+    required this.isEditorial,
     required this.onDone,
   });
 
@@ -136,6 +147,93 @@ class _SendingDispatchModalState extends State<_SendingDispatchModal>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isEditorial) {
+      return _buildEditorialDispatch(context);
+    }
+    return _buildCardsDispatch(context);
+  }
+
+  Widget _buildEditorialDispatch(BuildContext context) {
+    final ed = Ed.of(context);
+    return Center(
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 36),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: AnimatedBuilder(
+              animation: _ctrl,
+              builder: (_, __) {
+                final t = _ctrl.value;
+                final launchT = Curves.easeOutCubic.transform((t / 0.72).clamp(0.0, 1.0));
+                final ruleT = Curves.easeOutCubic.transform((t / 0.82).clamp(0.0, 1.0));
+
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t >= 0.68 ? 'DISPATCHED' : 'DISPATCHING',
+                      style: ed.label.copyWith(color: ed.accent),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      t >= 0.68 ? widget.title : 'Sending across paper…',
+                      style: ed.title,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(widget.subtitle, style: ed.meta, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 22),
+                    SizedBox(
+                      height: 36,
+                      width: double.infinity,
+                      child: LayoutBuilder(
+                        builder: (_, box) {
+                          final w = box.maxWidth;
+                          final planeX = (launchT * (w - 22)).clamp(0.0, math.max(0.0, w - 22)).toDouble();
+                          return Stack(
+                            alignment: Alignment.centerLeft,
+                            children: [
+                              Container(
+                                height: 1,
+                                width: w,
+                                color: ed.ink.withValues(alpha: 0.14),
+                              ),
+                              Container(
+                                height: 1.5,
+                                width: w * ruleT,
+                                color: ed.accent,
+                              ),
+                              if (t < 0.74)
+                                Positioned(
+                                  left: planeX,
+                                  child: Opacity(
+                                    opacity: (1.0 - ((t - 0.55) / 0.19).clamp(0.0, 1.0)),
+                                    child: Icon(LucideIcons.send, size: 18, color: ed.accent),
+                                  ),
+                                ),
+                              if (t >= 0.68)
+                                Positioned(
+                                  right: 0,
+                                  child: Icon(LucideIcons.check, size: 18, color: ed.accent),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCardsDispatch(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF0E0E12) : Colors.white;
     final border = isDark ? const Color(0xFF272730) : const Color(0xFFE4E4EA);

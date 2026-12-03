@@ -1,13 +1,65 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/editorial/editorial_kit.dart';
-import '../../../core/luxury/monogram_wax_seal.dart';
+import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/utils/date_labels.dart';
+import '../../../core/widgets/app_toast_engine.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/audio_cassette_player.dart';
 import '../../../core/widgets/entry_editor.dart';
+import '../../../core/widgets/sending_animation_overlay.dart';
+import '../../expenses/presentation/paper_receipt_sheet.dart';
 import 'encrypted_vault_view.dart';
+
+Future<void> _sendEditorialMemoir(BuildContext context, MemoirItem m) async {
+  final text = '${m.title}\n\n${m.excerpt}'.trim();
+  await runWithSendingAnimation(
+    context,
+    title: 'Entry Sent',
+    subtitle: 'Dispatching "${m.title}"',
+    action: () async {
+      try {
+        await SharePlus.instance.share(ShareParams(text: text, subject: m.title));
+      } catch (_) {
+        await Clipboard.setData(ClipboardData(text: text));
+        AppToastEngine().notify(title: 'Copied', message: 'Journal entry copied cleanly.');
+      }
+    },
+  );
+}
+
+Future<void> _printEditorialMemoirSlip(BuildContext context, WidgetRef ref, MemoirItem m) {
+  final settings = ref.read(appSettingsProvider);
+  final lines = m.excerpt
+      .split('\n')
+      .map((l) => l.trimRight())
+      .where((l) => l.isNotEmpty)
+      .toList();
+  return showPaperReceiptDialog(
+    context,
+    currencySymbol: settings.currencySymbol,
+    headerLabel: 'JOURNAL PRESS SLIP',
+    subjectLabel: 'ENTRY',
+    ownerLabel: 'MOOD',
+    showTotals: false,
+    showSplitSettlement: false,
+    slipNotes: lines.isEmpty ? const ['(No text)'] : lines,
+    bill: SplitBillRecord(
+      id: 'mem_${m.id}',
+      title: m.title,
+      paidBy: m.mood,
+      splitMode: 'memoir',
+      billDate: m.createdAt,
+      subtotal: 0,
+      items: const [],
+      shares: const [],
+    ),
+  );
+}
 
 const _prompts = [
   'What surprised you today?',
@@ -119,7 +171,19 @@ class _JournalEditorialViewState extends ConsumerState<JournalEditorialView> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(top: 24),
-            child: EditorialAction(label: 'Private entries  →', muted: true, onTap: () => setState(() => _vault = true)),
+            child: EditorialAction(
+              label: 'Private entries  →',
+              muted: true,
+              onTap: () async {
+                await showVaultSealCeremony(
+                  context,
+                  title: 'Private Vault',
+                  badge: 'VAULT UNLOCKED',
+                  subtitle: 'Opening your encrypted archive',
+                );
+                if (mounted) setState(() => _vault = true);
+              },
+            ),
           ),
         ),
       ],
@@ -142,15 +206,20 @@ class _JournalEditorialViewState extends ConsumerState<JournalEditorialView> {
       onLongPress: () => showEditorialMenu(context, title: m.title, subtitle: DateLabels.long(m.createdAt), items: [
         EditorialMenuItem('Read', () => pushEditorial(context, MemoirReader(memoirId: m.id))),
         EditorialMenuItem('Edit', () => openEntryEditor(context, EntryKind.memoir, editing: m, startEditing: true)),
+        EditorialMenuItem('Send entry', () => _sendEditorialMemoir(context, m)),
+        EditorialMenuItem('Print paper slip', () => _printEditorialMemoirSlip(context, ref, m)),
         EditorialMenuItem('Copy text', () => copyToClipboard('${m.title}\n\n${m.excerpt}', what: 'Entry')),
         EditorialMenuItem(
           'Move to private vault',
-          () => MonogrammedWaxSeal.showSealedDialog(
-            context,
-            title: 'Sealed in Vault',
-            subtitle: 'This reflection is now encrypted and locked behind your PIN.',
-            onDone: () => journal.updateMemoir(m.id, isPrivate: true),
-          ),
+          () async {
+            await showVaultSealCeremony(
+              context,
+              title: 'Sealed in Vault',
+              badge: 'VAULT SEALED',
+              subtitle: 'This reflection is now encrypted behind your PIN',
+            );
+            journal.updateMemoir(m.id, isPrivate: true);
+          },
         ),
         EditorialMenuItem('Delete', () => journal.deleteMemoir(m.id), destructive: true),
       ]),
@@ -176,6 +245,8 @@ class MemoirReader extends ConsumerWidget {
       title: m.title,
       onDoubleTap: () => openEntryEditor(context, EntryKind.memoir, editing: m, startEditing: true),
       actions: [
+        ('Send', () => _sendEditorialMemoir(context, m)),
+        ('Print slip', () => _printEditorialMemoirSlip(context, ref, m)),
         ('Copy', () => copyToClipboard('${m.title}\n\n${m.excerpt}', what: 'Entry')),
         ('Edit', () => openEntryEditor(context, EntryKind.memoir, editing: m, startEditing: true)),
       ],

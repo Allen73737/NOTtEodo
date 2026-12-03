@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/ai/smart_grouping.dart';
 import '../../../core/editorial/editorial_kit.dart';
@@ -16,6 +17,7 @@ import '../../../core/widgets/entry_editor.dart';
 import '../../../core/widgets/evening_zen_review_dialog.dart';
 import '../../../core/widgets/floating_voice_ai_widget.dart' show quickCaptureTitle;
 import '../../../core/widgets/sanctuary_clock_picker.dart';
+import '../../../core/widgets/sending_animation_overlay.dart';
 
 /// Tasks as a page of text: today, upcoming, anytime and done. Type a line to add a
 /// task ("call mom tomorrow 5pm" sets the due time), tap the circle to finish it, tap
@@ -105,6 +107,26 @@ class _TasksEditorialViewState extends ConsumerState<TasksEditorialView> {
               [t.title, if (t.notes.trim().isNotEmpty) t.notes.trim(), for (final s in t.subtasks) '${s.done ? '✓' : '–'} ${s.title}'].join('\n'),
               what: 'Task',
             )),
+        EditorialMenuItem('Send task', () async {
+          final text = [
+            t.title,
+            if (t.notes.trim().isNotEmpty) t.notes.trim(),
+            for (final s in t.subtasks) '${s.done ? '✓' : '○'} ${s.title}',
+          ].join('\n');
+          await runWithSendingAnimation(
+            context,
+            title: 'Task Sent',
+            subtitle: 'Dispatching "${t.title}"',
+            action: () async {
+              try {
+                await SharePlus.instance.share(ShareParams(text: text, subject: t.title));
+              } catch (_) {
+                await Clipboard.setData(ClipboardData(text: text));
+                AppToastEngine().notify(title: 'Copied', message: 'Task copied cleanly.');
+              }
+            },
+          );
+        }),
         if (!t.completed) EditorialMenuItem('Remind me…', () => _remind(t)),
         EditorialMenuItem('Delete', () => _tasks.deleteTask(t.id), destructive: true),
       ],

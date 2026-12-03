@@ -87,7 +87,7 @@ class SettingsScreen extends ConsumerWidget {
           )),
 
           TourTarget(id: 'settings.personal', child: _SettingsGroup(title: 'Personal', rows: [
-            _SettingsRow(icon: LucideIcons.sparkles, title: 'Look & feel', subtitle: 'View, accent, text size and gestures', status: viewStyleName(settings.cardStyle), onTap: () => open(const LookAndFeelPage())),
+            _SettingsRow(icon: LucideIcons.sparkles, title: 'Look & feel', subtitle: 'View, accent, text size, ceremonies and gestures', status: viewStyleName(settings.cardStyle), onTap: () => open(const LookAndFeelPage())),
             _SettingsRow(icon: LucideIcons.palette, title: 'Display & layout', subtitle: 'Theme, fonts and home screen', status: settings.cleanHomescreenMode ? 'Minimal' : null, onTap: () => open(const DisplaySettingsSubpage())),
             _SettingsRow(icon: LucideIcons.volume2, title: 'Sounds', subtitle: 'Notification tones, alarms and focus loops', onTap: () => open(const AudioSettingsSubpage())),
             _SettingsRow(icon: LucideIcons.bellRing, title: 'Notifications', subtitle: 'Reminders, daily nudges and quiet hours', status: unreadLogs > 0 ? '$unreadLogs new' : null, highlight: unreadLogs > 0, onTap: () => open(const NotificationsSettingsSubpage())),

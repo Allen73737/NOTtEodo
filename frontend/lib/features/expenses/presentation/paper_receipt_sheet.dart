@@ -12,6 +12,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/editorial/editorial_kit.dart';
+import '../../../core/editorial/editorial_mode.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/services/expense_intelligence_service.dart';
 import '../../../core/state/app_settings.dart';
@@ -19,23 +21,41 @@ import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/widgets/sending_animation_overlay.dart';
 
-/// Opens an interactive thermal-paper receipt modal with live print extrusion
-/// animation, realistic POS thermal printer sound, Print / Save-as-PDF, Share
-/// image dispatch animation, and Copy formatted text.
+/// Opens an interactive thermal-paper receipt or editorial press-slip modal with live
+/// print extrusion animation, realistic POS thermal printer sound, Print / Save-as-PDF,
+/// Share image dispatch animation, and Copy formatted text.
+///
+/// Adapts between sculpted obsidian POS housing (Cards mode) and borderless
+/// broadsheet press-feed rules on paper (Editorial mode).
 Future<void> showPaperReceiptDialog(
   BuildContext context, {
   required SplitBillRecord bill,
   required String currencySymbol,
   String upiId = '',
   String payeeName = '',
+  String headerLabel = 'ITEMIZED PAPER BILL',
+  String subjectLabel = 'MERCHANT',
+  String ownerLabel = 'PAID BY',
+  bool showTotals = true,
+  bool showSplitSettlement = true,
+  List<String>? slipNotes,
 }) async {
   await showDialog<void>(
     context: context,
+    barrierColor: EditorialMode.useEditorialCeremony
+        ? overlayScrim(context).withValues(alpha: 0.96)
+        : Colors.black54,
     builder: (_) => PaperReceiptDialog(
       bill: bill,
       currencySymbol: currencySymbol,
       upiId: upiId,
       payeeName: payeeName,
+      headerLabel: headerLabel,
+      subjectLabel: subjectLabel,
+      ownerLabel: ownerLabel,
+      showTotals: showTotals,
+      showSplitSettlement: showSplitSettlement,
+      slipNotes: slipNotes,
     ),
   );
 }
@@ -45,6 +65,12 @@ class PaperReceiptDialog extends StatefulWidget {
   final String currencySymbol;
   final String upiId;
   final String payeeName;
+  final String headerLabel;
+  final String subjectLabel;
+  final String ownerLabel;
+  final bool showTotals;
+  final bool showSplitSettlement;
+  final List<String>? slipNotes;
 
   const PaperReceiptDialog({
     super.key,
@@ -52,6 +78,12 @@ class PaperReceiptDialog extends StatefulWidget {
     required this.currencySymbol,
     this.upiId = '',
     this.payeeName = '',
+    this.headerLabel = 'ITEMIZED PAPER BILL',
+    this.subjectLabel = 'MERCHANT',
+    this.ownerLabel = 'PAID BY',
+    this.showTotals = true,
+    this.showSplitSettlement = true,
+    this.slipNotes,
   });
 
   @override
@@ -77,7 +109,7 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog>
     _printCtrl.addListener(_onPrintTick);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (Motion.reduced(context)) {
+      if (Motion.reduced(context) || !EditorialMode.ceremoniesEnabled) {
         _printCtrl.value = 1.0;
       } else {
         _startPrintFeed();
@@ -235,35 +267,43 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog>
     final buf = StringBuffer()
       ..writeln('================================')
       ..writeln('         NOTtEodo LEDGER        ')
-      ..writeln('      ITEMIZED SPLIT RECEIPT    ')
+      ..writeln('  ${widget.headerLabel}')
       ..writeln('================================')
-      ..writeln('MERCHANT : ${b.title}')
+      ..writeln('${widget.subjectLabel} : ${b.title}')
       ..writeln('DATE     : ${DateFormat('dd MMM yyyy  hh:mm a').format(b.billDate)}')
-      ..writeln('PAID BY  : ${b.paidBy}')
+      ..writeln('${widget.ownerLabel} : ${b.paidBy}')
       ..writeln('--------------------------------');
-    if (b.items.isNotEmpty) {
+    if (widget.slipNotes != null && widget.slipNotes!.isNotEmpty) {
+      for (final line in widget.slipNotes!) {
+        buf.writeln(line);
+      }
+    } else if (b.items.isNotEmpty) {
       for (final item in b.items) {
         final qtyStr = '${item.quantity}x ';
         final who = item.assignedTo.isEmpty ? 'All' : item.assignedTo.join(', ');
-        buf.writeln('$qtyStr${item.title}  ${_money(item.amount)}  [$who]');
+        buf.writeln('$qtyStr${item.title}  ${widget.showTotals ? _money(item.amount) : ''}  ${widget.showSplitSettlement ? '[$who]' : ''}');
       }
-    } else {
+    } else if (widget.showTotals) {
       buf.writeln('Bill Total            ${_money(b.effectiveSubtotal)}');
     }
-    buf.writeln('--------------------------------');
-    buf.writeln('SUBTOTAL              ${_money(b.effectiveSubtotal)}');
-    if (b.tax > 0) buf.writeln('TAX / GST             ${_money(b.tax)}');
-    if (b.tip > 0) buf.writeln('TIP / SERVICE         ${_money(b.tip)}');
-    if (b.discount > 0) buf.writeln('DISCOUNT             -${_money(b.discount)}');
-    buf.writeln('================================');
-    buf.writeln('GRAND TOTAL           ${_money(b.grandTotal)}');
-    buf.writeln('================================');
-    buf.writeln('SPLIT BREAKDOWN (${b.splitMode.toUpperCase()}):');
-    for (final s in b.shares) {
-      final status = s.name == b.paidBy
-          ? 'PAID'
-          : (s.settled ? 'SETTLED' : 'OWES ${b.paidBy}');
-      buf.writeln(' - ${s.name}: ${_money(s.amount)}  ($status)');
+    if (widget.showTotals) {
+      buf.writeln('--------------------------------');
+      buf.writeln('SUBTOTAL              ${_money(b.effectiveSubtotal)}');
+      if (b.tax > 0) buf.writeln('TAX / GST             ${_money(b.tax)}');
+      if (b.tip > 0) buf.writeln('TIP / SERVICE         ${_money(b.tip)}');
+      if (b.discount > 0) buf.writeln('DISCOUNT             -${_money(b.discount)}');
+      buf.writeln('================================');
+      buf.writeln('GRAND TOTAL           ${_money(b.grandTotal)}');
+    }
+    if (widget.showSplitSettlement) {
+      buf.writeln('================================');
+      buf.writeln('SPLIT BREAKDOWN (${b.splitMode.toUpperCase()}):');
+      for (final s in b.shares) {
+        final status = s.name == b.paidBy
+            ? 'PAID'
+            : (s.settled ? 'SETTLED' : 'OWES ${b.paidBy}');
+        buf.writeln(' - ${s.name}: ${_money(s.amount)}  ($status)');
+      }
     }
     if (widget.upiId.trim().isNotEmpty && b.paidBy == 'You') {
       buf.writeln('--------------------------------');
@@ -314,7 +354,7 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog>
               ),
               Center(
                 child: Text(
-                  'ITEMIZED PAPER BILL · #$receiptNo',
+                  '${widget.headerLabel} · #$receiptNo',
                   style: mono.copyWith(
                     fontSize: 10,
                     letterSpacing: 1.2,
@@ -325,159 +365,178 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog>
               const SizedBox(height: 12),
               const _PerforatedLine(),
               const SizedBox(height: 10),
-              _ReceiptMetaRow(label: 'MERCHANT', value: b.title.toUpperCase(), mono: mono, mutedColor: monoMuted),
+              _ReceiptMetaRow(label: widget.subjectLabel, value: b.title.toUpperCase(), mono: mono, mutedColor: monoMuted),
               _ReceiptMetaRow(
                 label: 'DATE',
                 value: DateFormat('dd MMM yyyy · HH:mm').format(b.billDate),
                 mono: mono,
                 mutedColor: monoMuted,
               ),
-              _ReceiptMetaRow(label: 'PAID BY', value: b.paidBy.toUpperCase(), mono: mono, mutedColor: monoMuted),
-              _ReceiptMetaRow(label: 'MODE', value: '${b.splitMode.toUpperCase()} SPLIT', mono: mono, mutedColor: monoMuted),
+              _ReceiptMetaRow(label: widget.ownerLabel, value: b.paidBy.toUpperCase(), mono: mono, mutedColor: monoMuted),
+              if (widget.showSplitSettlement)
+                _ReceiptMetaRow(label: 'MODE', value: '${b.splitMode.toUpperCase()} SPLIT', mono: mono, mutedColor: monoMuted),
               const SizedBox(height: 10),
               const _PerforatedLine(),
               const SizedBox(height: 10),
 
-              Row(
-                children: [
-                  SizedBox(
-                    width: 32,
-                    child: Text('QTY', style: mono.copyWith(fontSize: 10.5, fontWeight: FontWeight.bold)),
-                  ),
-                  Expanded(
-                    child: Text('DESCRIPTION', style: mono.copyWith(fontSize: 10.5, fontWeight: FontWeight.bold)),
-                  ),
-                  Text('AMT', style: mono.copyWith(fontSize: 10.5, fontWeight: FontWeight.bold)),
-                ],
-              ),
-              const SizedBox(height: 6),
-
-              if (b.items.isNotEmpty)
-                ...b.items.map(
-                  (item) => Padding(
+              if (widget.slipNotes != null && widget.slipNotes!.isNotEmpty) ...[
+                for (final noteLine in widget.slipNotes!)
+                  Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 32,
-                              child: Text('${item.quantity}x', style: mono.copyWith(fontSize: 12)),
-                            ),
-                            Expanded(
+                    child: Text(
+                      noteLine,
+                      style: mono.copyWith(fontSize: 11.5, height: 1.45, color: monoInk),
+                    ),
+                  ),
+              ] else ...[
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      child: Text('QTY', style: mono.copyWith(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                    ),
+                    Expanded(
+                      child: Text('DESCRIPTION', style: mono.copyWith(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                    ),
+                    if (widget.showTotals) Text('AMT', style: mono.copyWith(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+
+                if (b.items.isNotEmpty)
+                  ...b.items.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 32,
+                                child: Text('${item.quantity}x', style: mono.copyWith(fontSize: 12)),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  item.title,
+                                  style: mono.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                              if (widget.showTotals) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  _money(item.amount),
+                                  style: mono.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ],
+                          ),
+                          if (item.assignedTo.isNotEmpty && b.splitMode == 'items')
+                            Padding(
+                              padding: const EdgeInsets.only(left: 32, top: 1),
                               child: Text(
-                                item.title,
-                                style: mono.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                                '↳ ${item.assignedTo.join(', ')}',
+                                style: mono.copyWith(fontSize: 10, color: monoMuted),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              _money(item.amount),
-                              style: mono.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                        if (item.assignedTo.isNotEmpty && b.splitMode == 'items')
-                          Padding(
-                            padding: const EdgeInsets.only(left: 32, top: 1),
-                            child: Text(
-                              '↳ ${item.assignedTo.join(', ')}',
-                              style: mono.copyWith(fontSize: 10, color: monoMuted),
-                            ),
-                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 32, child: Text('1x', style: mono.copyWith(fontSize: 12))),
+                        Expanded(child: Text(b.title, style: mono.copyWith(fontSize: 12))),
+                        if (widget.showTotals)
+                          Text(_money(b.effectiveSubtotal), style: mono.copyWith(fontSize: 12, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: [
-                      SizedBox(width: 32, child: Text('1x', style: mono.copyWith(fontSize: 12))),
-                      Expanded(child: Text(b.title, style: mono.copyWith(fontSize: 12))),
-                      Text(_money(b.effectiveSubtotal), style: mono.copyWith(fontSize: 12, fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-                ),
+              ],
 
-              const SizedBox(height: 6),
-              const _PerforatedLine(),
-              const SizedBox(height: 8),
-              _ReceiptSummaryRow(label: 'SUBTOTAL', value: _money(b.effectiveSubtotal), mono: mono, mutedColor: monoMuted),
-              if (b.tax > 0) _ReceiptSummaryRow(label: 'TAX / GST', value: _money(b.tax), mono: mono, mutedColor: monoMuted),
-              if (b.tip > 0) _ReceiptSummaryRow(label: 'TIP / SERVICE', value: _money(b.tip), mono: mono, mutedColor: monoMuted),
-              if (b.discount > 0)
-                _ReceiptSummaryRow(label: 'DISCOUNT', value: '-${_money(b.discount)}', mono: mono, mutedColor: monoMuted),
-              const SizedBox(height: 6),
-              const _PerforatedLine(doubleRule: true),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('TOTAL', style: mono.copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
-                  Text(
-                    _money(b.grandTotal),
-                    style: mono.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF8E2433),
+              if (widget.showTotals) ...[
+                const SizedBox(height: 6),
+                const _PerforatedLine(),
+                const SizedBox(height: 8),
+                _ReceiptSummaryRow(label: 'SUBTOTAL', value: _money(b.effectiveSubtotal), mono: mono, mutedColor: monoMuted),
+                if (b.tax > 0) _ReceiptSummaryRow(label: 'TAX / GST', value: _money(b.tax), mono: mono, mutedColor: monoMuted),
+                if (b.tip > 0) _ReceiptSummaryRow(label: 'TIP / SERVICE', value: _money(b.tip), mono: mono, mutedColor: monoMuted),
+                if (b.discount > 0)
+                  _ReceiptSummaryRow(label: 'DISCOUNT', value: '-${_money(b.discount)}', mono: mono, mutedColor: monoMuted),
+                const SizedBox(height: 6),
+                const _PerforatedLine(doubleRule: true),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('TOTAL', style: mono.copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text(
+                      _money(b.grandTotal),
+                      style: mono.copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF8E2433),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const _PerforatedLine(),
-              const SizedBox(height: 10),
-              Text(
-                'SPLIT SETTLEMENT',
-                style: mono.copyWith(fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 1.0),
-              ),
-              const SizedBox(height: 6),
-              ...b.shares.map((s) {
-                final isPayer = s.name == b.paidBy;
-                final cleared = isPayer || s.settled;
-                final badgeText = isPayer
-                    ? 'PAID'
-                    : (s.settled ? 'SETTLED' : 'OWES ${b.paidBy.toUpperCase()}');
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 5),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          s.name,
-                          style: mono.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: cleared ? const Color(0xFFF4F4F6) : const Color(0xFFFDF2F4),
-                          border: Border.all(
-                            color: cleared ? const Color(0xFF27272A) : const Color(0xFF8E2433),
-                          ),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                        child: Text(
-                          badgeText,
-                          style: mono.copyWith(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.bold,
-                            color: cleared ? const Color(0xFF27272A) : const Color(0xFF8E2433),
+                  ],
+                ),
+              ],
+              if (widget.showSplitSettlement) ...[
+                const SizedBox(height: 12),
+                const _PerforatedLine(),
+                const SizedBox(height: 10),
+                Text(
+                  'SPLIT SETTLEMENT',
+                  style: mono.copyWith(fontSize: 10.5, fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                ),
+                const SizedBox(height: 6),
+                ...b.shares.map((s) {
+                  final isPayer = s.name == b.paidBy;
+                  final cleared = isPayer || s.settled;
+                  final badgeText = isPayer
+                      ? 'PAID'
+                      : (s.settled ? 'SETTLED' : 'OWES ${b.paidBy.toUpperCase()}');
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 5),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            s.name,
+                            style: mono.copyWith(fontSize: 12, fontWeight: FontWeight.w700),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(_money(s.amount), style: mono.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-                );
-              }),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: cleared ? const Color(0xFFF4F4F6) : const Color(0xFFFDF2F4),
+                            border: Border.all(
+                              color: cleared ? const Color(0xFF27272A) : const Color(0xFF8E2433),
+                            ),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                          child: Text(
+                            badgeText,
+                            style: mono.copyWith(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                              color: cleared ? const Color(0xFF27272A) : const Color(0xFF8E2433),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(_money(s.amount), style: mono.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  );
+                }),
+              ],
               const SizedBox(height: 14),
-              if (widget.upiId.trim().isNotEmpty && b.grandTotal > 0 && b.paidBy == 'You') ...[
+              if (widget.showSplitSettlement && widget.upiId.trim().isNotEmpty && b.grandTotal > 0 && b.paidBy == 'You') ...[
                 Builder(
                   builder: (context) {
                     final openDue = b.shares
@@ -550,6 +609,9 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog>
       ),
     );
 
+    final isEditorial = EditorialMode.useEditorialCeremony;
+    final ed = Ed.of(context);
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
@@ -574,101 +636,142 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog>
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Matte Obsidian Thermal Printer Head Slot Housing
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF18181D), Color(0xFF0B0B0F)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-                    border: Border.all(color: const Color(0xFF2B2B34)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.5),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isPrinting ? const Color(0xFFD0485A) : const Color(0xFFF4F4F5),
-                              boxShadow: isPrinting
-                                  ? [
-                                      BoxShadow(
-                                        color: const Color(0xFFD0485A).withValues(alpha: 0.75),
-                                        blurRadius: 8,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              isPrinting
-                                  ? 'THERMAL PRINT · ${(stepped * 100).round()}%'
-                                  : '80MM THERMAL RECEIPT READY',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: mono.copyWith(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.0,
-                                color: const Color(0xFFE4E4E9),
+                if (isEditorial) ...[
+                  // Editorial broadsheet press feed header: borderless ink rule & minimal controls
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                isPrinting
+                                    ? 'PRESS FEED · ${(stepped * 100).round()}%'
+                                    : '${widget.headerLabel} READY',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ed.label.copyWith(color: isPrinting ? ed.accent : ed.muted),
                               ),
                             ),
-                          ),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () => setState(() => _soundEnabled = !_soundEnabled),
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Icon(
-                                _soundEnabled ? LucideIcons.volume2 : LucideIcons.volumeX,
-                                size: 15,
-                                color: _soundEnabled ? const Color(0xFFD0485A) : const Color(0xFF71717A),
-                              ),
+                            EditorialAction(
+                              label: _soundEnabled ? 'Sound on' : 'Muted',
+                              muted: !_soundEnabled,
+                              onTap: () => setState(() => _soundEnabled = !_soundEnabled),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: _skipOrReplayPrint,
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Icon(
-                                isPrinting ? LucideIcons.fastForward : LucideIcons.rotateCcw,
-                                size: 15,
-                                color: const Color(0xFFE4E4E9),
-                              ),
+                            const SizedBox(width: 14),
+                            EditorialAction(
+                              label: isPrinting ? 'Skip' : 'Reprint',
+                              muted: true,
+                              onTap: _skipOrReplayPrint,
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      // Dark paper feed slit with metallic lip highlight
-                      Container(
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF030305),
-                          borderRadius: BorderRadius.circular(3),
-                          border: Border.all(color: const Color(0xFF32323D), width: 0.8),
+                          ],
                         ),
-                      ),
-                    ],
+                        Container(
+                          height: 1.5,
+                          color: ed.ink.withValues(alpha: 0.8),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ] else ...[
+                  // Cards Mode: Matte Obsidian Thermal Printer Head Slot Housing
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF18181D), Color(0xFF0B0B0F)],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                      border: Border.all(color: const Color(0xFF2B2B34)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.5),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isPrinting ? const Color(0xFFD0485A) : const Color(0xFFF4F4F5),
+                                boxShadow: isPrinting
+                                    ? [
+                                        BoxShadow(
+                                          color: const Color(0xFFD0485A).withValues(alpha: 0.75),
+                                          blurRadius: 8,
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                isPrinting
+                                    ? 'THERMAL PRINT · ${(stepped * 100).round()}%'
+                                    : '80MM THERMAL RECEIPT READY',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: mono.copyWith(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.0,
+                                  color: const Color(0xFFE4E4E9),
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () => setState(() => _soundEnabled = !_soundEnabled),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(
+                                  _soundEnabled ? LucideIcons.volume2 : LucideIcons.volumeX,
+                                  size: 15,
+                                  color: _soundEnabled ? const Color(0xFFD0485A) : const Color(0xFF71717A),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: _skipOrReplayPrint,
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(
+                                  isPrinting ? LucideIcons.fastForward : LucideIcons.rotateCcw,
+                                  size: 15,
+                                  color: const Color(0xFFE4E4E9),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        // Dark paper feed slit with metallic lip highlight
+                        Container(
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF030305),
+                            borderRadius: BorderRadius.circular(3),
+                            border: Border.all(color: const Color(0xFF32323D), width: 0.8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
 
                 // Paper Extrusion Aperture
                 Flexible(
@@ -684,27 +787,28 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog>
                               child: paperReceipt,
                             ),
                           ),
-                          // Top printer-lip cast shadow onto freshly extruded paper
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            height: 16,
-                            child: IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.black.withValues(alpha: 0.34),
-                                      Colors.transparent,
-                                    ],
+                          // Top printer-lip cast shadow onto freshly extruded paper (Cards mode)
+                          if (!isEditorial)
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              height: 16,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.black.withValues(alpha: 0.34),
+                                        Colors.transparent,
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
                           // Thermal print-head crimson laser edge while feeding
                           if (isPrinting && feedRaw < 1.0)
                             Positioned(
@@ -713,16 +817,18 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog>
                               right: 4,
                               child: IgnorePointer(
                                 child: Container(
-                                  height: 3,
+                                  height: isEditorial ? 1.5 : 3,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFD0485A),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFFD0485A).withValues(alpha: 0.75),
-                                        blurRadius: 10,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
+                                    color: isEditorial ? ed.accent : const Color(0xFFD0485A),
+                                    boxShadow: isEditorial
+                                        ? null
+                                        : [
+                                            BoxShadow(
+                                              color: const Color(0xFFD0485A).withValues(alpha: 0.75),
+                                              blurRadius: 10,
+                                              spreadRadius: 1,
+                                            ),
+                                          ],
                                   ),
                                 ),
                               ),
@@ -734,70 +840,122 @@ class _PaperReceiptDialogState extends State<PaperReceiptDialog>
                 ),
                 const SizedBox(height: 12),
 
-                // Floating action bar below the paper receipt
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF101014) : Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: isDark ? const Color(0xFF25252E) : const Color(0xFFE4E4EA)),
+                if (isEditorial) ...[
+                  // Editorial borderless action strip on paper
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: ed.ink.withValues(alpha: 0.14))),
+                    ),
+                    child: Row(
+                      children: [
+                        EditorialAction(
+                          label: _busy ? 'Preparing…' : 'Print / PDF',
+                          onTap: _busy ? null : _printBill,
+                        ),
+                        const SizedBox(width: 20),
+                        EditorialAction(
+                          label: 'Send',
+                          muted: true,
+                          onTap: _busy ? null : () => _shareReceiptImage(),
+                        ),
+                        const SizedBox(width: 20),
+                        EditorialAction(
+                          label: 'Copy',
+                          muted: true,
+                          onTap: () async {
+                            await runWithSendingAnimation(
+                              context,
+                              title: 'Slip Copied',
+                              subtitle: 'Formatted summary ready to paste',
+                              action: () async {
+                                await Clipboard.setData(ClipboardData(text: _plainReceiptText()));
+                              },
+                            );
+                            if (context.mounted) {
+                              AppToastEngine().showToast(
+                                context,
+                                title: 'Copied',
+                                message: 'Formatted slip copied to clipboard.',
+                              );
+                            }
+                          },
+                        ),
+                        const Spacer(),
+                        EditorialAction(
+                          label: 'Close',
+                          muted: true,
+                          onTap: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: crimson,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            elevation: 0,
-                          ),
-                          onPressed: _busy ? null : _printBill,
-                          icon: const Icon(LucideIcons.printer, size: 15),
-                          label: Text(
-                            _busy ? 'Preparing…' : 'Print / PDF',
-                            style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold),
+                ] else ...[
+                  // Cards Mode: Floating sculpted action bar below the paper receipt
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF101014) : Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: isDark ? const Color(0xFF25252E) : const Color(0xFFE4E4EA)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: crimson,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              elevation: 0,
+                            ),
+                            onPressed: _busy ? null : _printBill,
+                            icon: const Icon(LucideIcons.printer, size: 15),
+                            label: Text(
+                              _busy ? 'Preparing…' : 'Print / PDF',
+                              style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.outlined(
-                        tooltip: 'Send Paper Bill Image',
-                        onPressed: _busy ? null : () => _shareReceiptImage(),
-                        icon: const Icon(LucideIcons.send, size: 16),
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton.outlined(
-                        tooltip: 'Copy Receipt Text',
-                        onPressed: () async {
-                          await runWithSendingAnimation(
-                            context,
-                            title: 'Receipt Copied',
-                            subtitle: 'Plain text bill ready to paste',
-                            action: () async {
-                              await Clipboard.setData(ClipboardData(text: _plainReceiptText()));
-                            },
-                          );
-                          if (context.mounted) {
-                            AppToastEngine().showToast(
+                        const SizedBox(width: 8),
+                        IconButton.outlined(
+                          tooltip: 'Send Paper Bill Image',
+                          onPressed: _busy ? null : () => _shareReceiptImage(),
+                          icon: const Icon(LucideIcons.send, size: 16),
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton.outlined(
+                          tooltip: 'Copy Receipt Text',
+                          onPressed: () async {
+                            await runWithSendingAnimation(
                               context,
-                              title: 'Copied',
-                              message: 'Formatted bill copied to clipboard.',
+                              title: 'Receipt Copied',
+                              subtitle: 'Plain text bill ready to paste',
+                              action: () async {
+                                await Clipboard.setData(ClipboardData(text: _plainReceiptText()));
+                              },
                             );
-                          }
-                        },
-                        icon: const Icon(LucideIcons.copy, size: 16),
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton(
-                        tooltip: 'Close',
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(LucideIcons.x, size: 18),
-                      ),
-                    ],
+                            if (context.mounted) {
+                              AppToastEngine().showToast(
+                                context,
+                                title: 'Copied',
+                                message: 'Formatted bill copied to clipboard.',
+                              );
+                            }
+                          },
+                          icon: const Icon(LucideIcons.copy, size: 16),
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          tooltip: 'Close',
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(LucideIcons.x, size: 18),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ],
             );
           },

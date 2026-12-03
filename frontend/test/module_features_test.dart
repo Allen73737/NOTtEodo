@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:notteodo/core/editorial/editorial_mode.dart';
 import 'package:notteodo/core/services/receipt_scanner_service.dart';
+import 'package:notteodo/core/state/app_settings.dart';
 import 'package:notteodo/core/state/sanctuary_state.dart';
 import 'package:notteodo/core/utils/date_labels.dart';
 import 'package:notteodo/core/widgets/atelier_ceremony_animations.dart';
@@ -10,6 +12,7 @@ import 'package:notteodo/core/widgets/sending_animation_overlay.dart';
 import 'package:notteodo/features/expenses/presentation/bill_splitter_sheet.dart';
 import 'package:notteodo/features/expenses/presentation/expenses_screen.dart';
 import 'package:notteodo/features/expenses/presentation/paper_receipt_sheet.dart';
+import 'package:notteodo/features/settings/presentation/look_and_feel_page.dart';
 
 void main() {
   final monday = DateTime(2026, 11, 2); // a Monday
@@ -389,6 +392,156 @@ Grand Total             850.00
       }
 
       expect(scanned, isTrue);
+    });
+
+    testWidgets('editorial ceremony finish & paper slip settle cleanly', (tester) async {
+      final prevActive = EditorialMode.active;
+      final prevFinish = EditorialMode.ceremonyFinish;
+      final prevEnabled = EditorialMode.tactileCeremonies;
+      EditorialMode.active = true;
+      EditorialMode.ceremonyFinish = 'editorial';
+      EditorialMode.tactileCeremonies = true;
+      addTearDown(() {
+        EditorialMode.active = prevActive;
+        EditorialMode.ceremonyFinish = prevFinish;
+        EditorialMode.tactileCeremonies = prevEnabled;
+      });
+
+      var scanned = false;
+      var dispatched = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => SingleChildScrollView(
+                child: Column(
+                  children: [
+                    ElevatedButton(
+                      onPressed: () => showOpticalScanCeremony(
+                        context,
+                        task: () async {
+                          scanned = true;
+                          return 'ed_ok';
+                        },
+                      ),
+                      child: const Text('EdScan'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => runWithSendingAnimation(
+                        context,
+                        title: 'Dispatched',
+                        action: () async {
+                          dispatched = true;
+                        },
+                      ),
+                      child: const Text('EdSend'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => showVaultCoinCeremony(
+                        context,
+                        title: 'Settled',
+                        amountText: '₹420',
+                      ),
+                      child: const Text('EdCoin'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => showPassportStampCeremony(
+                        context,
+                        destination: 'Tokyo',
+                      ),
+                      child: const Text('EdStamp'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => showVaultSealCeremony(
+                        context,
+                        title: 'Private Memo',
+                      ),
+                      child: const Text('EdSeal'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => showBoutiqueTagCeremony(
+                        context,
+                        title: 'Silk Shirt',
+                      ),
+                      child: const Text('EdTag'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => showPaperReceiptDialog(
+                        context,
+                        currencySymbol: '₹',
+                        headerLabel: 'EDITORIAL NOTE SLIP',
+                        subjectLabel: 'NOTE',
+                        ownerLabel: 'SPACE',
+                        showTotals: false,
+                        showSplitSettlement: false,
+                        slipNotes: const ['Line 1', 'Line 2'],
+                        bill: SplitBillRecord(
+                          id: 'ed_slip_1',
+                          title: 'Press Slip',
+                          paidBy: 'Notebook',
+                          splitMode: 'note',
+                          billDate: DateTime(2026, 12, 3),
+                          subtotal: 0,
+                          items: const [],
+                          shares: const [],
+                        ),
+                      ),
+                      child: const Text('EdSlip'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final label in ['EdScan', 'EdSend', 'EdCoin', 'EdStamp', 'EdSeal', 'EdTag']) {
+        await tester.tap(find.text(label));
+        await tester.pump();
+        await tester.pumpAndSettle();
+      }
+      expect(scanned, isTrue);
+      expect(dispatched, isTrue);
+
+      await tester.tap(find.text('EdSlip'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('PRESS SLIP'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+    });
+
+    test('UiPrefs exposes tactileCeremonies and ceremonyFinish defaults', () {
+      const defaults = UiPrefs({});
+      expect(defaults.tactileCeremonies, isTrue);
+      expect(defaults.ceremonyFinish, 'adaptive');
+
+      const custom = UiPrefs({'tactileCeremonies': false, 'ceremonyFinish': 'editorial'});
+      expect(custom.tactileCeremonies, isFalse);
+      expect(custom.ceremonyFinish, 'editorial');
+    });
+
+    testWidgets('LookAndFeelPage exposes tactile ceremonies option & showcase triggers', (tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: LookAndFeelPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final pageScroll = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(find.text('Tactile ceremonies'), 300, scrollable: pageScroll);
+      expect(find.text('Tactile ceremonies'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Paper press'), 300, scrollable: pageScroll);
+      expect(find.text('Paper press'), findsOneWidget);
+      expect(find.text('Sculpted cards'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Paper bill'), 300, scrollable: pageScroll);
+      expect(find.text('Paper bill'), findsOneWidget);
+      expect(find.text('Paper plane'), findsOneWidget);
+      expect(find.text('Laser scan'), findsOneWidget);
     });
   });
 }

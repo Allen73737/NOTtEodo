@@ -8,6 +8,7 @@ import '../../../core/services/ai_stylist_service.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/utils/date_labels.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
 
 /// The wardrobe as a catalogue. Swipe right on an outfit when you wear it; the log
@@ -70,8 +71,17 @@ class _WardrobeEditorialViewState extends ConsumerState<WardrobeEditorialView> {
     }
 
     void wear(WardrobeOutfit o) {
+      final wasWorn = o.wornDays.contains(DateLabels.dayKey(now));
       HapticFeedback.lightImpact();
       n.toggleWorn(o.id);
+      if (!wasWorn) {
+        showBoutiqueTagCeremony(
+          context,
+          title: o.title,
+          badge: 'WORN TODAY',
+          subtitle: 'Recorded to your wardrobe lookbook',
+        );
+      }
     }
 
     String meta(WardrobeOutfit o) => [
@@ -156,7 +166,18 @@ class _OutfitPage extends ConsumerWidget {
       title: o.title,
       onDoubleTap: () => openEntryEditor(context, EntryKind.outfit, editing: o, startEditing: true),
       actions: [
-        ('Wore it', () => ref.read(wardrobeProvider.notifier).toggleWorn(o.id)),
+        ('Wore it', () {
+          final wasWorn = o.wornDays.contains(DateLabels.dayKey(DateTime.now()));
+          ref.read(wardrobeProvider.notifier).toggleWorn(o.id);
+          if (!wasWorn) {
+            showBoutiqueTagCeremony(
+              context,
+              title: o.title,
+              badge: 'WORN TODAY',
+              subtitle: 'Recorded to your wardrobe lookbook',
+            );
+          }
+        }),
         ('Edit', () => openEntryEditor(context, EntryKind.outfit, editing: o, startEditing: true)),
       ],
       children: [

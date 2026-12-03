@@ -14,6 +14,7 @@ import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/utils/date_labels.dart';
 import '../../../core/widgets/app_toast_engine.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
 import '../../../core/widgets/sending_animation_overlay.dart';
 import 'bill_splitter_sheet.dart';
@@ -53,7 +54,13 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
         );
         return;
       }
-      final added = _expenses.importExpenses(rows);
+      if (!mounted) return;
+      final added = await showOpticalScanCeremony<int>(
+        context,
+        title: 'Reading Statement',
+        subtitle: 'Importing rows from ${files.first.name}',
+        task: () async => _expenses.importExpenses(rows),
+      );
       AppToastEngine().notify(
         title: 'Imported $added ${added == 1 ? 'expense' : 'expenses'}',
         message: added < rows.length ? '${rows.length - added} were already here.' : 'From ${files.first.name}.',
@@ -237,6 +244,41 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
                   EditorialAction(label: 'Import CSV', muted: true, onTap: _importCsv),
                   EditorialAction(label: 'Export CSV', muted: true, onTap: _exportCsv),
                   EditorialAction(label: 'Split & scan bill', muted: true, onTap: () => showBillSplitterSheet(context, ref)),
+                  if (inMonth.isNotEmpty)
+                    EditorialAction(
+                      label: 'Paper statement',
+                      muted: true,
+                      onTap: () {
+                        final monthBill = SplitBillRecord(
+                          id: 'stmt_${_month.year}_${_month.month}',
+                          title: '${DateFormat('MMMM yyyy').format(_month)} Statement',
+                          paidBy: settings.displayName.isNotEmpty ? settings.displayName : 'You',
+                          splitMode: 'statement',
+                          billDate: DateTime.now(),
+                          subtotal: total,
+                          items: [
+                            for (final e in inMonth)
+                              BillLineItem(id: e.id, title: '${e.title} (${e.category})', amount: e.amount),
+                          ],
+                          shares: [
+                            SplitParticipantShare(
+                              name: settings.displayName.isNotEmpty ? settings.displayName : 'You',
+                              amount: total,
+                              settled: true,
+                            ),
+                          ],
+                        );
+                        showPaperReceiptDialog(
+                          context,
+                          bill: monthBill,
+                          currencySymbol: symbol,
+                          headerLabel: 'MONTHLY EXPENSE STATEMENT',
+                          subjectLabel: 'LEDGER',
+                          ownerLabel: 'ACCOUNT',
+                          showSplitSettlement: false,
+                        );
+                      },
+                    ),
                 ],
               ),
             ],
@@ -287,6 +329,13 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
                   onSwipe: () {
                     _expenses.settlePersonSettlements(nb.name);
                     ref.read(splitBillsProvider.notifier).settlePersonAcrossBills(nb.name);
+                    showVaultCoinCeremony(
+                      context,
+                      title: 'Settled with ${nb.name}',
+                      amountText: money(nb.netAmount.abs()),
+                      badge: 'SETTLED · CLEARED',
+                      subtitle: 'All open balances reconciled',
+                    );
                   },
                 ),
               );
@@ -301,6 +350,20 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
             itemCount: settlements.length,
             itemBuilder: (context, i) {
               final st = settlements[i];
+              void toggleSt() {
+                final settlingNow = !st.settled;
+                _expenses.toggleSettlement(st.id);
+                if (settlingNow) {
+                  showVaultCoinCeremony(
+                    context,
+                    title: '${st.from} → ${st.to}',
+                    amountText: st.display(symbol),
+                    badge: 'SETTLED',
+                    subtitle: 'Debt marked cleared',
+                  );
+                }
+              }
+
               return EditorialEntry(
                 key: ValueKey(st.id),
                 id: st.id,
@@ -310,9 +373,9 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
                 leadingColor: st.settled ? ed.faint : ed.accent,
                 done: st.settled,
                 meta: st.settled ? 'Settled' : null,
-                onLeadingTap: () => _expenses.toggleSettlement(st.id),
-                onTap: () => _expenses.toggleSettlement(st.id),
-                onSwipeRight: EditorialSwipe(label: st.settled ? 'Reopen' : 'Settled', onSwipe: () => _expenses.toggleSettlement(st.id)),
+                onLeadingTap: toggleSt,
+                onTap: toggleSt,
+                onSwipeRight: EditorialSwipe(label: st.settled ? 'Reopen' : 'Settled', onSwipe: toggleSt),
                 onSwipeLeft: EditorialSwipe(label: 'Delete', removes: true, onSwipe: () => _expenses.deleteSettlement(st.id)),
               );
             },

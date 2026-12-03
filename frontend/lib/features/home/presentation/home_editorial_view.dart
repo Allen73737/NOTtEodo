@@ -20,6 +20,7 @@ import '../../../core/widgets/focus_dial_modal.dart';
 import '../../../core/widgets/omni_capture_modal.dart';
 import '../../../core/widgets/scoped_ai_dialog.dart';
 import '../../../core/widgets/voice_studio_modal.dart';
+import '../../expenses/presentation/paper_receipt_sheet.dart';
 import '../../journal/presentation/journal_editorial_view.dart' show onThisDay, MemoirReader;
 import '../../notes/presentation/notes_editorial_view.dart' show NoteReader;
 import '../../../core/tour/spotlight_tour.dart';
@@ -211,6 +212,50 @@ class _HomeEditorialViewState extends ConsumerState<HomeEditorialView> {
                 EditorialAction(label: '+ Expense', onTap: () => openEntryEditor(context, EntryKind.expense)),
                 EditorialAction(label: '+ Note', onTap: () => openEntryEditor(context, EntryKind.note)),
                 EditorialAction(label: now.hour < 15 ? 'Morning briefing' : 'Day so far', onTap: () => showExecutiveDossierDialog(context)),
+                EditorialAction(
+                  label: 'Daily press slip',
+                  onTap: () {
+                    final settings = ref.read(appSettingsProvider);
+                    final habitsDue = ref.read(habitsProvider).where((h) => h.isDueOn(now)).toList();
+                    final lines = <String>[
+                      if (eventsToday.isNotEmpty) ...[
+                        'SCHEDULE:',
+                        for (final e in eventsToday) ' • ${DateFormat('HH:mm').format(e.startsAt)} ${e.title}',
+                      ],
+                      if (dueToday.isNotEmpty) ...[
+                        if (eventsToday.isNotEmpty) '',
+                        'TASKS DUE:',
+                        for (final t in dueToday.take(8)) ' [ ] ${t.title}',
+                      ],
+                      if (habitsDue.isNotEmpty) ...[
+                        if (eventsToday.isNotEmpty || dueToday.isNotEmpty) '',
+                        'HABITS:',
+                        for (final h in habitsDue) ' ${h.isDoneOn(now) ? '[x]' : '[ ]'} ${h.title}',
+                      ],
+                      if (eventsToday.isEmpty && dueToday.isEmpty && habitsDue.isEmpty) 'Clear schedule for today.',
+                    ];
+                    showPaperReceiptDialog(
+                      context,
+                      currencySymbol: settings.currencySymbol,
+                      headerLabel: 'DAILY EDITION SLIP',
+                      subjectLabel: 'EDITION',
+                      ownerLabel: 'STREAK',
+                      showTotals: false,
+                      showSplitSettlement: false,
+                      slipNotes: lines,
+                      bill: SplitBillRecord(
+                        id: 'daily_${DateFormat('yyyyMMdd').format(now)}',
+                        title: DateFormat('EEEE d MMM').format(now),
+                        paidBy: '${settings.activeStreak} DAY STREAK',
+                        splitMode: 'daily',
+                        billDate: now,
+                        subtotal: 0,
+                        items: const [],
+                        shares: const [],
+                      ),
+                    );
+                  },
+                ),
                 EditorialAction(label: 'Close the day (Zen review)', onTap: () => EveningZenReviewDialog.show(context)),
               ],
             )),

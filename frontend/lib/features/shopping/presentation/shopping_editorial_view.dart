@@ -8,6 +8,7 @@ import '../../../core/editorial/editorial_kit.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/app_toast_engine.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
 
 /// The shopping list grouped by store. Type "eggs ×6 @ market" to add, tap to tick off,
@@ -66,12 +67,35 @@ class ShoppingEditorialView extends ConsumerWidget {
       if (v != null && v > 0) n.setQuantity(i.id, v);
     }
 
+    void toggleShop(ShoppingItem item) {
+      final finishingAll = !item.checked &&
+          items.isNotEmpty &&
+          items.where((x) => x.id != item.id).every((x) => x.checked);
+      n.toggleItem(item.id);
+      if (finishingAll) {
+        showBoutiqueTagCeremony(
+          context,
+          title: 'Shopping Complete',
+          badge: 'ALL ACQUIRED',
+          subtitle: 'Every item on your list checked off',
+        );
+      }
+    }
+
     void checkout() {
       final moved = n.convertCheckedToExpenses(ref);
+      final totalMoved = moved.fold<int>(0, (s, i) => s + i.lineTotal);
       HapticFeedback.mediumImpact();
+      showVaultCoinCeremony(
+        context,
+        title: '${moved.length} ${moved.length == 1 ? 'item' : 'items'} logged',
+        amountText: money(totalMoved),
+        badge: 'CHECKOUT LOGGED',
+        subtitle: 'Added cleanly to your monthly ledger',
+      );
       AppToastEngine().notify(
         title: 'Added to Expenses',
-        message: '${moved.length} ${moved.length == 1 ? 'item' : 'items'}, ${money(moved.fold<int>(0, (s, i) => s + i.lineTotal))}.',
+        message: '${moved.length} ${moved.length == 1 ? 'item' : 'items'}, ${money(totalMoved)}.',
         type: ToastType.success,
       );
     }
@@ -85,8 +109,8 @@ class ShoppingEditorialView extends ConsumerWidget {
           leading: i.checked ? '●' : '○',
           leadingColor: i.checked ? ed.faint : ed.muted,
           done: i.checked,
-          onLeadingTap: () => n.toggleItem(i.id),
-          onTap: () => n.toggleItem(i.id),
+          onLeadingTap: () => toggleShop(i),
+          onTap: () => toggleShop(i),
           onDoubleTap: () => openEntryEditor(context, EntryKind.shopping, editing: i, startEditing: true),
           onLongPress: () => showEditorialMenu(context, title: i.name, items: [
             EditorialMenuItem('Change quantity (${i.quantity})', () => quantity(i)),
@@ -95,7 +119,7 @@ class ShoppingEditorialView extends ConsumerWidget {
               EditorialMenuItem('Open link', () => launchUrl(Uri.parse(i.url!), mode: LaunchMode.externalApplication)),
             EditorialMenuItem('Delete', () => n.deleteItem(i.id), destructive: true),
           ]),
-          onSwipeRight: EditorialSwipe(label: i.checked ? 'Undo' : 'Got it', onSwipe: () => n.toggleItem(i.id)),
+          onSwipeRight: EditorialSwipe(label: i.checked ? 'Undo' : 'Got it', onSwipe: () => toggleShop(i)),
           onSwipeLeft: EditorialSwipe(label: 'Delete', removes: true, onSwipe: () => n.deleteItem(i.id)),
         );
 

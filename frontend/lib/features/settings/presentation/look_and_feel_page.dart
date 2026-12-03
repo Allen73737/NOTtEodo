@@ -9,6 +9,10 @@ import '../../../core/editorial/editorial_mode.dart';
 import '../../../core/editorial/view_style_chooser.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/state/app_settings.dart';
+import '../../../core/state/sanctuary_state.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
+import '../../../core/widgets/sending_animation_overlay.dart';
+import '../../expenses/presentation/paper_receipt_sheet.dart';
 
 /// Every look-and-feel choice on one page: view, colour, type, size, spacing, motion,
 /// gestures, the dock and which sections show. Changes apply as you tap them.
@@ -174,11 +178,117 @@ class LookAndFeelPage extends ConsumerWidget {
 
         const EditorialSectionLabel('Feel'),
         toggle('Calm motion', 'Fewer and shorter animations.', s.reducedMotion, n.setReducedMotion),
+        toggle('Tactile ceremonies', 'Paper bills, plane dispatches, wax seals, passport stamps and scan beams.', p.tactileCeremonies, (v) => setUi('tactileCeremonies', v)),
         toggle('Swipe actions', 'Swipe right to finish, left to delete.', p.swipeActions, (v) => setUi('swipeActions', v)),
         toggle('Ask before deleting', 'Confirm a swipe that deletes.', p.confirmDeletes, (v) => setUi('confirmDeletes', v)),
         toggle('Celebrate wins', 'A small moment when you finish a habit or a day.', p.celebrate, (v) => setUi('celebrate', v)),
         toggle('Daily edition masthead', 'Living gazette header with issue number, volume and day cadence (off by default).', p.dailyEdition, (v) => setUi('dailyEdition', v)),
         toggle('Pinch to switch views', 'Pinch inward on Cards to flatten into Editorial; spread outward to restore Cards.', p.pinchToSwitchView, (v) => setUi('pinchToSwitchView', v)),
+
+        const EditorialSectionLabel('Ceremony finish'),
+        for (final entry in const [
+          ('adaptive', 'Match view', 'Words & ink impressions in Editorial; sculpted pods in Cards.'),
+          ('editorial', 'Paper press', 'Always render borderless ink-on-paper stamps, seals and press feeds.'),
+          ('cards', 'Sculpted cards', 'Always render dimensional obsidian & crimson tactile pods.'),
+        ])
+          choice(
+            entry.$2,
+            p.ceremonyFinish == entry.$1,
+            () => setUi('ceremonyFinish', entry.$1),
+            note: entry.$3,
+          ),
+
+        const EditorialSectionLabel('Ceremony showcase'),
+        Text('Tap any tactile animation to preview how it performs in the active finish.', style: ed.meta),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 18,
+          runSpacing: 2,
+          children: [
+            EditorialAction(
+              label: 'Paper bill',
+              muted: !p.tactileCeremonies,
+              onTap: () => showPaperReceiptDialog(
+                context,
+                currencySymbol: s.currencySymbol,
+                headerLabel: 'ATELIER SPECIMEN SLIP',
+                bill: SplitBillRecord(
+                  id: 'preview_slip',
+                  title: 'NOTtEodo Press',
+                  paidBy: 'You',
+                  splitMode: 'equal',
+                  billDate: DateTime.now(),
+                  subtotal: 480,
+                  items: const [
+                    BillLineItem(id: '1', title: 'Espresso & notebook', amount: 240),
+                    BillLineItem(id: '2', title: 'Archival linen paper', amount: 240),
+                  ],
+                  shares: const [SplitParticipantShare(name: 'You', amount: 480, settled: true)],
+                ),
+              ),
+            ),
+            EditorialAction(
+              label: 'Paper plane',
+              muted: !p.tactileCeremonies,
+              onTap: () => runWithSendingAnimation(
+                context,
+                title: 'Dispatch Complete',
+                subtitle: 'Clean editorial delivery test',
+                action: () async {},
+              ),
+            ),
+            EditorialAction(
+              label: 'Laser scan',
+              muted: !p.tactileCeremonies,
+              onTap: () => showOpticalScanCeremony(
+                context,
+                title: 'Scanning Proof',
+                subtitle: 'Lineage & typography verification',
+                task: () async {},
+              ),
+            ),
+            EditorialAction(
+              label: 'Coin drop',
+              muted: !p.tactileCeremonies,
+              onTap: () => showVaultCoinCeremony(
+                context,
+                title: 'Ledger Reconciled',
+                amountText: '${s.currencySymbol}480',
+                badge: 'VERIFIED',
+              ),
+            ),
+            EditorialAction(
+              label: 'Passport stamp',
+              muted: !p.tactileCeremonies,
+              onTap: () => showPassportStampCeremony(
+                context,
+                destination: 'Kyoto',
+                badge: 'CLEARED',
+                subtitle: 'Custom stationery border impression',
+              ),
+            ),
+            EditorialAction(
+              label: 'Wax seal',
+              muted: !p.tactileCeremonies,
+              onTap: () => showVaultSealCeremony(
+                context,
+                title: 'Archive Locked',
+                badge: 'SEALED',
+                subtitle: 'Private edition secured behind PIN',
+              ),
+            ),
+            EditorialAction(
+              label: 'Boutique tag',
+              muted: !p.tactileCeremonies,
+              onTap: () => showBoutiqueTagCeremony(
+                context,
+                title: 'Linen Suit',
+                badge: 'CURATED',
+                subtitle: 'Added to personal lookbook',
+              ),
+            ),
+          ],
+        ),
 
         const EditorialSectionLabel('Start on'),
         EditorialTabs(
@@ -221,7 +331,7 @@ class LookAndFeelPage extends ConsumerWidget {
           label: 'Reset look & feel',
           muted: true,
           onTap: () {
-            for (final k in ['accent', 'textScale', 'headline', 'density', 'swipeActions', 'confirmDeletes', 'celebrate', 'dailyEdition', 'pinchToSwitchView', 'dock', 'hidden']) {
+            for (final k in ['accent', 'textScale', 'headline', 'density', 'swipeActions', 'confirmDeletes', 'celebrate', 'dailyEdition', 'pinchToSwitchView', 'tactileCeremonies', 'ceremonyFinish', 'dock', 'hidden']) {
               n.setUi(k, null);
             }
             rebuildAllWidgets(context);

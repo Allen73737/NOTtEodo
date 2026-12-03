@@ -17,6 +17,7 @@ import '../../../core/luxury/deckled_paper_tear.dart';
 import 'notes_graph_view.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
 import '../../../core/widgets/workflow_evolution_dialog.dart';
 import '../../../core/widgets/pressure_test_dialog.dart';
@@ -57,8 +58,16 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
   Future<void> _importDocument(BuildContext context) async {
     final doc = await DocumentIngestionService().pickAndParseDocument();
-    if (!mounted || doc == null) return;
-    final note = DocumentIngestionService().toNoteItem(doc, space: _selectedSpace == 'All Spaces' ? 'General Space' : _selectedSpace);
+    if (!mounted || !context.mounted || doc == null) return;
+    final note = await showOpticalScanCeremony<NoteItem>(
+      context,
+      title: 'Scanning Document',
+      subtitle: 'Indexing "${doc.fileName}" into Notes…',
+      task: () async => DocumentIngestionService().toNoteItem(
+        doc,
+        space: _selectedSpace == 'All Spaces' ? 'General Space' : _selectedSpace,
+      ),
+    );
     ref.read(notesProvider.notifier).addNote(
       title: note.title,
       content: note.content,

@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/ai/ai_widgets.dart';
 import '../../../core/editorial/editorial_kit.dart';
@@ -9,12 +10,62 @@ import '../../../core/services/document_ingestion_service.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/utils/date_labels.dart';
+import '../../../core/widgets/app_toast_engine.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
 import '../../../core/widgets/executive_dossier_dialog.dart';
 import '../../../core/widgets/pressure_test_dialog.dart';
+import '../../../core/widgets/sending_animation_overlay.dart';
 import '../../../core/widgets/workflow_evolution_dialog.dart';
+import '../../expenses/presentation/paper_receipt_sheet.dart';
 import 'notes_graph_view.dart';
 import 'notes_rag_modal.dart';
+
+Future<void> _sendEditorialNote(BuildContext context, NoteItem n) async {
+  final text = '${n.title.isEmpty ? 'Note' : n.title}\n\n${n.body}'.trim();
+  await runWithSendingAnimation(
+    context,
+    title: 'Note Sent',
+    subtitle: n.title.isEmpty ? 'Dispatching note text' : 'Dispatching "${n.title}"',
+    action: () async {
+      try {
+        await SharePlus.instance.share(ShareParams(text: text, subject: n.title));
+      } catch (_) {
+        await Clipboard.setData(ClipboardData(text: text));
+        AppToastEngine().notify(title: 'Copied', message: 'Note copied cleanly.');
+      }
+    },
+  );
+}
+
+Future<void> _printEditorialNoteSlip(BuildContext context, WidgetRef ref, NoteItem n) {
+  final settings = ref.read(appSettingsProvider);
+  final lines = n.body
+      .split('\n')
+      .map((l) => l.trimRight())
+      .where((l) => l.isNotEmpty)
+      .toList();
+  return showPaperReceiptDialog(
+    context,
+    currencySymbol: settings.currencySymbol,
+    headerLabel: 'EDITORIAL NOTE SLIP',
+    subjectLabel: 'NOTE',
+    ownerLabel: 'SPACE',
+    showTotals: false,
+    showSplitSettlement: false,
+    slipNotes: lines.isEmpty ? const ['(Blank note)'] : lines,
+    bill: SplitBillRecord(
+      id: 'note_${n.id}',
+      title: n.title.isEmpty ? 'Untitled Note' : n.title,
+      paidBy: n.space,
+      splitMode: 'note',
+      billDate: n.updatedAt,
+      subtotal: 0,
+      items: const [],
+      shares: const [],
+    ),
+  );
+}
 
 /// Every tag on a note: its own tag plus any `#hashtags` in the text.
 List<String> noteTags(NoteItem n) {
@@ -47,6 +98,8 @@ class _NotesEditorialViewState extends ConsumerState<NotesEditorialView> {
     showEditorialMenu(context, title: n.title.isEmpty ? 'Untitled' : n.title, subtitle: 'Edited ${n.date}', items: [
       EditorialMenuItem('Read', () => pushEditorial(context, NoteReader(noteId: n.id))),
       EditorialMenuItem('Edit', () => openEntryEditor(context, EntryKind.note, editing: n, startEditing: true)),
+      EditorialMenuItem('Send note', () => _sendEditorialNote(context, n)),
+      EditorialMenuItem('Print paper slip', () => _printEditorialNoteSlip(context, ref, n)),
       EditorialMenuItem('Copy text', () => copyToClipboard('${n.title}\n\n${n.body}', what: 'Note')),
       EditorialMenuItem('Ask about this note', () => showNotesRagModal(context, notes: [n])),
       EditorialMenuItem(n.isPinned ? 'Unpin' : 'Pin to top', () => notes.togglePin(n.id)),
@@ -78,7 +131,12 @@ class _NotesEditorialViewState extends ConsumerState<NotesEditorialView> {
   Future<void> _import() async {
     final doc = await DocumentIngestionService().pickAndParseDocument();
     if (!mounted || doc == null) return;
-    final note = DocumentIngestionService().toNoteItem(doc);
+    final note = await showOpticalScanCeremony<NoteItem>(
+      context,
+      title: 'Scanning Document',
+      subtitle: 'Indexing ${doc.fileName} into Notebook…',
+      task: () async => DocumentIngestionService().toNoteItem(doc),
+    );
     ref.read(notesProvider.notifier).addNote(title: note.title, content: note.content, space: note.space, tag: note.tag, excerpt: note.excerpt);
   }
 
@@ -324,6 +382,8 @@ class NoteReader extends ConsumerWidget {
       title: note.title.isEmpty ? 'Untitled' : note.title,
       onDoubleTap: () => openEntryEditor(context, EntryKind.note, editing: note, startEditing: true),
       actions: [
+        ('Send', () => _sendEditorialNote(context, note)),
+        ('Print slip', () => _printEditorialNoteSlip(context, ref, note)),
         ('Copy', () => copyToClipboard('${note.title}\n\n${note.body}', what: 'Note')),
         ('Edit', () => openEntryEditor(context, EntryKind.note, editing: note, startEditing: true)),
         ('More', () => showEditorialMenu(context, title: note.title.isEmpty ? 'Untitled' : note.title, items: [

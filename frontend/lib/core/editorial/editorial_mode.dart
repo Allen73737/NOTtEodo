@@ -28,6 +28,16 @@ abstract final class EditorialMode {
   static bool swipeActions = true;
   static bool confirmDeletes = false;
   static bool celebrate = true;
+  static bool tactileCeremonies = true;
+  static String ceremonyFinish = 'adaptive';
+
+  /// Whether tactile ceremony overlays (paper bills, stamps, seals, dispatches) run.
+  static bool get ceremoniesEnabled => tactileCeremonies;
+
+  /// Whether ceremonies should render in the borderless ink-on-paper Editorial finish
+  /// instead of the sculpted dimensional Cards finish.
+  static bool get useEditorialCeremony =>
+      ceremonyFinish == 'editorial' || (ceremonyFinish == 'adaptive' && active);
 
   /// Copies the current preferences into the statics above.
   static void apply(AppSettings s) {
@@ -39,6 +49,8 @@ abstract final class EditorialMode {
     swipeActions = p.swipeActions;
     confirmDeletes = p.confirmDeletes;
     celebrate = p.celebrate;
+    tactileCeremonies = p.tactileCeremonies;
+    ceremonyFinish = p.ceremonyFinish;
   }
 }
 

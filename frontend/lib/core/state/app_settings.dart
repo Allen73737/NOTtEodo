@@ -949,6 +949,17 @@ class UiPrefs {
   /// Defaults to true.
   bool get pinchToSwitchView => _m['pinchToSwitchView'] as bool? ?? true;
 
+  /// Whether tactile ceremony animations (paper bills, paper planes, stamps, seals,
+  /// scan beams, coin drops, hangtags) are enabled across Cards and Editorial views.
+  bool get tactileCeremonies => _m['tactileCeremonies'] as bool? ?? true;
+
+  /// Preferred visual finish for ceremonies: 'adaptive' (matches Cards vs Editorial),
+  /// 'editorial' (paper press impressions), or 'cards' (dimensional sculpted pods).
+  String get ceremonyFinish {
+    final v = _m['ceremonyFinish'] as String? ?? 'adaptive';
+    return const {'adaptive', 'editorial', 'cards'}.contains(v) ? v : 'adaptive';
+  }
+
   /// Shell indexes shown as words in the editorial dock (four).
   List<int> get dock => ((_m['dock'] as List?) ?? const [0, 1, 2, 3]).map((e) => (e as num).toInt()).toList();
 

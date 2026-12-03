@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/editorial/editorial_kit.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/utils/date_labels.dart';
+import '../../../core/widgets/app_toast_engine.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
+import '../../../core/widgets/sending_animation_overlay.dart';
 
 /// Trips as a short list of upcoming and past journeys; each opens to its plan,
 /// packing list and spending.
@@ -130,12 +134,47 @@ class TripPage extends ConsumerWidget {
       byDay.putIfAbsent(label, () => []).add(e);
     }
 
+    Future<void> sendTrip() async {
+      final dest = t.destination.isEmpty ? t.title : t.destination;
+      final buf = StringBuffer()..writeln('$dest · ${t.date}');
+      if (t.flight.isNotEmpty) buf.writeln('Flight: ${t.flight}');
+      if (t.itinerary.isNotEmpty) {
+        buf.writeln('\nPlan:');
+        for (final item in t.itinerary) {
+          buf.writeln(' - ${item.text}');
+        }
+      }
+      if (t.packingList.isNotEmpty) {
+        buf.writeln('\nPacking:');
+        for (var i = 0; i < t.packingList.length; i++) {
+          buf.writeln(' [${t.packingChecked[i] ? 'x' : ' '}] ${t.packingList[i]}');
+        }
+      }
+      final summary = buf.toString().trim();
+      await runWithSendingAnimation(
+        context,
+        title: 'Trip Sent',
+        subtitle: 'Dispatching $dest itinerary',
+        action: () async {
+          try {
+            await SharePlus.instance.share(ShareParams(text: summary, subject: dest));
+          } catch (_) {
+            await Clipboard.setData(ClipboardData(text: summary));
+            AppToastEngine().notify(title: 'Copied', message: 'Trip itinerary copied.');
+          }
+        },
+      );
+    }
+
     return EditorialDetail(
       kicker: [t.date, if (t.flight.isNotEmpty) t.flight].join('  ·  '),
       title: t.destination.isEmpty ? t.title : t.destination,
       standfirst: t.destination.isEmpty || t.destination == t.title ? null : t.title,
       onDoubleTap: () => openEntryEditor(context, EntryKind.trip, editing: t, startEditing: true),
-      actions: [('Edit', () => openEntryEditor(context, EntryKind.trip, editing: t, startEditing: true))],
+      actions: [
+        ('Send', sendTrip),
+        ('Edit', () => openEntryEditor(context, EntryKind.trip, editing: t, startEditing: true)),
+      ],
       children: [
         EditorialFigure(
           value: money(spent),
@@ -161,19 +200,37 @@ class TripPage extends ConsumerWidget {
         EditorialAddLine(hint: 'Add to the plan (hold it to set a day)', onAdd: (v) => n.addItineraryEntry(t.id, v)),
         EditorialSectionLabel('Packing', count: t.packingList.length),
         for (var i = 0; i < t.packingList.length; i++)
-          EditorialEntry(
-            key: ValueKey('pack-$i-${t.packingList[i]}'),
-            id: 'pack-${t.id}-$i-${t.packingList[i]}',
-            title: t.packingList[i],
-            leading: t.packingChecked[i] ? '●' : '○',
-            leadingColor: t.packingChecked[i] ? ed.faint : ed.muted,
-            done: t.packingChecked[i],
-            onLeadingTap: () => n.togglePackingItem(t.id, i),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              n.togglePackingItem(t.id, i);
+          Builder(
+            builder: (ctx) {
+              void togglePack() {
+                final packedNow = t.packingChecked.where((x) => x).length;
+                final finishingPack = !t.packingChecked[i] &&
+                    t.packingList.isNotEmpty &&
+                    packedNow + 1 == t.packingList.length;
+                HapticFeedback.selectionClick();
+                n.togglePackingItem(t.id, i);
+                if (finishingPack) {
+                  showPassportStampCeremony(
+                    ctx,
+                    destination: t.destination.isEmpty ? t.title : t.destination,
+                    badge: 'ALL PACKED',
+                    subtitle: 'Every packing item checked off & ready to go',
+                  );
+                }
+              }
+
+              return EditorialEntry(
+                key: ValueKey('pack-$i-${t.packingList[i]}'),
+                id: 'pack-${t.id}-$i-${t.packingList[i]}',
+                title: t.packingList[i],
+                leading: t.packingChecked[i] ? '●' : '○',
+                leadingColor: t.packingChecked[i] ? ed.faint : ed.muted,
+                done: t.packingChecked[i],
+                onLeadingTap: togglePack,
+                onTap: togglePack,
+                onSwipeLeft: EditorialSwipe(label: 'Remove', removes: true, onSwipe: () => n.removePackingItem(t.id, i)),
+              );
             },
-            onSwipeLeft: EditorialSwipe(label: 'Remove', removes: true, onSwipe: () => n.removePackingItem(t.id, i)),
           ),
         EditorialAddLine(hint: 'Add something to pack', onAdd: (v) => n.addPackingItem(t.id, v)),
         if (spending.isNotEmpty) ...[
