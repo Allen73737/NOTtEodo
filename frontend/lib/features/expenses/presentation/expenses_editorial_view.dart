@@ -34,6 +34,7 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   String _query = '';
   String? _category;
+  bool _receiptsOnly = false;
 
   ExpensesNotifier get _expenses => ref.read(expensesProvider.notifier);
 
@@ -173,6 +174,7 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
     final shown = inMonth
         .where((e) =>
             (_category == null || e.category == _category) &&
+            (!_receiptsOnly || (e.receiptPath != null && e.receiptPath!.isNotEmpty) || e.lineItems.isNotEmpty) &&
             (q.isEmpty ||
                 e.title.toLowerCase().contains(q) ||
                 e.note.toLowerCase().contains(q) ||
@@ -383,8 +385,16 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
               EditorialSectionLabel(
                 _category == null ? 'Every expense' : _category!,
                 count: shown.length,
-                actionLabel: _category == null ? null : 'Show all',
-                onAction: () => setState(() => _category = null),
+                actionLabel: _category != null
+                    ? 'Show all'
+                    : (_receiptsOnly ? 'All items' : 'Receipts only'),
+                onAction: () => setState(() {
+                  if (_category != null) {
+                    _category = null;
+                  } else {
+                    _receiptsOnly = !_receiptsOnly;
+                  }
+                }),
               ),
               if (inMonth.isNotEmpty) EditorialSearch(hint: 'Search this month', onChanged: (v) => setState(() => _query = v)),
             ],
@@ -434,6 +444,8 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
                   if (e.recurring) 'monthly',
                   if (e.originalCurrency != null && e.originalAmount != null)
                     '${CurrencyFxHelper.byCode(e.originalCurrency!).symbol}${e.originalAmount!.toStringAsFixed(e.originalAmount! == e.originalAmount!.roundToDouble() ? 0 : 2)}',
+                  if (e.tripId != null && e.tripId!.isNotEmpty)
+                    ...ref.read(travelProvider).where((t) => t.id == e.tripId).map((t) => t.destination),
                   if (e.receiptPath != null) 'receipt',
                   if (e.note.isNotEmpty) e.note,
                 ].join('  ·  '),

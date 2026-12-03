@@ -8,6 +8,7 @@ import '../ai/ai_widgets.dart';
 import '../ai/smart_classifier.dart';
 import '../ai/wardrobe_classifier.dart';
 import '../services/ai_copilot_service.dart';
+import '../services/expense_intelligence_service.dart';
 import '../services/receipt_scanner_service.dart';
 import 'media_source_sheet.dart';
 import '../services/calendar_reminder_service.dart';
@@ -173,6 +174,8 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   bool _isAnalyzingGarment = false;
   String? _receiptPath;
   String _paymentMethod = 'UPI';
+  String _expenseCurrencyCode = 'INR';
+  String? _expenseTripId;
   List<BillLineItem> _receiptLineItems = const [];
   bool _isScanningReceipt = false;
   String? _coverUrl;
@@ -224,7 +227,16 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           for (final e in ref.read(expensesProvider).expenses)
             if (e.id != (widget.editing as ExpenseItem?)?.id) ('${e.title} ${e.note}', e.category),
         ];
-        next['choice'] = ExpenseCategorizer.suggest('$title $body', history: history);
+        Suggestion? s;
+        final rules = UiPrefs.of(ref.read(appSettingsProvider)).merchantRules;
+        final combined = '$title $body'.toLowerCase();
+        for (final r in rules.entries) {
+          if (combined.contains(r.key)) {
+            s = Suggestion(r.value, 0.9, 'Learned from "${r.key}"');
+            break;
+          }
+        }
+        next['choice'] = s ?? ExpenseCategorizer.suggest('$title $body', history: history);
       case EntryKind.task:
         next['choice'] = TaskTriage.priority(title, dueAt: _date);
         final tasks = ref.read(tasksProvider);
@@ -403,8 +415,15 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         _garmentImagePath = o?.imageUrl;
       case EntryKind.expense:
         final x = e as ExpenseItem?;
+        final homeCode = CurrencyFxHelper.bySymbol(ref.read(appSettingsProvider).currencySymbol).code;
         _title.text = x?.title ?? '';
-        _amount.text = x == null ? '' : _trimZeros(x.amount);
+        if (x != null && x.originalCurrency != null && x.originalAmount != null) {
+          _expenseCurrencyCode = x.originalCurrency!;
+          _amount.text = _trimZeros(x.originalAmount!);
+        } else {
+          _expenseCurrencyCode = homeCode;
+          _amount.text = x == null ? '' : _trimZeros(x.amount);
+        }
         _choice = x?.category ?? 'General';
         _body.text = x?.note ?? '';
         _date = x?.spentAt ?? DateTime.now();
@@ -412,6 +431,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         _paymentMethod = x?.paymentMethod ?? 'UPI';
         _receiptPath = x?.receiptPath;
         _receiptLineItems = x?.lineItems ?? const [];
+        _expenseTripId = x?.tripId;
       case EntryKind.trip:
         final t = e as TravelTrip?;
         _title.text = t?.title ?? '';
@@ -460,6 +480,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   String _snapshot() => [
         _title.text, _body.text, _a.text, _b.text, _c.text, _amount.text, _buyingLink.text, _choice, _choice2,
         _date, _endDate, _repeat, _duration, _private, _recurring, _coverUrl, _audioAttachmentUrl, _garmentImagePath, _receiptPath, _paymentMethod,
+        _expenseCurrencyCode, _expenseTripId,
       ].join('\u0001');
 
   /// The form as it was opened (or last reset).
@@ -632,7 +653,17 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         }
       case EntryKind.expense:
         final n = ref.read(expensesProvider.notifier);
-        final amount = _parsedAmount!;
+        final settings = ref.read(appSettingsProvider);
+        final homePreset = CurrencyFxHelper.bySymbol(settings.currencySymbol);
+        final rawAmount = _parsedAmount!;
+        final isFx = _expenseCurrencyCode != homePreset.code;
+        final amount = isFx
+            ? CurrencyFxHelper.convert(
+                amount: rawAmount,
+                fromCode: _expenseCurrencyCode,
+                toSymbol: homePreset.symbol,
+              )
+            : rawAmount;
         if (e is ExpenseItem) {
           n.updateExpense(
             e.id,
@@ -645,6 +676,9 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             paymentMethod: _paymentMethod,
             receiptPath: _receiptPath,
             lineItems: _receiptLineItems,
+            tripId: _expenseTripId,
+            originalCurrency: isFx ? _expenseCurrencyCode : null,
+            originalAmount: isFx ? rawAmount : null,
           );
         } else {
           n.addExpense(
@@ -657,9 +691,13 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             paymentMethod: _paymentMethod,
             receiptPath: _receiptPath,
             lineItems: _receiptLineItems,
+            tripId: _expenseTripId,
+            originalCurrency: isFx ? _expenseCurrencyCode : null,
+            originalAmount: isFx ? rawAmount : null,
           );
           _warnIfOverBudget();
         }
+        ref.read(appSettingsProvider.notifier).learnMerchantCategory(title, _choice);
       case EntryKind.trip:
         final n = ref.read(travelProvider.notifier);
         if (e is TravelTrip) {
@@ -1146,10 +1184,16 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           ],
         EntryKind.habit => ['Every day at $_choice'],
         EntryKind.expense => [
-            if (_parsedAmount != null) formatMoney(_parsedAmount!, currency),
+            if (_parsedAmount != null)
+              _expenseCurrencyCode != CurrencyFxHelper.bySymbol(currency).code
+                  ? '${CurrencyFxHelper.byCode(_expenseCurrencyCode).symbol}${_trimZeros(_parsedAmount!)} ($_expenseCurrencyCode) → ${formatMoney(CurrencyFxHelper.convert(amount: _parsedAmount!, fromCode: _expenseCurrencyCode, toSymbol: currency), currency)}'
+                  : formatMoney(_parsedAmount!, currency),
             _choice,
+            _paymentMethod,
             if (_date != null) DateLabels.long(_date!),
             if (_recurring) 'Every month',
+            if (_expenseTripId != null)
+              ...ref.read(travelProvider).where((t) => t.id == _expenseTripId).map((t) => 'Trip: ${t.destination}'),
           ],
         EntryKind.trip => [
             if (_a.text.trim().isNotEmpty) _a.text.trim(),
@@ -1175,6 +1219,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   String? get _readImage => switch (widget.kind) {
         EntryKind.note || EntryKind.trip => _coverUrl,
         EntryKind.outfit => _garmentImagePath,
+        EntryKind.expense => _receiptPath,
         EntryKind.pin => _a.text.trim(),
         _ => null,
       };
@@ -1853,8 +1898,37 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           _field(_body, 'Occasion, e.g. College Casual', icon: LucideIcons.tag),
         ];
       case EntryKind.expense:
+        final homePreset = CurrencyFxHelper.bySymbol(currency);
+        final activeFx = CurrencyFxHelper.byCode(_expenseCurrencyCode);
+        final isFx = _expenseCurrencyCode != homePreset.code;
+        final trips = ref.watch(travelProvider);
         return [
-          _amountField(currency, 'Amount'),
+          Row(
+            children: [
+              Expanded(child: _label('AMOUNT (${activeFx.code})', sub)),
+              DropdownButton<String>(
+                value: _expenseCurrencyCode,
+                isDense: true,
+                underline: const SizedBox.shrink(),
+                style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                items: CurrencyFxHelper.presets
+                    .map((p) => DropdownMenuItem(value: p.code, child: Text('${p.code} ${p.symbol}')))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _expenseCurrencyCode = v);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _amountField(activeFx.symbol, 'Amount'),
+          if (isFx && _parsedAmount != null && _parsedAmount! > 0) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Converts to ≈ ${formatMoney(CurrencyFxHelper.convert(amount: _parsedAmount!, fromCode: _expenseCurrencyCode, toSymbol: currency), currency, decimals: 2)}',
+              style: GoogleFonts.dmSans(fontSize: 11.5, fontWeight: FontWeight.w600, color: accent),
+            ),
+          ],
           const SizedBox(height: 14),
           _label('CATEGORY', sub),
           _chips(expenseCategories, _choice, (v) => _pick('choice', v), text),
@@ -1886,74 +1960,167 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
               );
             }).toList(),
           ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: accent,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                backgroundColor: accent.withValues(alpha: 0.08),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              onPressed: _isScanningReceipt
-                  ? null
-                  : () async {
-                      final media = await pickImageWithSourceChoice(
-                        context,
-                        title: 'Scan or Attach Receipt',
-                        subtitle: 'Take a photo right now or pick a receipt image to auto-fill details',
-                      );
-                      if (!mounted || media == null) return;
-                      setState(() {
-                        _isScanningReceipt = true;
-                        _receiptPath = media.path;
-                      });
-                      try {
-                        final scanned = await ReceiptScannerService().scanImage(
-                          imagePath: media.path,
-                          fileName: media.name,
-                        );
-                        if (!mounted) return;
-                        setState(() {
-                          _isScanningReceipt = false;
-                          if (_title.text.trim().isEmpty && scanned.merchant.isNotEmpty) {
-                            _title.text = scanned.merchant;
-                          }
-                          final total = scanned.total > 0 ? scanned.total : scanned.subtotal;
-                          if (_amount.text.trim().isEmpty && total > 0) {
-                            _amount.text = _trimZeros(total);
-                          }
-                          if (!_touched.contains('choice') && scanned.category.isNotEmpty) {
-                            _choice = scanned.category;
-                          }
-                          if (scanned.items.isNotEmpty) {
-                            _receiptLineItems = scanned.items;
-                          }
-                        });
-                        AppToastEngine().showToast(
-                          context,
-                          title: scanned.items.isNotEmpty ? 'Receipt Scanned' : 'Receipt Attached',
-                          message: scanned.items.isNotEmpty
-                              ? '${scanned.items.length} line item(s) detected from ${scanned.merchant}.'
-                              : 'Attached: ${media.name}',
-                        );
-                      } catch (_) {
-                        if (mounted) setState(() => _isScanningReceipt = false);
-                      }
-                    },
-              icon: _isScanningReceipt
-                  ? SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
-                  : const Icon(LucideIcons.scanLine, size: 13),
-              label: Text(
-                _isScanningReceipt
-                    ? 'Scanning receipt…'
-                    : _receiptPath != null
-                        ? 'Receipt Attached (${_receiptLineItems.length} items) · Rescan'
-                        : 'Scan Receipt (Camera / Device)',
-                style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.bold),
-              ),
+          if (trips.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _label('LINK TO TRIP (OPTIONAL)', sub),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final tr in trips)
+                  ChoiceChip(
+                    label: Text(tr.destination, style: GoogleFonts.dmSans(fontSize: 12)),
+                    selected: _expenseTripId == tr.id,
+                    selectedColor: accent.withValues(alpha: 0.16),
+                    onSelected: (_) => setState(() {
+                      _expenseTripId = _expenseTripId == tr.id ? null : tr.id;
+                    }),
+                  ),
+              ],
             ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: accent,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  backgroundColor: accent.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                onPressed: () async {
+                  final clip = await Clipboard.getData('text/plain');
+                  var rawText = clip?.text?.trim() ?? '';
+                  if (rawText.isEmpty && mounted) {
+                    final pasteCtrl = TextEditingController();
+                    final entered = await showDialog<String>(
+                      context: context,
+                      builder: (dCtx) => AlertDialog(
+                        title: const Text('Paste Bank / UPI SMS'),
+                        content: TextField(
+                          controller: pasteCtrl,
+                          maxLines: 4,
+                          decoration: const InputDecoration(
+                            hintText: 'e.g. Debited Rs. 450.00 via UPI to Starbucks',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+                          ElevatedButton(onPressed: () => Navigator.pop(dCtx, pasteCtrl.text.trim()), child: const Text('Parse')),
+                        ],
+                      ),
+                    );
+                    pasteCtrl.dispose();
+                    rawText = entered ?? '';
+                  }
+                  if (rawText.isEmpty || !mounted) return;
+                  final rules = UiPrefs.of(ref.read(appSettingsProvider)).merchantRules;
+                  final sms = SmsTransactionParser.parse(
+                    rawText,
+                    fallbackCurrencyCode: homePreset.code,
+                    learnedRules: rules,
+                  );
+                  setState(() {
+                    if (sms.amount > 0) _amount.text = _trimZeros(sms.amount);
+                    if (sms.merchant.isNotEmpty) _title.text = sms.merchant;
+                    if (!_touched.contains('choice') && expenseCategories.contains(sms.category)) {
+                      _choice = sms.category;
+                    }
+                    _paymentMethod = sms.paymentMethod;
+                    _expenseCurrencyCode = sms.currencyCode;
+                  });
+                  AppToastEngine().showToast(
+                    context,
+                    title: 'SMS Parsed',
+                    message: sms.amount > 0
+                        ? 'Filled ${sms.merchant} (${CurrencyFxHelper.byCode(sms.currencyCode).symbol}${_trimZeros(sms.amount)} · ${sms.paymentMethod}).'
+                        : 'Applied merchant & method details.',
+                  );
+                },
+                icon: const Icon(LucideIcons.clipboardPaste, size: 13),
+                label: Text('Paste SMS', style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: accent,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  backgroundColor: accent.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                onPressed: _isScanningReceipt
+                    ? null
+                    : () async {
+                        final media = await pickImageWithSourceChoice(
+                          context,
+                          title: 'Scan or Attach Receipt',
+                          subtitle: 'Take a photo right now or pick a receipt image to auto-fill details',
+                        );
+                        if (!mounted || media == null) return;
+                        setState(() {
+                          _isScanningReceipt = true;
+                          _receiptPath = media.path;
+                        });
+                        try {
+                          final scanned = await ReceiptScannerService().scanImage(
+                            imagePath: media.path,
+                            fileName: media.name,
+                          );
+                          if (!mounted) return;
+                          final rules = UiPrefs.of(ref.read(appSettingsProvider)).merchantRules;
+                          final mLow = scanned.merchant.toLowerCase();
+                          var resolvedCat = scanned.category;
+                          for (final r in rules.entries) {
+                            if (mLow.contains(r.key)) {
+                              resolvedCat = r.value;
+                              break;
+                            }
+                          }
+                          setState(() {
+                            _isScanningReceipt = false;
+                            if (_title.text.trim().isEmpty && scanned.merchant.isNotEmpty) {
+                              _title.text = scanned.merchant;
+                            }
+                            final total = scanned.total > 0 ? scanned.total : scanned.subtotal;
+                            if (_amount.text.trim().isEmpty && total > 0) {
+                              _amount.text = _trimZeros(total);
+                            }
+                            if (!_touched.contains('choice') && resolvedCat.isNotEmpty) {
+                              _choice = resolvedCat;
+                            }
+                            if (scanned.items.isNotEmpty) {
+                              _receiptLineItems = scanned.items;
+                            }
+                          });
+                          AppToastEngine().showToast(
+                            context,
+                            title: scanned.items.isNotEmpty ? 'Receipt Scanned' : 'Receipt Attached',
+                            message: scanned.items.isNotEmpty
+                                ? '${scanned.items.length} line item(s) detected from ${scanned.merchant}.'
+                                : 'Attached: ${media.name}',
+                          );
+                        } catch (_) {
+                          if (mounted) setState(() => _isScanningReceipt = false);
+                        }
+                      },
+                icon: _isScanningReceipt
+                    ? SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
+                    : const Icon(LucideIcons.scanLine, size: 13),
+                label: Text(
+                  _isScanningReceipt
+                      ? 'Scanning receipt…'
+                      : _receiptPath != null
+                          ? 'Receipt Attached (${_receiptLineItems.length} items) · Rescan'
+                          : 'Scan Receipt (Camera / Device)',
+                  style: GoogleFonts.dmSans(fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           _bodyField('Note (optional)', isDark, text, sub),

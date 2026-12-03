@@ -27,6 +27,8 @@ Future<void> _pumpFrames(WidgetTester tester, [int n = 12]) async {
 }
 
 Future<void> _doubleTap(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await _pumpFrames(tester, 4);
   await tester.tap(target);
   await tester.pump(const Duration(milliseconds: 80));
   await tester.tap(target);

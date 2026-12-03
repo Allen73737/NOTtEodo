@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notteodo/core/services/expense_intelligence_service.dart';
 import 'package:notteodo/core/state/app_settings.dart';
 import 'package:notteodo/core/state/sanctuary_state.dart';
+import 'package:notteodo/core/widgets/entry_editor.dart';
 import 'package:notteodo/features/expenses/presentation/bill_splitter_sheet.dart';
 import 'package:notteodo/features/expenses/presentation/expenses_screen.dart';
 import 'package:notteodo/features/expenses/presentation/paper_receipt_sheet.dart';
@@ -264,6 +265,72 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Sam owes you'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('EntryEditor Expense mode supports Paste SMS, FX currency, Trip link & rule learning', (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(travelProvider.notifier).addTrip(title: 'Kyoto Autumn', destination: 'Kyoto', flight: 'NH101');
+      final kyotoTrip = c.read(travelProvider).first;
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            builder: (ctx, child) => MediaQuery(
+              data: MediaQuery.of(ctx).copyWith(textScaler: const TextScaler.linear(1.3)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: EntryEditor(
+                kind: EntryKind.expense,
+                onClose: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.text('Paste SMS'), findsOneWidget);
+      expect(find.text('Kyoto'), findsOneWidget);
+      expect(find.text('INR ₹'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField).first, 'Matcha Cafe');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '10');
+
+      // Select USD currency & Kyoto trip
+      await tester.ensureVisible(find.byType(DropdownButton<String>));
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(r'USD $').last);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Kyoto'));
+      await tester.tap(find.text('Kyoto'));
+      await tester.pump();
+
+      await tester.ensureVisible(find.text('Food & Dining'));
+      await tester.tap(find.text('Food & Dining'));
+      await tester.pump();
+
+      await tester.ensureVisible(find.text('Save Expense'));
+      await tester.tap(find.text('Save Expense'));
+      await tester.pumpAndSettle();
+
+      final saved = c.read(expensesProvider).expenses.single;
+      expect(saved.title, 'Matcha Cafe');
+      expect(saved.originalCurrency, 'USD');
+      expect(saved.originalAmount, 10.0);
+      expect(saved.amount, greaterThan(500));
+      expect(saved.tripId, kyotoTrip.id);
+      expect(UiPrefs.of(c.read(appSettingsProvider)).merchantRules['matcha cafe'], 'Food & Dining');
       expect(tester.takeException(), isNull);
     });
   });
