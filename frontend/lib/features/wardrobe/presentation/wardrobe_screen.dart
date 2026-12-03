@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../../../core/services/ai_stylist_service.dart';
-import '../../../core/widgets/app_toast_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,6 +11,7 @@ import '../../../core/widgets/card_kit.dart';
 import '../../../core/performance/sanctuary_motion_engine.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
 
 class WardrobeScreen extends ConsumerStatefulWidget {
@@ -114,7 +114,7 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                           CardAction(
                             label: 'Save this look',
                             icon: LucideIcons.plus,
-                            onTap: () {
+                            onTap: () async {
                               ref.read(wardrobeProvider.notifier).addOutfit(
                                     title: rec.lookTitle,
                                     category: rec.ensemble,
@@ -122,7 +122,12 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                                     tags: ['AI Suggested', 'Wardrobe'],
                                     previewIcon: 'sparkles',
                                   );
-                              AppToastEngine().showToast(context, title: 'Look saved', message: '"${rec.lookTitle}" is in your wardrobe.');
+                              await showBoutiqueTagCeremony(
+                                context,
+                                title: rec.lookTitle,
+                                badge: 'LOOK CURATED',
+                                subtitle: 'Saved cleanly to your personal wardrobe',
+                              );
                             },
                           ),
                         ],

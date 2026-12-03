@@ -10,6 +10,7 @@ import '../../../core/widgets/audio_cassette_player.dart';
 import 'encrypted_vault_view.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
 import '../../../core/utils/date_labels.dart';
 import '../../../core/tour/spotlight_tour.dart';
@@ -62,7 +63,21 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  TourTarget(id: 'journal.vault', child: CardLink(label: 'Vault', onTap: () => setState(() => _showVault = true))),
+                  TourTarget(
+                    id: 'journal.vault',
+                    child: CardLink(
+                      label: 'Vault',
+                      onTap: () async {
+                        await showVaultSealCeremony(
+                          context,
+                          title: 'Private Vault',
+                          badge: 'VAULT UNLOCKED',
+                          subtitle: 'Opening your encrypted archive',
+                        );
+                        if (mounted) setState(() => _showVault = true);
+                      },
+                    ),
+                  ),
                   const SizedBox(width: 14),
                   TourTarget(id: 'page.primary', child: CardAction(label: 'New entry', icon: LucideIcons.plus, onTap: () => openEntryEditor(context, EntryKind.memoir))),
                 ],

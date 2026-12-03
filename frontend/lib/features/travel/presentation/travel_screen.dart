@@ -7,6 +7,7 @@ import '../../../core/widgets/bento_pod.dart';
 import '../../../core/widgets/card_kit.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
 
 class TravelScreen extends ConsumerStatefulWidget {
@@ -243,7 +244,18 @@ class _TravelScreenState extends ConsumerState<TravelScreen> {
               return Pressable(
                 pressedScale: 0.98,
                 hoverLift: 0,
-                onTap: () => ref.read(travelProvider.notifier).togglePackingItem(selected.id, i),
+                onTap: () {
+                  final finishingPack = !isChecked && packing.isNotEmpty && (packedCount + 1 == packing.length);
+                  ref.read(travelProvider.notifier).togglePackingItem(selected.id, i);
+                  if (finishingPack) {
+                    showPassportStampCeremony(
+                      context,
+                      destination: selected.destination.isEmpty ? selected.title : selected.destination,
+                      badge: 'ALL PACKED',
+                      subtitle: 'Every packing item checked off & ready to go',
+                    );
+                  }
+                },
                 child: Row(
                   children: [
                     AnimatedContainer(

@@ -11,6 +11,7 @@ import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/bento_pod.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/entry_editor.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/ai/smart_classifier.dart';
@@ -35,10 +36,24 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       Color accentColor, String currency) {
                       final bool isChecked = item.isChecked;
 
+                      void toggleShopItem() {
+                        final list = ref.read(shoppingProvider);
+                        final willFinishAll = !isChecked &&
+                            list.isNotEmpty &&
+                            list.where((x) => x.id != item.id).every((x) => x.isChecked);
+                        ref.read(shoppingProvider.notifier).toggleShoppingItem(item.id);
+                        if (willFinishAll) {
+                          showBoutiqueTagCeremony(
+                            context,
+                            title: 'Shopping Complete',
+                            badge: 'ALL ACQUIRED',
+                            subtitle: 'Every item on your list checked off',
+                          );
+                        }
+                      }
+
                       return Reveal(style: RevealStyle.slideIn, distance: 18, child: GestureDetector(
-                        onTap: () {
-                          ref.read(shoppingProvider.notifier).toggleShoppingItem(item.id);
-                        },
+                        onTap: toggleShopItem,
                         onDoubleTap: () => openEntryEditor(context, EntryKind.shopping, editing: item, startEditing: true),
                         child: Container(
                           padding: const EdgeInsets.all(12),
@@ -63,9 +78,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                                       value: isChecked,
                                       activeColor: accentColor,
                                       checkColor: isDark ? Colors.black : Colors.white,
-                                      onChanged: (val) {
-                                        ref.read(shoppingProvider.notifier).toggleShoppingItem(item.id);
-                                      },
+                                      onChanged: (val) => toggleShopItem(),
                                     ),
                                     Expanded(
                                       child: Column(

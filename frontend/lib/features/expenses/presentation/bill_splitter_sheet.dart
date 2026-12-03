@@ -14,6 +14,7 @@ import '../../../core/services/receipt_scanner_service.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/app_toast_engine.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/media_source_sheet.dart';
 import '../../../core/widgets/sending_animation_overlay.dart';
 import 'paper_receipt_sheet.dart';
@@ -282,9 +283,15 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
 
     setState(() => _scanning = true);
     try {
-      final scanned = await ReceiptScannerService().scanImage(
+      final scanned = await showOpticalScanCeremony(
+        context,
+        title: 'Scanning Receipt',
+        subtitle: 'Extracting items, taxes & merchant totals',
         imagePath: media.path,
-        fileName: media.name,
+        task: () => ReceiptScannerService().scanImage(
+          imagePath: media.path,
+          fileName: media.name,
+        ),
       );
       if (!mounted) return;
       await _applyScannedReceipt(scanned, imagePath: media.path);

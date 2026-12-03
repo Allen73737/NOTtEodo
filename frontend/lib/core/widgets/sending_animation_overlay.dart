@@ -35,6 +35,34 @@ class AppSoundFx {
       await _channel.invokeMethod<void>('playSendSound');
     } catch (_) {}
   }
+
+  static Future<void> playScanSound() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _channel.invokeMethod<void>('playScanSound');
+    } catch (_) {}
+  }
+
+  static Future<void> playCoinSound() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _channel.invokeMethod<void>('playCoinSound');
+    } catch (_) {}
+  }
+
+  static Future<void> playStampSound() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _channel.invokeMethod<void>('playStampSound');
+    } catch (_) {}
+  }
+
+  static Future<void> playSealSound() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _channel.invokeMethod<void>('playSealSound');
+    } catch (_) {}
+  }
 }
 
 /// Plays a crisp tactile sending / dispatch flight animation and sound before

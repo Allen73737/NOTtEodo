@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notteodo/core/services/receipt_scanner_service.dart';
 import 'package:notteodo/core/state/sanctuary_state.dart';
 import 'package:notteodo/core/utils/date_labels.dart';
+import 'package:notteodo/core/widgets/atelier_ceremony_animations.dart';
 import 'package:notteodo/core/widgets/media_source_sheet.dart';
 import 'package:notteodo/core/widgets/sending_animation_overlay.dart';
 import 'package:notteodo/features/expenses/presentation/bill_splitter_sheet.dart';
@@ -325,6 +326,69 @@ Grand Total             850.00
       await tester.pumpAndSettle();
 
       expect(dispatched, isTrue);
+    });
+
+    testWidgets('creative ceremony animations (laser scan, coin drop, passport stamp, vault seal, boutique tag) settle cleanly', (tester) async {
+      var scanned = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  ElevatedButton(
+                    onPressed: () => showOpticalScanCeremony(
+                      context,
+                      task: () async {
+                        scanned = true;
+                        return 'ok';
+                      },
+                    ),
+                    child: const Text('Scan'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => showVaultCoinCeremony(
+                      context,
+                      title: 'Coffee',
+                      amountText: '₹180',
+                    ),
+                    child: const Text('Coin'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => showPassportStampCeremony(
+                      context,
+                      destination: 'Kyoto',
+                    ),
+                    child: const Text('Stamp'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => showVaultSealCeremony(
+                      context,
+                      title: 'Private Note',
+                    ),
+                    child: const Text('Seal'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => showBoutiqueTagCeremony(
+                      context,
+                      title: 'Winter Capsule',
+                    ),
+                    child: const Text('Tag'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final label in ['Scan', 'Coin', 'Stamp', 'Seal', 'Tag']) {
+        await tester.tap(find.text(label));
+        await tester.pump();
+        await tester.pumpAndSettle();
+      }
+
+      expect(scanned, isTrue);
     });
   });
 }

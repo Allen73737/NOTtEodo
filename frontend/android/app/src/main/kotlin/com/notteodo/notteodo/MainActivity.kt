@@ -587,6 +587,22 @@ class MainActivity : FlutterFragmentActivity() {
                         playDispatchSendSound()
                         result.success(true)
                     }
+                    "playScanSound" -> {
+                        playLaserScanSound()
+                        result.success(true)
+                    }
+                    "playCoinSound" -> {
+                        playVaultCoinSound()
+                        result.success(true)
+                    }
+                    "playStampSound" -> {
+                        playPassportStampSound()
+                        result.success(true)
+                    }
+                    "playSealSound" -> {
+                        playWaxSealSound()
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -1444,6 +1460,93 @@ class MainActivity : FlutterFragmentActivity() {
                     track.release()
                 } catch (_: Exception) {}
             } catch (_: Exception) {}
+        }
+    }
+
+    private fun playSynthesizedPcm(durationMs: Int, generator: (sampleIndex: Int, t: Double, sampleRate: Int) -> Double) {
+        thread {
+            try {
+                val sampleRate = 44100
+                val totalSamples = (sampleRate * durationMs) / 1000
+                val samples = ShortArray(totalSamples)
+                for (i in 0 until totalSamples) {
+                    val v = generator(i, i.toDouble() / sampleRate, sampleRate).coerceIn(-1.0, 1.0)
+                    samples[i] = (v * 16500.0).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+                }
+                val track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(samples.size * 2)
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build()
+                track.write(samples, 0, samples.size)
+                track.play()
+                Thread.sleep((durationMs + 60).toLong())
+                try {
+                    track.stop()
+                    track.release()
+                } catch (_: Exception) {}
+            } catch (_: Exception) {}
+        }
+    }
+
+    /// Optical scanner laser sweep + crisp dual confirmation pip.
+    private fun playLaserScanSound() {
+        playSynthesizedPcm(380) { _, t, _ ->
+            val sweepFreq = 680.0 + (t / 0.22).coerceAtMost(1.0) * 860.0
+            val beam = if (t < 0.22) sin(2.0 * PI * sweepFreq * t) * sin((t / 0.22) * PI) * 0.35 else 0.0
+            val pip = if (t >= 0.22) sin(2.0 * PI * 1567.98 * (t - 0.22)) * exp(-(t - 0.22) * 28.0) * 0.55 else 0.0
+            beam + pip
+        }
+    }
+
+    /// Crisp metallic coin drop clink + solid ledger settle.
+    private fun playVaultCoinSound() {
+        playSynthesizedPcm(460) { _, t, _ ->
+            val ring1 = sin(2.0 * PI * 2093.0 * t) * exp(-t * 16.0) * 0.42
+            val ring2 = if (t >= 0.065) {
+                val dt = t - 0.065
+                (sin(2.0 * PI * 2793.8 * dt) * 0.48 + sin(2.0 * PI * 4186.0 * dt) * 0.22) * exp(-dt * 12.0)
+            } else 0.0
+            val thud = sin(2.0 * PI * 130.0 * t) * exp(-t * 32.0) * 0.3
+            ring1 + ring2 + thud
+        }
+    }
+
+    /// Customs ink stamp thud + tactile pad bounce.
+    private fun playPassportStampSound() {
+        var rng = 0x7A21C09BL
+        playSynthesizedPcm(260) { _, t, _ ->
+            rng = (rng * 1664525L + 1013904223L) and 0xFFFFFFFFL
+            val noise = ((rng shr 16).toInt() / 32768.0) - 1.0
+            val slam = sin(2.0 * PI * (128.0 - t * 220.0).coerceAtLeast(45.0) * t) * exp(-t * 34.0) * 0.85
+            val crisp = noise * exp(-t * 58.0) * 0.35
+            val bounce = if (t >= 0.09) sin(2.0 * PI * 320.0 * (t - 0.09)) * exp(-(t - 0.09) * 45.0) * 0.32 else 0.0
+            slam + crisp + bounce
+        }
+    }
+
+    /// Warm brass signet press chime + subtle mechanical vault latch.
+    private fun playWaxSealSound() {
+        playSynthesizedPcm(440) { _, t, _ ->
+            val bell1 = sin(2.0 * PI * 440.0 * t) * exp(-t * 11.0) * 0.42
+            val bell2 = if (t >= 0.07) {
+                val dt = t - 0.07
+                sin(2.0 * PI * 659.25 * dt) * exp(-dt * 10.0) * 0.45
+            } else 0.0
+            val latch = sin(2.0 * PI * 180.0 * t) * exp(-t * 48.0) * 0.28
+            bell1 + bell2 + latch
         }
     }
 

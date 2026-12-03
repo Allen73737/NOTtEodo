@@ -19,6 +19,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/performance/sanctuary_motion_engine.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/app_toast_engine.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/bento_pod.dart';
 import '../../../core/widgets/card_kit.dart';
 import '../../../core/motion/motion.dart';
@@ -758,10 +759,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                 ref.read(appSettingsProvider.notifier).learnMerchantCategory(title, category);
 
                 Navigator.pop(ctx);
-                AppToastEngine().showToast(
+                showVaultCoinCeremony(
                   context,
-                  title: 'Expense Recorded',
-                  message: '${_money(homeAmt)} logged under $category ($paymentMethod)',
+                  title: title,
+                  amountText: _money(homeAmt, decimals: homeAmt == homeAmt.roundToDouble() ? 0 : 2),
+                  badge: 'VERIFIED · LOGGED',
+                  subtitle: '$category · $paymentMethod',
                 );
               } else {
                 AppToastEngine().showToast(
@@ -924,15 +927,21 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                                         title: 'Scan Receipt',
                                         subtitle: 'Take a photo right now or pick a receipt image to auto-fill details',
                                       );
-                                      if (media == null) return;
+                                      if (media == null || !modalContext.mounted) return;
                                       setModalState(() {
                                         isScanning = true;
                                         receiptPath = media.path;
                                       });
                                       try {
-                                        final scanned = await ReceiptScannerService().scanImage(
+                                        final scanned = await showOpticalScanCeremony(
+                                          modalContext,
+                                          title: 'Scanning Receipt',
+                                          subtitle: 'Reading line items, merchant & totals',
                                           imagePath: media.path,
-                                          fileName: media.name,
+                                          task: () => ReceiptScannerService().scanImage(
+                                            imagePath: media.path,
+                                            fileName: media.name,
+                                          ),
                                         );
                                         if (!modalContext.mounted) return;
                                         setModalState(() {
@@ -2654,13 +2663,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                           InkWell(
                             borderRadius: BorderRadius.circular(8),
                             onTap: () {
-                              HapticFeedback.mediumImpact();
                               ref.read(expensesProvider.notifier).settlePersonSettlements(nb.name);
                               ref.read(splitBillsProvider.notifier).settlePersonAcrossBills(nb.name);
-                              AppToastEngine().showToast(
+                              showVaultCoinCeremony(
                                 context,
-                                title: 'Settled All',
-                                message: 'All open balances with ${nb.name} marked settled.',
+                                title: '${nb.name} Settled',
+                                amountText: _money(nb.netAmount.abs(), decimals: 2),
+                                badge: 'SETTLED · CLEARED',
+                                subtitle: 'All open balances marked settled',
                               );
                             },
                             child: Container(

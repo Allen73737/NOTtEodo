@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -9,7 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
-import '../../../core/widgets/app_toast_engine.dart';
+import '../../../core/widgets/atelier_ceremony_animations.dart';
 import '../../../core/widgets/bento_pod.dart';
 
 class CategoryBreakdownPod extends StatelessWidget {
@@ -575,16 +574,20 @@ class SavingsGoalsPod extends ConsumerWidget {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               final val = double.tryParse(amtCtrl.text.trim().replaceAll(',', '')) ?? 0;
               if (val > 0) {
                 ref.read(savingsGoalsProvider.notifier).contribute(goal.id, val);
-                HapticFeedback.mediumImpact();
+                final goalHit = (goal.saved + val) >= goal.target;
                 Navigator.pop(ctx);
-                AppToastEngine().showToast(
+                await showVaultCoinCeremony(
                   context,
-                  title: 'Savings Updated',
-                  message: 'Added ${_money(val)} to ${goal.title}.',
+                  title: goal.title,
+                  amountText: '+${_money(val)}',
+                  badge: goalHit ? 'GOAL COMPLETE' : 'SAVED',
+                  subtitle: goalHit
+                      ? 'Target reached! Full reserve funded.'
+                      : 'Added ${_money(val)} toward ${_money(goal.target)}.',
                 );
               }
             },

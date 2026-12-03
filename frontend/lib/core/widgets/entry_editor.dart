@@ -14,6 +14,7 @@ import 'media_source_sheet.dart';
 import '../services/calendar_reminder_service.dart';
 import '../performance/sanctuary_motion_engine.dart';
 import 'app_toast_engine.dart';
+import 'atelier_ceremony_animations.dart';
 import 'workflow_evolution_dialog.dart';
 import 'pressure_test_dialog.dart';
 import 'omni_capture_modal.dart';
@@ -554,11 +555,12 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     });
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final title = _title.text.trim();
     final body = _body.text.trim();
     final e = widget.editing;
+    final settings = ref.read(appSettingsProvider);
 
     switch (widget.kind) {
       case EntryKind.note:
@@ -776,6 +778,38 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
 
     HapticFeedback.lightImpact();
     _done = true;
+
+    if (e == null && mounted) {
+      if (widget.kind == EntryKind.expense) {
+        final homePreset = CurrencyFxHelper.bySymbol(settings.currencySymbol);
+        final rawAmt = _parsedAmount ?? 0;
+        final conv = _expenseCurrencyCode != homePreset.code
+            ? CurrencyFxHelper.convert(amount: rawAmt, fromCode: _expenseCurrencyCode, toSymbol: homePreset.symbol)
+            : rawAmt;
+        await showVaultCoinCeremony(
+          context,
+          title: title,
+          amountText: formatMoney(conv, settings.currencySymbol, decimals: conv == conv.roundToDouble() ? 0 : 2),
+          badge: 'VERIFIED · LOGGED',
+          subtitle: '$_choice · $_paymentMethod',
+        );
+      } else if (widget.kind == EntryKind.trip) {
+        await showPassportStampCeremony(
+          context,
+          destination: _a.text.trim().isNotEmpty ? _a.text.trim() : title,
+          badge: 'BOARDING PASS',
+          subtitle: 'Trip itinerary stamped & ready',
+        );
+      } else if (widget.kind == EntryKind.memoir && _private) {
+        await showVaultSealCeremony(
+          context,
+          title: title,
+          badge: 'VAULT SEALED',
+          subtitle: 'Locked safely in your private archive',
+        );
+      }
+    }
+
     widget.onSaved?.call(title);
     widget.onClose();
   }
@@ -1856,7 +1890,13 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                               _garmentImagePath = media.path;
                             });
                             try {
-                              final analysis = await WardrobeClassifier.analyzeGarment(filePath: media.path, fileName: media.name);
+                              final analysis = await showOpticalScanCeremony(
+                                context,
+                                title: 'Analyzing Garment',
+                                subtitle: 'Detecting piece, fabric & style',
+                                imagePath: media.path,
+                                task: () => WardrobeClassifier.analyzeGarment(filePath: media.path, fileName: media.name),
+                              );
                               if (mounted) {
                                 setState(() {
                                   if (_title.text.isEmpty || _title.text == 'Outfit') {
@@ -2067,9 +2107,15 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                           _receiptPath = media.path;
                         });
                         try {
-                          final scanned = await ReceiptScannerService().scanImage(
+                          final scanned = await showOpticalScanCeremony(
+                            context,
+                            title: 'Scanning Receipt',
+                            subtitle: 'Reading merchant, line items & totals',
                             imagePath: media.path,
-                            fileName: media.name,
+                            task: () => ReceiptScannerService().scanImage(
+                              imagePath: media.path,
+                              fileName: media.name,
+                            ),
                           );
                           if (!mounted) return;
                           final rules = UiPrefs.of(ref.read(appSettingsProvider)).merchantRules;
