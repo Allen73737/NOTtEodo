@@ -34,8 +34,8 @@ class CategoryBreakdownPod extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ink = isDark ? const Color(0xFFF5F2EB) : const Color(0xFF1B1917);
-    final muted = isDark ? const Color(0xFFA6A096) : const Color(0xFF635F59);
+    final ink = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141417);
+    final muted = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
     final terracotta = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
 
     final byCat = <String, double>{};
@@ -100,16 +100,23 @@ class CategoryBreakdownPod extends StatelessWidget {
                 SizedBox(
                   width: 108,
                   height: 108,
-                  child: CustomPaint(
-                    painter: _DonutChartPainter(
-                      slices: [
-                        for (final entry in ranked)
-                          _DonutSlice(
-                            value: entry.value,
-                            color: colorForCategory(entry.key, isDark),
-                          ),
-                      ],
-                      trackColor: isDark ? const Color(0xFF221E1B) : const Color(0xFFEDE6DA),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 680),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, sweepProgress, child) => CustomPaint(
+                      painter: _DonutChartPainter(
+                        sweepFactor: sweepProgress,
+                        slices: [
+                          for (final entry in ranked)
+                            _DonutSlice(
+                              value: entry.value,
+                              color: colorForCategory(entry.key, isDark),
+                            ),
+                        ],
+                        trackColor: isDark ? const Color(0xFF222229) : const Color(0xFFE6E6EC),
+                      ),
+                      child: child,
                     ),
                     child: Center(
                       child: Column(
@@ -181,13 +188,18 @@ class CategoryBreakdownPod extends StatelessWidget {
                               const SizedBox(height: 4),
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(3),
-                                child: LinearProgressIndicator(
-                                  value: (pct / 100).clamp(0.0, 1.0),
-                                  minHeight: 4,
-                                  backgroundColor: isDark
-                                      ? const Color(0xFF23201C)
-                                      : const Color(0xFFEBE4D8),
-                                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 0.0, end: (pct / 100).clamp(0.0, 1.0)),
+                                  duration: const Duration(milliseconds: 520),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (_, val, __) => LinearProgressIndicator(
+                                    value: val,
+                                    minHeight: 4,
+                                    backgroundColor: isDark
+                                        ? const Color(0xFF23232A)
+                                        : const Color(0xFFE6E6EC),
+                                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                                  ),
                                 ),
                               ),
                             ],
@@ -214,7 +226,12 @@ class _DonutSlice {
 class _DonutChartPainter extends CustomPainter {
   final List<_DonutSlice> slices;
   final Color trackColor;
-  const _DonutChartPainter({required this.slices, required this.trackColor});
+  final double sweepFactor;
+  const _DonutChartPainter({
+    required this.slices,
+    required this.trackColor,
+    this.sweepFactor = 1.0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -233,7 +250,7 @@ class _DonutChartPainter extends CustomPainter {
     double start = -math.pi / 2;
     const gap = 0.04;
     for (final s in slices) {
-      final sweep = (s.value / total) * (2 * math.pi);
+      final sweep = (s.value / total) * (2 * math.pi) * sweepFactor;
       if (sweep <= 0) continue;
       final drawSweep = slices.length > 1 ? math.max(0.02, sweep - gap) : sweep;
       final paint = Paint()
@@ -254,7 +271,9 @@ class _DonutChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DonutChartPainter old) =>
-      old.slices != slices || old.trackColor != trackColor;
+      old.slices != slices ||
+      old.trackColor != trackColor ||
+      old.sweepFactor != sweepFactor;
 }
 
 class PaymentAndPulsePod extends StatelessWidget {
@@ -273,10 +292,10 @@ class PaymentAndPulsePod extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ink = isDark ? const Color(0xFFF5F2EB) : const Color(0xFF1B1917);
-    final muted = isDark ? const Color(0xFFA6A096) : const Color(0xFF635F59);
-    final chipBg = isDark ? const Color(0xFF181512) : const Color(0xFFF4EFE6);
-    final border = isDark ? const Color(0xFF28231E) : const Color(0xFFE5DDD0);
+    final ink = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141417);
+    final muted = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
+    final chipBg = isDark ? const Color(0xFF131318) : const Color(0xFFF5F5F8);
+    final border = isDark ? const Color(0xFF25252E) : const Color(0xFFE4E4EA);
     final terracotta = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
 
     if (expenses.isEmpty) return const SizedBox.shrink();
@@ -580,10 +599,10 @@ class SavingsGoalsPod extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ink = isDark ? const Color(0xFFF5F2EB) : const Color(0xFF1B1917);
-    final muted = isDark ? const Color(0xFFA6A096) : const Color(0xFF635F59);
-    final cardBg = isDark ? const Color(0xFF161310) : const Color(0xFFF8F4EC);
-    final border = isDark ? const Color(0xFF28231E) : const Color(0xFFE7DFD3);
+    final ink = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141417);
+    final muted = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
+    final cardBg = isDark ? const Color(0xFF121216) : const Color(0xFFF7F7FA);
+    final border = isDark ? const Color(0xFF25252E) : const Color(0xFFE4E4EA);
     final terracotta = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
 
     final goals = ref.watch(savingsGoalsProvider);
@@ -655,7 +674,7 @@ class SavingsGoalsPod extends ConsumerWidget {
                               fontFeatures: const [FontFeature.tabularFigures()],
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: done ? const Color(0xFF2E7D32) : terracotta,
+                              color: done ? ink : terracotta,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -676,12 +695,17 @@ class SavingsGoalsPod extends ConsumerWidget {
                       const SizedBox(height: 6),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: g.progress,
-                          minHeight: 5,
-                          backgroundColor: muted.withValues(alpha: 0.16),
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            done ? const Color(0xFF2E7D32) : terracotta,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.0, end: g.progress),
+                          duration: const Duration(milliseconds: 520),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, val, __) => LinearProgressIndicator(
+                            value: val,
+                            minHeight: 5,
+                            backgroundColor: muted.withValues(alpha: 0.16),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              done ? ink : terracotta,
+                            ),
                           ),
                         ),
                       ),

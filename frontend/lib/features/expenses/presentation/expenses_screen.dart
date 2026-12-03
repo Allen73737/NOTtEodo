@@ -24,6 +24,7 @@ import '../../../core/widgets/card_kit.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/entry_editor.dart';
+import '../../../core/widgets/sending_animation_overlay.dart';
 import '../../../core/ai/ai_widgets.dart';
 import '../../../core/ai/spending_insights.dart';
 import '../../../core/state/app_settings.dart';
@@ -48,6 +49,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
   Timer? _searchDebounceTimer;
   int _selectedSort = 0; // 0: Most Recent, 1: Highest Amount, 2: Lowest Amount
   DateTime _activeMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  int _monthSlideDir = 1;
   bool _allTimeMode = false;
   String _paymentFilter = 'All';
   bool _receiptsOnlyFilter = false;
@@ -128,15 +130,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
   Color _getCategoryColor(String category, bool isDark) {
     switch (category.toLowerCase()) {
       case 'clothing':
-        return isDark ? const Color(0xFFC28E8E) : const Color(0xFFA87676);
+        return isDark ? const Color(0xFFD0485A) : const Color(0xFF9E3442);
       case 'food & dining':
-        return isDark ? const Color(0xFFC88552) : const Color(0xFFA86C3E);
+      case 'food':
+        return isDark ? const Color(0xFFB5505E) : const Color(0xFF8E2433);
       case 'travel & stay':
-        return isDark ? const Color(0xFFA89C9C) : const Color(0xFF8C7B74);
+      case 'travel':
+        return isDark ? const Color(0xFFA1A1AA) : const Color(0xFF52525B);
       case 'study & books':
-        return isDark ? const Color(0xFF8E2433) : const Color(0xFFA04050);
+      case 'study':
+        return isDark ? const Color(0xFF7A1F2B) : const Color(0xFF6B1D28);
       default:
-        return isDark ? const Color(0xFF9B3B47) : const Color(0xFFA89C9C);
+        return isDark ? const Color(0xFF9B3B47) : const Color(0xFF71717A);
     }
   }
 
@@ -155,9 +160,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
   void _inspectTransaction(BuildContext context, ExpenseItem item, bool isDark) {
     HapticFeedback.selectionClick();
     final accent = _getCategoryColor(item.category, isDark);
-    final titaniumPrimary = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF1B1917);
-    final titaniumSecondary = isDark ? const Color(0xFFA6A6A6) : const Color(0xFF635F59);
-    final borderColor = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8);
+    final titaniumPrimary = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF141417);
+    final titaniumSecondary = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
+    final borderColor = isDark ? const Color(0xFF23232A) : const Color(0xFFE4E4EA);
 
     showModalBottomSheet(
       context: context,
@@ -446,7 +451,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                           letterSpacing: 0.1,
-                                          color: isDark ? const Color(0xFFDDD6CA) : const Color(0xFF635F59),
+                                          color: isDark ? const Color(0xFFD4D4DC) : const Color(0xFF64646E),
                                         ),
                                       ),
                                       ),
@@ -720,9 +725,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
           builder: (modalContext, setModalState) {
             final bottomInset = MediaQuery.of(modalContext).viewInsets.bottom;
             final sheetBg = isDark ? const Color(0xFF000000) : Colors.white;
-            final textColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF1B1917);
-            final subColor = isDark ? const Color(0xFFA6A6A6) : const Color(0xFF635F59);
-            final borderColor = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8);
+            final textColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF141417);
+            final subColor = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
+            final borderColor = isDark ? const Color(0xFF23232A) : const Color(0xFFE4E4EA);
             final primaryActionColor = isDark ? const Color(0xFFD0485A) : const Color(0xFF9E3442);
 
             void executeDisbursement() {
@@ -1422,10 +1427,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
     showDialog(
       context: context,
       builder: (dialogCtx) {
-        final dialogBg = isDark ? const Color(0xFF141210) : Colors.white;
-        final textColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF1B1917);
-        final subColor = isDark ? const Color(0xFFA6A6A6) : const Color(0xFF635F59);
-        final borderColor = isDark ? const Color(0xFF26221E) : const Color(0xFFE8E3D8);
+        final dialogBg = isDark ? const Color(0xFF101014) : Colors.white;
+        final textColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF141417);
+        final subColor = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
+        final borderColor = isDark ? const Color(0xFF23232A) : const Color(0xFFE4E4EA);
         final terracotta = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
 
         return AlertDialog(
@@ -1528,14 +1533,52 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                   ),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: mdBuffer.toString()));
+                  onPressed: () async {
                     Navigator.pop(dialogCtx);
-                    AppToastEngine().showToast(
+                    await runWithSendingAnimation(
                       context,
-                      title: 'Markdown Statement Copied',
-                      message: 'Formatted summary copied to clipboard.',
+                      title: 'Ledger Shared',
+                      subtitle: 'Dispatching financial summary',
+                      action: () async {
+                        try {
+                          await SharePlus.instance.share(
+                            ShareParams(
+                              text: mdBuffer.toString(),
+                              subject: 'NOTtEodo Financial Ledger',
+                            ),
+                          );
+                        } catch (_) {
+                          await Clipboard.setData(ClipboardData(text: mdBuffer.toString()));
+                        }
+                      },
                     );
+                  },
+                  icon: const Icon(LucideIcons.send, size: 14),
+                  label: Text('Send', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: terracotta,
+                    side: BorderSide(color: terracotta),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(dialogCtx);
+                    await runWithSendingAnimation(
+                      context,
+                      title: 'Markdown Ready',
+                      subtitle: 'Formatted audit summary copied',
+                      action: () async {
+                        await Clipboard.setData(ClipboardData(text: mdBuffer.toString()));
+                      },
+                    );
+                    if (context.mounted) {
+                      AppToastEngine().showToast(
+                        context,
+                        title: 'Markdown Statement Copied',
+                        message: 'Formatted summary copied to clipboard.',
+                      );
+                    }
                   },
                   icon: const Icon(LucideIcons.copy, size: 14),
                   label: Text('Copy Markdown', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
@@ -1546,14 +1589,23 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                   ),
                 ),
                 ElevatedButton.icon(
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: csvBuffer.toString()));
+                  onPressed: () async {
                     Navigator.pop(dialogCtx);
-                    AppToastEngine().showToast(
+                    await runWithSendingAnimation(
                       context,
-                      title: 'CSV Export Copied',
-                      message: 'Bank-compatible CSV copied to clipboard.',
+                      title: 'CSV Dispatched',
+                      subtitle: 'Bank-compatible ledger copied',
+                      action: () async {
+                        await Clipboard.setData(ClipboardData(text: csvBuffer.toString()));
+                      },
                     );
+                    if (context.mounted) {
+                      AppToastEngine().showToast(
+                        context,
+                        title: 'CSV Export Copied',
+                        message: 'Bank-compatible CSV copied to clipboard.',
+                      );
+                    }
                   },
                   icon: const Icon(LucideIcons.download, size: 14),
                   label: Text('Copy CSV', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
@@ -1586,9 +1638,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
       barrierColor: overlayScrim(context),
       builder: (ctx) {
         final sheetBg = isDark ? const Color(0xFF000000) : Colors.white;
-        final textColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF1B1917);
-        final subColor = isDark ? const Color(0xFFA6A6A6) : const Color(0xFF635F59);
-        final borderColor = isDark ? const Color(0xFF26221E) : const Color(0xFFE8E3D8);
+        final textColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF141417);
+        final subColor = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
+        final borderColor = isDark ? const Color(0xFF23232A) : const Color(0xFFE4E4EA);
         final terracotta = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
 
         return Container(
@@ -1709,7 +1761,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                       return Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: edBox(
-                          color: isDark ? const Color(0xFF161412) : const Color(0xFFF7F3EC),
+                          color: isDark ? const Color(0xFF131318) : const Color(0xFFF6F6F9),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: borderColor),
                         ),
@@ -1757,8 +1809,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
       context: context,
       builder: (dialogCtx) {
         final dialogBg = isDark ? const Color(0xFF000000) : Colors.white;
-        final textColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF1B1917);
-        final borderColor = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8);
+        final textColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF141417);
+        final borderColor = isDark ? const Color(0xFF23232A) : const Color(0xFFE4E4EA);
         final accent = isDark ? const Color(0xFFD0485A) : const Color(0xFF9E3442);
 
         return Dialog(
@@ -1879,11 +1931,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor = isDark ? const Color(0xFFF5F2EB) : const Color(0xFF1B1917);
-    final subtextColor = isDark ? const Color(0xFFA6A096) : const Color(0xFF635F59);
+    final primaryTextColor = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141417);
+    final subtextColor = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
     final primaryActionColor = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
-    final surfaceColor = isDark ? const Color(0xFF0A0A0A) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8);
+    final surfaceColor = isDark ? const Color(0xFF0B0B0E) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF23232A) : const Color(0xFFE4E4EA);
+    final settledInk = isDark ? const Color(0xFFE4E4EC) : const Color(0xFF18181D);
 
     final expensesState = ref.watch(expensesProvider);
     final splitBills = ref.watch(splitBillsProvider);
@@ -2020,10 +2073,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                   children: [
                     InkWell(
                       borderRadius: BorderRadius.circular(8),
-                      onTap: () => setState(() {
-                        _allTimeMode = false;
-                        _activeMonth = DateTime(_activeMonth.year, _activeMonth.month - 1);
-                      }),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _monthSlideDir = -1;
+                          _allTimeMode = false;
+                          _activeMonth = DateTime(_activeMonth.year, _activeMonth.month - 1);
+                        });
+                      },
                       child: Padding(
                         padding: const EdgeInsets.all(6),
                         child: Icon(LucideIcons.chevronLeft, size: 15, color: primaryTextColor),
@@ -2031,22 +2088,40 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(
-                        _allTimeMode ? 'All Months' : DateFormat('MMM yyyy').format(_activeMonth),
-                        style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold, color: primaryTextColor),
+                      child: AnimatedSwitcher(
+                        duration: Motion.standard,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: Offset(_monthSlideDir * 0.25, 0),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: Text(
+                          _allTimeMode ? 'All Months' : DateFormat('MMM yyyy').format(_activeMonth),
+                          key: ValueKey(_allTimeMode ? 'all' : '${_activeMonth.year}-${_activeMonth.month}'),
+                          style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold, color: primaryTextColor),
+                        ),
                       ),
                     ),
                     InkWell(
                       borderRadius: BorderRadius.circular(8),
                       onTap: isCurrentMonth && !_allTimeMode
                           ? null
-                          : () => setState(() {
+                          : () {
+                              HapticFeedback.selectionClick();
+                              setState(() {
+                                _monthSlideDir = 1;
                                 _allTimeMode = false;
                                 final next = DateTime(_activeMonth.year, _activeMonth.month + 1);
                                 if (!next.isAfter(DateTime(today.year, today.month))) {
                                   _activeMonth = next;
                                 }
-                              }),
+                              });
+                            },
                       child: Padding(
                         padding: const EdgeInsets.all(6),
                         child: Icon(
@@ -2061,8 +2136,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
               ),
               InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTap: () => setState(() => _allTimeMode = !_allTimeMode),
-                child: Container(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _allTimeMode = !_allTimeMode);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                   decoration: edBox(
                     color: _allTimeMode ? primaryActionColor.withValues(alpha: 0.14) : surfaceColor,
@@ -2122,38 +2202,58 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
               return onTap == null ? body : Pressable(onTap: onTap, pressedScale: 0.97, hoverLift: 0, child: body);
             }
 
-            return TourTarget(id: 'expenses.month', child: BentoPod(
-              style: PodTextureStyle.glass,
-              padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            return TourTarget(
+              id: 'expenses.month',
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 320),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: Offset(_monthSlideDir * 0.06, 0),
+                      end: Offset.zero,
+                    ).animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: BentoPod(
+                  key: ValueKey('hero_${_allTimeMode ? 'all' : '${_activeMonth.year}-${_activeMonth.month}'}'),
+                  style: PodTextureStyle.glass,
+                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: CardLabel(
-                          _allTimeMode ? 'All-time spending' : 'Spending in ${DateFormat('MMMM yyyy').format(_activeMonth)}',
-                        ),
-                      ),
-                      if (momDeltaPct != null) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: edBox(
-                            color: (momDeltaPct > 0 ? const Color(0xFFB5505E) : const Color(0xFF4F7A5A)).withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '${momDeltaPct > 0 ? '▲' : '▼'} ${momDeltaPct.abs().toStringAsFixed(0)}% vs ${DateFormat('MMM').format(prevMonth)}',
-                            style: GoogleFonts.dmSans(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: momDeltaPct > 0 ? const Color(0xFFB5505E) : const Color(0xFF4F7A5A),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: CardLabel(
+                              _allTimeMode ? 'All-time spending' : 'Spending in ${DateFormat('MMMM yyyy').format(_activeMonth)}',
                             ),
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
+                          if (momDeltaPct != null) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: edBox(
+                                color: momDeltaPct > 0
+                                    ? const Color(0xFFD0485A).withValues(alpha: 0.14)
+                                    : (isDark ? const Color(0xFF1F1F26) : const Color(0xFFF1F1F5)),
+                                borderRadius: BorderRadius.circular(8),
+                                border: momDeltaPct <= 0 ? Border.all(color: borderColor) : null,
+                              ),
+                              child: Text(
+                                '${momDeltaPct > 0 ? '▲' : '▼'} ${momDeltaPct.abs().toStringAsFixed(0)}% vs ${DateFormat('MMM').format(prevMonth)}',
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: momDeltaPct > 0 ? const Color(0xFFD0485A) : settledInk,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                   CardFigure(_money(totalAmount)),
                   const SizedBox(height: 4),
                   if (!_allTimeMode)
@@ -2220,7 +2320,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                   ),
                 ],
               ),
-            ));
+                ),
+              ),
+            );
           }),
           const SizedBox(height: 18),
           TourTarget(
@@ -2434,13 +2536,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                           children: [
                             Text('Owed to you', style: GoogleFonts.dmSans(fontSize: 10.5, color: subtextColor)),
                             const SizedBox(height: 2),
-                            Text(
+                            RollingText(
                               _money(openOwedToYou, decimals: 2),
                               style: GoogleFonts.dmSans(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 fontFeatures: const [FontFeature.tabularFigures()],
-                                color: const Color(0xFF4F7A5A),
+                                color: settledInk,
                               ),
                             ),
                           ],
@@ -2511,7 +2613,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                                   style: GoogleFonts.dmSans(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
-                                    color: owesYou ? const Color(0xFF4F7A5A) : const Color(0xFFB5505E),
+                                    color: owesYou ? settledInk : const Color(0xFFD0485A),
                                   ),
                                 ),
                               ],
@@ -2530,14 +2632,21 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                                   payeeName: uiPrefs.upiPayeeName.isNotEmpty ? uiPrefs.upiPayeeName : currentSettings.displayName,
                                   references: nb.billTitles,
                                 );
-                                try {
-                                  await SharePlus.instance.share(ShareParams(text: msg));
-                                } catch (_) {
-                                  await Clipboard.setData(ClipboardData(text: msg));
-                                  if (context.mounted) {
-                                    AppToastEngine().showToast(context, title: 'Copied', message: 'Reminder copied for ${nb.name}.');
-                                  }
-                                }
+                                await runWithSendingAnimation(
+                                  context,
+                                  title: 'Reminder Sent',
+                                  subtitle: 'Sending balance note to ${nb.name}',
+                                  action: () async {
+                                    try {
+                                      await SharePlus.instance.share(ShareParams(text: msg));
+                                    } catch (_) {
+                                      await Clipboard.setData(ClipboardData(text: msg));
+                                      if (context.mounted) {
+                                        AppToastEngine().showToast(context, title: 'Copied', message: 'Reminder copied for ${nb.name}.');
+                                      }
+                                    }
+                                  },
+                                );
                               },
                               icon: Icon(LucideIcons.send, size: 15, color: primaryActionColor),
                             ),
@@ -2631,12 +2740,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                                     style: GoogleFonts.dmSans(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: s.settled ? const Color(0xFF4F7A5A) : primaryTextColor,
+                                      color: s.settled ? settledInk : primaryTextColor,
                                       decoration: s.settled ? TextDecoration.lineThrough : null,
                                     ),
                                   ),
-                                  backgroundColor: isDark ? const Color(0xFF141414) : Colors.white,
-                                  side: BorderSide(color: s.settled ? const Color(0xFF4F7A5A) : borderColor),
+                                  backgroundColor: isDark ? const Color(0xFF141418) : Colors.white,
+                                  side: BorderSide(color: s.settled ? settledInk.withValues(alpha: 0.45) : borderColor),
                                   onPressed: () => ref.read(splitBillsProvider.notifier).toggleParticipantSettled(bill.id, s.name),
                                 );
                               }).toList(),
@@ -2704,8 +2813,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: edBox(
                           color: isSettled
-                              ? (isDark ? const Color(0xFF161412) : const Color(0xFFF7F3EC))
-                              : (isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC)),
+                              ? (isDark ? const Color(0xFF141418) : const Color(0xFFF5F5F8))
+                              : (isDark ? const Color(0xFF0B0B0E) : const Color(0xFFF8FAFC)),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isSettled ? primaryActionColor.withValues(alpha: 0.4) : borderColor,
@@ -2722,7 +2831,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
                                   color: isSettled ? primaryActionColor : borderColor,
                                   width: 1.2,
                                 ),
-                                color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8),
+                                color: isDark ? const Color(0xFF1B1B22) : const Color(0xFFECECF2),
                               ),
                               alignment: Alignment.center,
                               child: Text(
@@ -2850,149 +2959,181 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
 
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              '${filteredExpenses.length} transactions · Total: ${_money(filteredTotal)}',
-              style: GoogleFonts.dmSans(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: subtextColor,
+            child: AnimatedSwitcher(
+              duration: Motion.standard,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                key: ValueKey('${filteredExpenses.length}-${filteredTotal.toStringAsFixed(0)}-$_selectedSort'),
+                child: Text(
+                  '${filteredExpenses.length} transactions · Total: ${_money(filteredTotal)}',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: subtextColor,
+                  ),
+                ),
               ),
             ),
           ),
           const SizedBox(height: 12),
 
-          // 9. Transaction List (Pure RenderBox Column)
-          if (filteredExpenses.isEmpty)
-            const EmptyState(
-              icon: LucideIcons.inbox,
-              title: 'No expenses here',
-              message: 'Nothing matches this filter yet. Log a spend with the + button.',
-            )
-          else
-            Column(
-              children: filteredExpenses.map((item) {
-                final catColor = _getCategoryColor(item.category, isDark);
+          // 9. Animated Transaction List
+          AnimatedSize(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: filteredExpenses.isEmpty
+                ? const EmptyState(
+                    icon: LucideIcons.inbox,
+                    title: 'No expenses here',
+                    message: 'Nothing matches this filter yet. Log a spend with the + button.',
+                  )
+                : Column(
+                    children: [
+                      for (int idx = 0; idx < filteredExpenses.length; idx++)
+                        Builder(
+                          builder: (context) {
+                            final item = filteredExpenses[idx];
+                            final catColor = _getCategoryColor(item.category, isDark);
+                            final delayMs = (idx.clamp(0, 8)) * 35;
 
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: InkWell(
-                    onTap: () => _inspectTransaction(context, item, isDark),
-                    onDoubleTap: () => openEntryEditor(context, EntryKind.expense, editing: item, startEditing: true),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                      decoration: edBox(
-                        color: surfaceColor,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: borderColor),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.03),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          // Category Icon Box
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: edBox(
-                              color: catColor.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(_getCategoryIcon(item.category), color: catColor, size: 18),
-                          ),
-                          const SizedBox(width: 12),
-
-                          // Title & Details
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.title,
-                                  style: GoogleFonts.dmSans(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: primaryTextColor,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 2),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 2,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(
-                                      item.category,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.dmSans(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: catColor,
-                                      ),
-                                    ),
-                                    Text(
-                                      '· ${item.date}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.dmSans(fontSize: 11, color: subtextColor),
-                                    ),
-                                    if (item.paymentMethod.isNotEmpty)
-                                      Text(
-                                        '· ${item.paymentMethod}',
-                                        style: GoogleFonts.dmSans(fontSize: 10.5, color: subtextColor),
-                                      ),
-                                    if (item.originalCurrency != null && item.originalAmount != null)
-                                      Text(
-                                        '· ${CurrencyFxHelper.byCode(item.originalCurrency!).symbol}${item.originalAmount!.toStringAsFixed(item.originalAmount! == item.originalAmount!.roundToDouble() ? 0 : 2)}',
-                                        style: GoogleFonts.dmSans(fontSize: 10.5, fontWeight: FontWeight.w600, color: subtextColor),
-                                      ),
-                                    if (item.receiptPath != null)
-                                      Icon(LucideIcons.receipt, size: 11, color: primaryActionColor),
-                                    if (item.lineItems.isNotEmpty)
-                                      Text(
-                                        '${item.lineItems.length} items',
-                                        style: GoogleFonts.dmSans(fontSize: 10.5, fontWeight: FontWeight.w600, color: primaryActionColor),
-                                      ),
-                                    if (item.recurring)
-                                      Icon(LucideIcons.repeat, size: 11, color: subtextColor),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Amount & Currency Conversion
-                          const SizedBox(width: 8),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                _money(item.amount),
-                                style: GoogleFonts.dmSans(
-                                  fontFeatures: const [FontFeature.tabularFigures()],
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: primaryTextColor,
+                            return TweenAnimationBuilder<double>(
+                              key: ValueKey('tx_${item.id}'),
+                              tween: Tween(begin: 0.0, end: 1.0),
+                              duration: Duration(milliseconds: 260 + delayMs),
+                              curve: Curves.easeOutCubic,
+                              builder: (_, t, child) => Opacity(
+                                opacity: t,
+                                child: Transform.translate(
+                                  offset: Offset(0, (1.0 - t) * 14),
+                                  child: child,
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(LucideIcons.chevronRight, size: 15, color: subtextColor.withValues(alpha: 0.4)),
-                        ],
-                      ),
-                    ),
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: Pressable(
+                                  pressedScale: 0.98,
+                                  hoverLift: 1.5,
+                                  onTap: () => _inspectTransaction(context, item, isDark),
+                                  onDoubleTap: () => openEntryEditor(context, EntryKind.expense, editing: item, startEditing: true),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                                    decoration: edBox(
+                                      color: surfaceColor,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(color: borderColor),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.03),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        // Category Icon Box
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: edBox(
+                                            color: catColor.withValues(alpha: 0.15),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Icon(_getCategoryIcon(item.category), color: catColor, size: 18),
+                                        ),
+                                        const SizedBox(width: 12),
+
+                                        // Title & Details
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item.title,
+                                                style: GoogleFonts.dmSans(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: primaryTextColor,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Wrap(
+                                                spacing: 6,
+                                                runSpacing: 2,
+                                                crossAxisAlignment: WrapCrossAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    item.category,
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: GoogleFonts.dmSans(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: catColor,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    '· ${item.date}',
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: GoogleFonts.dmSans(fontSize: 11, color: subtextColor),
+                                                  ),
+                                                  if (item.paymentMethod.isNotEmpty)
+                                                    Text(
+                                                      '· ${item.paymentMethod}',
+                                                      style: GoogleFonts.dmSans(fontSize: 10.5, color: subtextColor),
+                                                    ),
+                                                  if (item.originalCurrency != null && item.originalAmount != null)
+                                                    Text(
+                                                      '· ${CurrencyFxHelper.byCode(item.originalCurrency!).symbol}${item.originalAmount!.toStringAsFixed(item.originalAmount! == item.originalAmount!.roundToDouble() ? 0 : 2)}',
+                                                      style: GoogleFonts.dmSans(fontSize: 10.5, fontWeight: FontWeight.w600, color: subtextColor),
+                                                    ),
+                                                  if (item.receiptPath != null)
+                                                    Icon(LucideIcons.receipt, size: 11, color: primaryActionColor),
+                                                  if (item.lineItems.isNotEmpty)
+                                                    Text(
+                                                      '${item.lineItems.length} items',
+                                                      style: GoogleFonts.dmSans(fontSize: 10.5, fontWeight: FontWeight.w600, color: primaryActionColor),
+                                                    ),
+                                                  if (item.recurring)
+                                                    Icon(LucideIcons.repeat, size: 11, color: subtextColor),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+
+                                        // Amount & Currency Conversion
+                                        const SizedBox(width: 8),
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            Text(
+                                              _money(item.amount),
+                                              style: GoogleFonts.dmSans(
+                                                fontFeatures: const [FontFeature.tabularFigures()],
+                                                fontSize: 15.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: primaryTextColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Icon(LucideIcons.chevronRight, size: 15, color: subtextColor.withValues(alpha: 0.4)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
                   ),
-                );
-              }).toList(),
-            ),
+          ),
         ].revealed(),
       ),
     );

@@ -15,6 +15,7 @@ import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/widgets/media_source_sheet.dart';
+import '../../../core/widgets/sending_animation_overlay.dart';
 import 'paper_receipt_sheet.dart';
 
 /// Opens the upgraded interactive Bill Splitter & Scanner modal.
@@ -671,25 +672,32 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
       payeeName: prefs.upiPayeeName.isNotEmpty ? prefs.upiPayeeName : settings.displayName,
       forPerson: forPerson,
     );
-    try {
-      await SharePlus.instance.share(
-        ShareParams(
-          text: msg,
-          subject: forPerson != null ? 'Your share · ${bill.title}' : 'Split Bill · ${bill.title}',
-        ),
-      );
-    } catch (_) {
-      await Clipboard.setData(ClipboardData(text: msg));
-      if (mounted) {
-        AppToastEngine().showToast(
-          context,
-          title: 'Split Copied',
-          message: forPerson != null
-              ? 'Copied $forPerson\'s share & payment note to clipboard.'
-              : 'Copied split bill breakdown to clipboard.',
-        );
-      }
-    }
+    await runWithSendingAnimation(
+      context,
+      title: forPerson != null ? 'Dispatched to $forPerson' : 'Split Dispatched',
+      subtitle: 'Preparing ${bill.title} share breakdown',
+      action: () async {
+        try {
+          await SharePlus.instance.share(
+            ShareParams(
+              text: msg,
+              subject: forPerson != null ? 'Your share · ${bill.title}' : 'Split Bill · ${bill.title}',
+            ),
+          );
+        } catch (_) {
+          await Clipboard.setData(ClipboardData(text: msg));
+          if (mounted) {
+            AppToastEngine().showToast(
+              context,
+              title: 'Split Copied',
+              message: forPerson != null
+                  ? 'Copied $forPerson\'s share & payment note to clipboard.'
+                  : 'Copied split bill breakdown to clipboard.',
+            );
+          }
+        }
+      },
+    );
   }
 
   void _toggleItemAssignee(int itemIndex, String person) {
@@ -787,11 +795,11 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
       for (final b in splitBills) ...[b.paidBy, ...b.participants],
     }.where((n) => n.isNotEmpty && n != 'You' && !n.startsWith('Friends (')).toList();
 
-    final sheetBg = isDark ? const Color(0xFF0A0908) : const Color(0xFFFAF7F0);
-    final cardBg = isDark ? const Color(0xFF151311) : Colors.white;
-    final border = isDark ? const Color(0xFF28231E) : const Color(0xFFE7E0D4);
-    final ink = isDark ? const Color(0xFFF6F2EA) : const Color(0xFF1B1917);
-    final muted = isDark ? const Color(0xFFA29990) : const Color(0xFF6B635B);
+    final sheetBg = isDark ? const Color(0xFF09090C) : const Color(0xFFF7F7FA);
+    final cardBg = isDark ? const Color(0xFF121216) : Colors.white;
+    final border = isDark ? const Color(0xFF25252E) : const Color(0xFFE4E4EA);
+    final ink = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141417);
+    final muted = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
     final terracotta = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
@@ -1050,7 +1058,7 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                               margin: const EdgeInsets.only(bottom: 8),
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF1E1B18) : const Color(0xFFF7F3EB),
+                                color: isDark ? const Color(0xFF1A1A20) : const Color(0xFFF3F3F7),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Column(
@@ -1406,7 +1414,7 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
                             style: GoogleFonts.dmSans(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: customDelta.abs() < 0.05 ? const Color(0xFF2E7D32) : terracotta,
+                              color: customDelta.abs() < 0.05 ? ink : terracotta,
                             ),
                           ),
                         ],

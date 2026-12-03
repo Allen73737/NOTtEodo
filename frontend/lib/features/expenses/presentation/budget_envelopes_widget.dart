@@ -63,11 +63,11 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
       context: context,
       builder: (ctx) {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final bg = isDark ? const Color(0xFF141211) : Colors.white;
-        final border = isDark ? const Color(0xFF282421) : const Color(0xFFE8DFD7);
-        final textColor = isDark ? const Color(0xFFF5EFEB) : const Color(0xFF1A1817);
-        final subtextColor = isDark ? const Color(0xFF9E958E) : const Color(0xFF7A7067);
-        const terracotta = Color(0xFF8E2433);
+        final bg = isDark ? const Color(0xFF121216) : Colors.white;
+        final border = isDark ? const Color(0xFF25252C) : const Color(0xFFE4E4EA);
+        final textColor = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141417);
+        final subtextColor = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
+        const crimson = Color(0xFF8E2433);
 
         return AlertDialog(
           backgroundColor: bg,
@@ -91,7 +91,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
                   labelStyle: TextStyle(color: subtextColor, fontSize: 13),
                   hintStyle: TextStyle(color: subtextColor.withValues(alpha: 0.5), fontSize: 12),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: border)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: terracotta)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: crimson)),
                 ),
               ),
               const SizedBox(height: 12),
@@ -105,7 +105,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
                   labelStyle: TextStyle(color: subtextColor, fontSize: 13),
                   hintStyle: TextStyle(color: subtextColor.withValues(alpha: 0.5), fontSize: 12),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: border)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: terracotta)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: crimson)),
                 ),
               ),
             ],
@@ -117,7 +117,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: terracotta,
+                backgroundColor: crimson,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -145,10 +145,10 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF141210) : const Color(0xFFFAF7F2);
-    final border = isDark ? const Color(0xFF262320) : const Color(0xFFE8DFD7);
-    final textColor = isDark ? const Color(0xFFF5EFEB) : const Color(0xFF1A1817);
-    final subtextColor = isDark ? const Color(0xFF9E958E) : const Color(0xFF7A7067);
+    final cardBg = isDark ? const Color(0xFF101014) : const Color(0xFFFFFFFF);
+    final border = isDark ? const Color(0xFF23232A) : const Color(0xFFE4E4EA);
+    final textColor = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141417);
+    final subtextColor = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
     const terracotta = Color(0xFF8E2433);
 
     final envelopes = ref.watch(budgetEnvelopesProvider);

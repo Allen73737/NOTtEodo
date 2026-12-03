@@ -54,6 +54,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var focusActionChannel: MethodChannel? = null
     private var activeMediaRecorder: MediaRecorder? = null
     private var activeMediaPlayer: MediaPlayer? = null
+    private var printFxTrack: AudioTrack? = null
     private var currentRecordingFile: java.io.File? = null
     private var latestSpeechTranscript: String = ""
     private val RECORD_AUDIO_REQ = 2001
@@ -573,6 +574,19 @@ class MainActivity : FlutterFragmentActivity() {
                             result.error("PRINT_FAILED", e.message, null)
                         }
                     }
+                    "playPrintSound" -> {
+                        val durationMs = call.argument<Int>("durationMs") ?: 1850
+                        playThermalPrintSound(durationMs)
+                        result.success(true)
+                    }
+                    "stopPrintSound" -> {
+                        stopThermalPrintSound()
+                        result.success(true)
+                    }
+                    "playSendSound" -> {
+                        playDispatchSendSound()
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -1001,37 +1015,6 @@ class MainActivity : FlutterFragmentActivity() {
             } else {
                 res?.success(null)
             }
-        } else if (requestCode == PICK_CONTACT_REQ) {
-            val res = pendingContactResult
-            pendingContactResult = null
-            val uri = data?.data
-            if (resultCode == RESULT_OK && uri != null) {
-                try {
-                    var name = ""
-                    var phone = ""
-                    contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
-                            if (nameIdx >= 0) name = cursor.getString(nameIdx)?.trim() ?: ""
-                            if (name.isEmpty()) {
-                                val altIdx = cursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME)
-                                if (altIdx >= 0) name = cursor.getString(altIdx)?.trim() ?: ""
-                            }
-                            val phoneIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-                            if (phoneIdx >= 0) phone = cursor.getString(phoneIdx)?.trim() ?: ""
-                        }
-                    }
-                    if (name.isNotEmpty() || phone.isNotEmpty()) {
-                        res?.success(mapOf("name" to (if (name.isNotEmpty()) name else phone), "phone" to phone))
-                    } else {
-                        res?.success(null)
-                    }
-                } catch (_: Exception) {
-                    res?.success(null)
-                }
-            } else {
-                res?.success(null)
-            }
         }
     }
 
@@ -1294,8 +1277,179 @@ class MainActivity : FlutterFragmentActivity() {
         } catch (_: Exception) {}
     }
 
+    private fun stopThermalPrintSound() {
+        try {
+            printFxTrack?.let {
+                if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.stop()
+                it.release()
+            }
+        } catch (_: Exception) {}
+        printFxTrack = null
+    }
+
+    /// Synthesizes a multi-layered POS thermal printer soundtrack:
+    /// line-by-line stepper motor buzz + thermal dot-head crackle + final guillotine paper tear.
+    private fun playThermalPrintSound(durationMs: Int) {
+        stopThermalPrintSound()
+        thread {
+            try {
+                val sampleRate = 44100
+                val clampedMs = durationMs.coerceIn(700, 3500)
+                val totalSamples = (sampleRate * clampedMs) / 1000
+                val samples = ShortArray(totalSamples)
+                val printPhaseEnd = (totalSamples * 0.84).toInt()
+                val tearStart = (totalSamples * 0.865).toInt()
+                val tearEnd = (totalSamples * 0.965).toInt()
+                val clackStart = (totalSamples * 0.962).toInt()
+
+                var rng = 0x5A179B31L
+                var lpNoise = 0.0
+                var prevRawNoise = 0.0
+                val stepPeriodSamples = (sampleRate * 0.108).toInt().coerceAtLeast(1800)
+
+                for (i in 0 until totalSamples) {
+                    val t = i.toDouble() / sampleRate
+                    rng = (rng * 1664525L + 1013904223L) and 0xFFFFFFFFL
+                    val rawNoise = ((rng shr 16).toInt() / 32768.0) - 1.0
+                    val hpNoise = rawNoise - prevRawNoise
+                    prevRawNoise = rawNoise
+                    lpNoise = lpNoise * 0.65 + hpNoise * 0.35
+
+                    var v = 0.0
+                    if (i < printPhaseEnd) {
+                        val stepIndex = i / stepPeriodSamples
+                        val posInStep = i % stepPeriodSamples
+                        val stepNorm = posInStep.toDouble() / stepPeriodSamples
+
+                        // 68% active print line burst + 32% micro stepper pause per line
+                        if (stepNorm < 0.68) {
+                            val localEnv = sin((stepNorm / 0.68) * PI)
+                            // Slight mechanical jitter per line so each line sounds distinct
+                            val stepperHz = 278.0 + ((stepIndex * 37) % 44)
+                            val dotHz = 1120.0 + ((stepIndex * 193) % 480)
+                            val carriageSub = 0.5 + 0.5 * sin(2.0 * PI * 48.0 * t)
+
+                            val stepperWave = (
+                                sin(2.0 * PI * stepperHz * t) * 0.55 +
+                                    sin(2.0 * PI * (stepperHz * 2.0) * t) * 0.28 +
+                                    sin(2.0 * PI * (stepperHz * 3.0) * t) * 0.17
+                                ).coerceIn(-0.85, 0.85)
+                            val thermalTick = sin(2.0 * PI * dotHz * t) * 0.22 + lpNoise * 0.62
+                            v = (stepperWave * 0.48 + thermalTick * 0.52) * localEnv * (0.65 + 0.35 * carriageSub)
+                        } else {
+                            // Quiet roller coast click
+                            v = lpNoise * 0.04
+                        }
+
+                        // Gentle overall fade in
+                        val startFade = (i / (sampleRate * 0.035)).coerceAtMost(1.0)
+                        v *= startFade
+                    } else if (i in tearStart until tearEnd) {
+                        // Crisp serrated paper tear rip
+                        val p = (i - tearStart).toDouble() / (tearEnd - tearStart).coerceAtLeast(1)
+                        val zipFreq = 480.0 + p * 3400.0
+                        val env = sin(p * PI)
+                        val serration = 0.55 + 0.45 * sin(2.0 * PI * 72.0 * p)
+                        v = (hpNoise * 0.72 + sin(2.0 * PI * zipFreq * t) * 0.28) * env * serration * 1.1
+                    } else if (i >= clackStart) {
+                        // Guillotine cutter latch clack
+                        val dt = (i - clackStart).toDouble() / sampleRate
+                        val env = exp(-dt * 75.0)
+                        val body = sin(2.0 * PI * 190.0 * dt) * 0.65 + sin(2.0 * PI * 540.0 * dt) * 0.35 + hpNoise * 0.45
+                        v = body * env * 1.15
+                    }
+
+                    val s = (v.coerceIn(-1.0, 1.0) * 18500.0).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                    samples[i] = s.toShort()
+                }
+
+                val track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(samples.size * 2)
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build()
+
+                track.write(samples, 0, samples.size)
+                printFxTrack = track
+                track.play()
+            } catch (_: Exception) {}
+        }
+    }
+
+    /// Synthesizes an airy upward whoosh + crisp two-note glassy dispatch chime when sending/sharing.
+    private fun playDispatchSendSound() {
+        thread {
+            try {
+                val sampleRate = 44100
+                val totalSamples = (sampleRate * 0.36).toInt()
+                val samples = ShortArray(totalSamples)
+                var rng = 0x2F418C19L
+                var prev = 0.0
+
+                for (i in 0 until totalSamples) {
+                    val t = i.toDouble() / sampleRate
+                    rng = (rng * 1664525L + 1013904223L) and 0xFFFFFFFFL
+                    val noise = (((rng shr 16).toInt() / 32768.0) - 1.0)
+                    val hp = noise - prev
+                    prev = noise
+
+                    // Soft airy launch whoosh (0..180ms)
+                    val whooshEnv = if (t < 0.18) sin((t / 0.18) * PI) * 0.24 else 0.0
+                    // Two ascending crisp confirmation bells
+                    val note1 = sin(2.0 * PI * 587.33 * t) * exp(-t * 14.0) * 0.42
+                    val note2 = if (t >= 0.085) {
+                        val dt = t - 0.085
+                        sin(2.0 * PI * 880.0 * dt) * exp(-dt * 12.0) * 0.48
+                    } else 0.0
+
+                    val v = (hp * whooshEnv + note1 + note2).coerceIn(-1.0, 1.0)
+                    samples[i] = (v * 16000.0).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+                }
+
+                val track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(samples.size * 2)
+                    .setTransferMode(AudioTrack.MODE_STATIC)
+                    .build()
+
+                track.write(samples, 0, samples.size)
+                track.play()
+                Thread.sleep(420)
+                try {
+                    track.stop()
+                    track.release()
+                } catch (_: Exception) {}
+            } catch (_: Exception) {}
+        }
+    }
+
     override fun onDestroy() {
         if (instance == this) instance = null
+        stopThermalPrintSound()
         stopFocusLoop()
         cancelFocusNotification()
         speechRecognizer?.destroy()

@@ -15,6 +15,7 @@ import '../../../core/state/sanctuary_state.dart';
 import '../../../core/utils/date_labels.dart';
 import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/widgets/entry_editor.dart';
+import '../../../core/widgets/sending_animation_overlay.dart';
 import 'bill_splitter_sheet.dart';
 import 'budget_envelopes_widget.dart';
 import 'expense_analytics_pods.dart';
@@ -63,13 +64,20 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
     }
   }
 
-  void _exportCsv() {
+  Future<void> _exportCsv() async {
     final all = ref.read(expensesProvider).expenses;
     final csv = StringBuffer()..writeln('Date,Title,Category,Amount,Recurring,Note');
     for (final e in all) {
       csv.writeln('"${DateLabels.long(e.spentAt)}","${e.title.replaceAll('"', '""')}","${e.category}",${e.amount.toStringAsFixed(2)},${e.recurring},"${e.note.replaceAll('"', '""')}"');
     }
-    Clipboard.setData(ClipboardData(text: csv.toString()));
+    await runWithSendingAnimation(
+      context,
+      title: 'CSV Ready',
+      subtitle: 'Exported bank-compatible ledger',
+      action: () async {
+        await Clipboard.setData(ClipboardData(text: csv.toString()));
+      },
+    );
     AppToastEngine().notify(
       title: 'CSV Copied',
       message: 'Bank-compatible ledger copied to clipboard.',
@@ -260,12 +268,19 @@ class _ExpensesEditorialViewState extends ConsumerState<ExpensesEditorialView> {
                     payeeName: uiPrefs.upiPayeeName.isNotEmpty ? uiPrefs.upiPayeeName : settings.displayName,
                     references: nb.billTitles,
                   );
-                  try {
-                    await SharePlus.instance.share(ShareParams(text: msg));
-                  } catch (_) {
-                    await Clipboard.setData(ClipboardData(text: msg));
-                    AppToastEngine().notify(title: 'Copied', message: 'Balance reminder copied.');
-                  }
+                  await runWithSendingAnimation(
+                    context,
+                    title: 'Reminder Sent',
+                    subtitle: 'Dispatching split reminder to ${nb.name}',
+                    action: () async {
+                      try {
+                        await SharePlus.instance.share(ShareParams(text: msg));
+                      } catch (_) {
+                        await Clipboard.setData(ClipboardData(text: msg));
+                        AppToastEngine().notify(title: 'Copied', message: 'Balance reminder copied.');
+                      }
+                    },
+                  );
                 },
                 onSwipeRight: EditorialSwipe(
                   label: 'Settle all',

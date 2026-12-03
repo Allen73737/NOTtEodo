@@ -20,12 +20,12 @@ class ExpensePacingGraphWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryText = isDark ? const Color(0xFFFAF7F0) : const Color(0xFF1C1917);
-    final subtextColor = isDark ? const Color(0xFFA8A29E) : const Color(0xFF78716C);
-    const terracotta = Color(0xFF8E2433);
-    const gold = Color(0xFF9B3B47); // Terracotta Clay (zero gold)
-    const sage = Color(0xFFB5505E);
-    const amber = Color(0xFFC88552);
+    final primaryText = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141417);
+    final subtextColor = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
+    const crimson = Color(0xFF8E2433);
+    const oxblood = Color(0xFF9B3B47);
+    const rose = Color(0xFFB5505E);
+    const alertCrimson = Color(0xFFD0485A);
 
     final expensesState = ref.watch(expensesProvider);
     final expenses = expensesState.expenses;
@@ -95,10 +95,10 @@ class ExpensePacingGraphWidget extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: edBox(
-                        color: sage.withValues(alpha: 0.15),
+                        color: rose.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(LucideIcons.wallet, size: 14, color: sage),
+                      child: const Icon(LucideIcons.wallet, size: 14, color: rose),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -110,7 +110,7 @@ class ExpensePacingGraphWidget extends ConsumerWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.1,
-                          color: sage,
+                          color: rose,
                         ),
                       ),
                     ),
@@ -128,21 +128,21 @@ class ExpensePacingGraphWidget extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: edBox(
-                      color: terracotta.withValues(alpha: 0.15),
+                      color: crimson.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: terracotta.withValues(alpha: 0.3)),
+                      border: Border.all(color: crimson.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(LucideIcons.plus, size: 11, color: terracotta),
+                        const Icon(LucideIcons.plus, size: 11, color: crimson),
                         const SizedBox(width: 3),
                         Text(
                           'LOG',
                           style: GoogleFonts.dmSans(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: terracotta,
+                            color: crimson,
                           ),
                         ),
                       ],
@@ -158,10 +158,10 @@ class ExpensePacingGraphWidget extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: edBox(
-              color: isDark ? const Color(0xFF1F1B18) : const Color(0xFFF2ECE2),
+              color: isDark ? const Color(0xFF141418) : const Color(0xFFF6F6F9),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: isPacingGood ? sage.withValues(alpha: 0.35) : amber.withValues(alpha: 0.35),
+                color: isPacingGood ? rose.withValues(alpha: 0.35) : alertCrimson.withValues(alpha: 0.35),
               ),
             ),
             child: Row(
@@ -181,7 +181,7 @@ class ExpensePacingGraphWidget extends ConsumerWidget {
                         style: GoogleFonts.dmSans(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: isPacingGood ? sage : amber,
+                          color: isPacingGood ? rose : alertCrimson,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -220,8 +220,8 @@ class ExpensePacingGraphWidget extends ConsumerWidget {
                     : 6.0;
 
                 final barColor = isOver
-                    ? amber
-                    : (isToday ? terracotta : sage);
+                    ? alertCrimson
+                    : (isToday ? crimson : rose);
 
                 // Each day gets an equal share of the width; a wide amount ("₹12,400")
                 // or large text shrinks to fit instead of overflowing.
@@ -242,15 +242,20 @@ class ExpensePacingGraphWidget extends ConsumerWidget {
                         ),
                       ),
                     const SizedBox(height: 4),
-                    Container(
-                      width: 22,
-                      height: barHeight,
-                      decoration: edBox(
-                        color: barColor.withValues(alpha: isToday ? 0.9 : 0.65),
-                        borderRadius: BorderRadius.circular(6),
-                        border: isToday
-                            ? Border.all(color: gold, width: 1.2)
-                            : null,
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 6.0, end: barHeight),
+                      duration: const Duration(milliseconds: 550),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, h, __) => Container(
+                        width: 22,
+                        height: h,
+                        decoration: edBox(
+                          color: barColor.withValues(alpha: isToday ? 0.9 : 0.65),
+                          borderRadius: BorderRadius.circular(6),
+                          border: isToday
+                              ? Border.all(color: oxblood, width: 1.2)
+                              : null,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -295,7 +300,7 @@ class ExpensePacingGraphWidget extends ConsumerWidget {
                   decoration: edBox(
                     color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.04),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: sage.withValues(alpha: 0.2)),
+                    border: Border.all(color: rose.withValues(alpha: 0.2)),
                   ),
                   child: Text(
                     '${c.key}: ${money(c.value)}',

@@ -5,8 +5,10 @@ import 'package:notteodo/core/services/receipt_scanner_service.dart';
 import 'package:notteodo/core/state/sanctuary_state.dart';
 import 'package:notteodo/core/utils/date_labels.dart';
 import 'package:notteodo/core/widgets/media_source_sheet.dart';
+import 'package:notteodo/core/widgets/sending_animation_overlay.dart';
 import 'package:notteodo/features/expenses/presentation/bill_splitter_sheet.dart';
 import 'package:notteodo/features/expenses/presentation/expenses_screen.dart';
+import 'package:notteodo/features/expenses/presentation/paper_receipt_sheet.dart';
 
 void main() {
   final monday = DateTime(2026, 11, 2); // a Monday
@@ -269,6 +271,60 @@ Grand Total             850.00
       expect(find.text('Split & Scan'), findsOneWidget);
       expect(find.text('CATEGORY ALLOCATION'), findsOneWidget);
       expect(find.text('SAVINGS GOALS & RESERVES'), findsOneWidget);
+    });
+
+    testWidgets('PaperReceiptDialog runs thermal feed animation and settles cleanly', (tester) async {
+      final bill = SplitBillRecord(
+        id: 'paper_1',
+        title: 'Cafe Noir',
+        participants: const ['You', 'Asha'],
+        items: const [BillLineItem(id: 'i1', title: 'Espresso', amount: 240)],
+        shares: const [
+          SplitParticipantShare(name: 'You', amount: 120, settled: true),
+          SplitParticipantShare(name: 'Asha', amount: 120, settled: false),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PaperReceiptDialog(bill: bill, currencySymbol: '₹'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('80MM THERMAL RECEIPT READY'), findsOneWidget);
+      expect(find.text('Print / PDF'), findsOneWidget);
+      expect(find.text('Cafe Noir'.toUpperCase()), findsOneWidget);
+    });
+
+    testWidgets('runWithSendingAnimation plays dispatch overlay and executes action', (tester) async {
+      var dispatched = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => runWithSendingAnimation(
+                  context,
+                  title: 'Test Dispatched',
+                  subtitle: 'Sending bill packet',
+                  action: () async {
+                    dispatched = true;
+                  },
+                ),
+                child: const Text('Dispatch'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Dispatch'));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(dispatched, isTrue);
     });
   });
 }
