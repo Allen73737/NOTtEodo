@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../security/secure_session_storage.dart';
@@ -89,6 +90,8 @@ class SanctuarySupabaseService {
     try {
       await logSecurityEvent('USER_SIGNED_OUT', {});
       await _client!.auth.signOut();
+      // Forget the Google account too, so the next sign-in shows the picker again.
+      if (_googleInitialized) await GoogleSignIn.instance.signOut();
     } catch (e) {
       debugPrint('[SanctuarySupabaseService] Sign out error: $e');
     }
@@ -142,7 +145,6 @@ class SanctuarySupabaseService {
     return res;
   }
 
-  /// Starts Google OAuth. On web the browser leaves the app and comes back signed in.
   /// Whether the signed-in account is on the server's admin list. False when signed
   /// out, offline or on any error: admin rights are never assumed.
   Future<bool> isAppAdmin() async {
@@ -154,12 +156,58 @@ class SanctuarySupabaseService {
     }
   }
 
+  // OAuth client IDs from Google Cloud Console. The web client ID is the one set on
+  // Supabase's Google provider; Google signs the ID token for it.
+  static const _googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+  static const _googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+
+  bool _googleInitialized = false;
+
+  /// Android and iOS use the native account picker when the client IDs are set;
+  /// everything else falls back to the browser OAuth flow.
+  bool get _useNativeGoogle =>
+      !kIsWeb &&
+      _googleWebClientId.isNotEmpty &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          (defaultTargetPlatform == TargetPlatform.iOS && _googleIosClientId.isNotEmpty));
+
+  /// Signs in with Google. Native platforms complete here (a cancelled picker
+  /// returns without a session); the browser flow returns before the redirect.
   Future<void> signInWithGoogle() async {
     if (!_isInitialized || _client == null) {
       throw StateError('Cloud account is not configured for this build.');
     }
-    final redirectUrl = kIsWeb ? Uri.base.origin : 'io.supabase.notteodo://login-callback';
-    await _client!.auth.signInWithOAuth(OAuthProvider.google, redirectTo: redirectUrl);
+    if (!_useNativeGoogle) {
+      final redirectUrl = kIsWeb ? Uri.base.origin : 'io.supabase.notteodo://login-callback';
+      await _client!.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: redirectUrl,
+        queryParams: const {'prompt': 'select_account'},
+      );
+      return;
+    }
+
+    final google = GoogleSignIn.instance;
+    if (!_googleInitialized) {
+      await google.initialize(
+        serverClientId: _googleWebClientId,
+        clientId: _googleIosClientId.isEmpty ? null : _googleIosClientId,
+      );
+      _googleInitialized = true;
+    }
+
+    final GoogleSignInAccount account;
+    try {
+      account = await google.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return;
+      throw StateError(e.description ?? 'Google sign-in failed.');
+    }
+
+    final idToken = account.authentication.idToken;
+    if (idToken == null) throw StateError('Google did not return an ID token.');
+    await _client!.auth.signInWithIdToken(provider: OAuthProvider.google, idToken: idToken);
+    await logSecurityEvent('USER_SIGNED_IN', {'method': 'google'});
   }
 
   /// Fires on sign-in, sign-out and token refresh.

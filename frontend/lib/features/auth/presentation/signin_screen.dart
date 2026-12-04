@@ -97,10 +97,25 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with TickerProvider
     setState(() => _busy = true);
     try {
       await SanctuarySupabaseService().signInWithGoogle();
-      final user = SanctuarySupabaseService().currentUser;
-      if (user != null && mounted) {
-        widget.onAuthenticated();
+      // Browser OAuth and a cancelled picker return without a session.
+      if (SanctuarySupabaseService().currentUser == null) return;
+      if (await SanctuarySupabaseService().needsMfaStepUp()) {
+        if (!mounted) return;
+        final verified = await showMfaChallenge(context);
+        if (!verified) {
+          await SanctuarySupabaseService().signOut();
+          _showMessage(error: 'Sign-in cancelled: the two-step code is required for this account.');
+          return;
+        }
       }
+      if (await SanctuarySupabaseService().isAppAdmin()) {
+        LocalStore().writeBool('is_admin_session', true);
+        if (mounted && widget.onAdminAuthenticated != null) {
+          widget.onAdminAuthenticated!();
+          return;
+        }
+      }
+      if (mounted) widget.onAuthenticated();
     } catch (e) {
       _showMessage(error: _friendly(e));
     } finally {
