@@ -21,6 +21,8 @@ import '../../../core/widgets/app_toast_engine.dart';
 import 'sanctuary_timeline.dart';
 import '../../../core/luxury/wax_melt_compression_ritual.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/motion/craft_host.dart';
+import '../../../core/services/cloud_sync_service.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/systems/aesthetic_audio_service.dart';
 import '../../../core/services/device_notification_service.dart';
@@ -815,8 +817,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 800),
-                  child: SingleChildScrollView(
-                    physics: SanctuaryMotionEngine.fluidPhysics,
+                  child: FlipbookRefresh(
+                    onRefresh: CloudSyncService().syncNow,
+                    child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(parent: SanctuaryMotionEngine.fluidPhysics),
                     padding: EdgeInsets.fromLTRB(
                       isWide ? 36 : 18,
                       16,
@@ -832,6 +836,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       expensesState: expensesState,
                     ),
                   ),
+                  ),
                 ),
               );
             }
@@ -839,8 +844,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1380),
-                child: SingleChildScrollView(
-                  physics: SanctuaryMotionEngine.fluidPhysics,
+                child: FlipbookRefresh(
+                  onRefresh: CloudSyncService().syncNow,
+                  child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(parent: SanctuaryMotionEngine.fluidPhysics),
                   padding: EdgeInsets.fromLTRB(
                     isWide ? 36 : 18,
                     16,
@@ -1084,6 +1091,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                     ].revealed(style: RevealStyle.deal),
                   ),
+                ),
                 ),
               ),
             );

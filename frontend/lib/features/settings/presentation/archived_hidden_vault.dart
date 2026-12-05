@@ -1,4 +1,6 @@
 import 'dart:convert';
+import '../../../core/motion/craft_bus.dart';
+import '../../../core/motion/craft_host.dart';
 import 'package:flutter/material.dart';
 import 'package:notteodo/core/widgets/card_kit.dart' show cardDockClearance;
 import 'package:flutter/services.dart';
@@ -107,6 +109,7 @@ class _ArchivedHiddenVaultState extends ConsumerState<ArchivedHiddenVault> {
       );
       if (didAuth && mounted) {
         SanctuaryHapticEngine.celebration();
+        playCraftCue(context, CraftCue.safeDial);
         setState(() {
           _unlocked = true;
           _errorText = null;
@@ -139,6 +142,7 @@ class _ArchivedHiddenVaultState extends ConsumerState<ArchivedHiddenVault> {
       if (nextPin.length == 4) {
         if (nextPin == correctPin) {
           SanctuaryHapticEngine.sealImpression();
+          playCraftCue(context, CraftCue.safeDial);
           setState(() {
             _unlocked = true;
             _errorText = null;

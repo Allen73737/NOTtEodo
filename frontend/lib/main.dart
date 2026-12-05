@@ -19,6 +19,7 @@ import 'core/services/cloud_sync_service.dart';
 import 'core/services/local_store.dart';
 import 'core/editorial/editorial_chrome.dart';
 import 'core/rewards/rewards_host.dart';
+import 'core/motion/craft_host.dart';
 import 'core/editorial/editorial_mode.dart';
 import 'core/services/media_backup_service.dart';
 import 'core/services/auto_backup_service.dart';
@@ -1141,7 +1142,8 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
     final editorial = ref
         .watch(appSettingsProvider.select((s) => s.cardStyle == 'editorial'));
 
-    return RewardsHost(
+    return CraftHost(
+        child: RewardsHost(
         child: PopScope(
       key: const ValueKey('sanctuary_shell_pop_scope'),
       canPop: false,
@@ -1209,7 +1211,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
           ),
         ),
       ),
-    ));
+    )));
   }
 
   Widget _buildDesktopLayout(Color headerTextColor) {

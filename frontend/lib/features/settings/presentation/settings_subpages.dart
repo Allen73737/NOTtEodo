@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../../core/motion/craft_bus.dart';
+import '../../../core/motion/craft_host.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'account_deletion.dart';
@@ -2460,7 +2462,15 @@ class SyncSettingsSubpage extends ConsumerWidget {
                         )
                       else if (cloud.isConnectedToCloud)
                         OutlinedButton.icon(
-                          onPressed: status.phase == SyncPhase.syncing ? null : () => CloudSyncService().syncNow(),
+                          onPressed: status.phase == SyncPhase.syncing
+                              ? null
+                              : () async {
+                                  await CloudSyncService().syncNow();
+                                  // The envelope goes in the postbox once the sync lands.
+                                  if (context.mounted && CloudSyncService().status.value.phase == SyncPhase.idle) {
+                                    playCraftCue(context, CraftCue.postbox);
+                                  }
+                                },
                           icon: const Icon(LucideIcons.refreshCw, size: 14),
                           label: const Text('Sync now'),
                         ),

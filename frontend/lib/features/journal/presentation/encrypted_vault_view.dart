@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/motion/craft_bus.dart';
+import '../../../core/motion/craft_host.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -67,6 +69,7 @@ class _EncryptedVaultViewState extends ConsumerState<EncryptedVaultView> {
     final result = await LocalStore().verifyPin(_enteredPin);
     if (!mounted) return;
     if (result == PinResult.unlocked) {
+      playCraftCue(context, CraftCue.safeDial);
       setState(() => _isUnlocked = true);
     } else {
       HapticFeedback.heavyImpact();

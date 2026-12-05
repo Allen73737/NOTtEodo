@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/motion/craft_bus.dart';
+import '../../../core/motion/craft_host.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -178,7 +180,7 @@ class LookAndFeelPage extends ConsumerWidget {
 
         const EditorialSectionLabel('Feel'),
         toggle('Calm motion', 'Fewer and shorter animations.', s.reducedMotion, n.setReducedMotion),
-        toggle('Tactile ceremonies', 'Paper bills, plane dispatches, wax seals, passport stamps and scan beams.', p.tactileCeremonies, (v) => setUi('tactileCeremonies', v)),
+        toggle('Tactile ceremonies', 'Paper bills, plane dispatches, wax seals, stamps, ink ticks, crumpled paper and the other desk-top moments.', p.tactileCeremonies, (v) => setUi('tactileCeremonies', v)),
         toggle('Swipe actions', 'Swipe right to finish, left to delete.', p.swipeActions, (v) => setUi('swipeActions', v)),
         toggle('Ask before deleting', 'Confirm a swipe that deletes.', p.confirmDeletes, (v) => setUi('confirmDeletes', v)),
         toggle('Celebrate wins', 'A small moment when you finish a habit or a day.', p.celebrate, (v) => setUi('celebrate', v)),
@@ -287,6 +289,40 @@ class LookAndFeelPage extends ConsumerWidget {
                 subtitle: 'Added to personal lookbook',
               ),
             ),
+            for (final (label, event) in const [
+              ('Ink tick', CraftEvent(CraftCue.inkTick)),
+              ('Done stamp', CraftEvent(CraftCue.doneStamp, label: 'All clear today')),
+              ('Sticky peel', CraftEvent(CraftCue.stickyPeel)),
+              ('Calendar tear', CraftEvent(CraftCue.calendarTear, stage: 14, label: '15')),
+              ('Card flight', CraftEvent(CraftCue.cardFly, label: 'Tomorrow')),
+              ('Typewriter', CraftEvent(CraftCue.typewriter, label: 'Morning pages')),
+              ('Folder tuck', CraftEvent(CraftCue.folderTuck, label: 'Ideas')),
+              ('Push-pin', CraftEvent(CraftCue.pushPin)),
+              ('Sprout', CraftEvent(CraftCue.sprout, stage: 4)),
+              ('Bloom', CraftEvent(CraftCue.bloom, stage: 7)),
+              ('Hole punch', CraftEvent(CraftCue.holePunch, stage: 6)),
+              ('Abacus bead', CraftEvent(CraftCue.abacusBead, stage: 5)),
+              ('Polaroid', CraftEvent(CraftCue.polaroid, label: 'Kyoto, spring')),
+              ('Washi tape', CraftEvent(CraftCue.washiTape)),
+              ('Pressed flower', CraftEvent(CraftCue.pressedFlower, label: 'Grateful', mood: 'Grateful')),
+              ('Ink blot', CraftEvent(CraftCue.inkBlot, label: 'Calm', mood: 'Calm')),
+              ('Coin jar', CraftEvent(CraftCue.coinJar, fraction: 0.62)),
+              ('Budget gauge', CraftEvent(CraftCue.budgetGauge, fraction: 1.08)),
+              ('Shredder', CraftEvent(CraftCue.shredder)),
+              ('Tote bag', CraftEvent(CraftCue.toteBag, stage: 3)),
+              ('Hanger', CraftEvent(CraftCue.hangerSwing)),
+              ('Worn tag', CraftEvent(CraftCue.tagPunch, stage: 4)),
+              ('Map pin', CraftEvent(CraftCue.mapPin, label: 'Lisbon')),
+              ('Boarding pass', CraftEvent(CraftCue.boardingPass, label: 'Lisbon')),
+              ('Crumple', CraftEvent(CraftCue.crumple)),
+              ('Restore', CraftEvent(CraftCue.uncrumple)),
+              ('Postbox', CraftEvent(CraftCue.postbox)),
+              ('Padlock', CraftEvent(CraftCue.padlock)),
+              ('Safe dial', CraftEvent(CraftCue.safeDial)),
+              ('Library card', CraftEvent(CraftCue.libraryCard, label: 'Allen')),
+              ('Flip-book', CraftEvent(CraftCue.flipbook)),
+            ])
+              EditorialAction(label: label, muted: !p.tactileCeremonies, onTap: () => playCraft(context, event)),
           ],
         ),
 

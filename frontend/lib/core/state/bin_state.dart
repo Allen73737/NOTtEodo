@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app_settings.dart';
 import '../enterprise/audit_ledger_engine.dart';
+import '../motion/craft_bus.dart';
 import '../services/local_store.dart';
 import '../utils/date_labels.dart';
 import '../widgets/app_toast_engine.dart';
@@ -254,6 +255,11 @@ class BinNotifier extends StateNotifier<List<BinEntry>> {
       entry,
       ...state.where((e) => e.id != entry.id && now.difference(e.deletedAt) < retention),
     ];
+    CraftBus.emit(switch (entry.kind) {
+      BinKind.task => CraftCue.stickyPeel,
+      BinKind.expense => CraftCue.shredder,
+      _ => CraftCue.crumple,
+    });
     AppToastEngine().notify(
       title: 'Moved to Bin',
       message: '"${entry.title}" can be restored for 30 days.',
@@ -268,6 +274,7 @@ class BinNotifier extends StateNotifier<List<BinEntry>> {
     final entry = _find(id);
     if (entry == null) return;
     state = state.where((e) => e.id != id).toList();
+    CraftBus.emit(CraftCue.uncrumple);
 
     switch (entry.kind) {
       case BinKind.note:

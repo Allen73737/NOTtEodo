@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../core/motion/craft_bus.dart';
+import '../../../core/motion/craft_host.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -119,6 +121,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with WidgetsBindi
           _checking = false;
           _unlocked = true;
         });
+        playCraftCue(context, CraftCue.padlock);
         await Future.delayed(const Duration(milliseconds: 620));
         if (mounted) widget.onUnlocked();
         return;
@@ -163,6 +166,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> with WidgetsBindi
         _checking = false;
         _unlocked = true;
       });
+      playCraftCue(context, CraftCue.padlock);
       await Future.delayed(const Duration(milliseconds: 620));
       if (mounted) widget.onUnlocked();
     } else {

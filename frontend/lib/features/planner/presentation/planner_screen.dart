@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/motion/craft_bus.dart';
+import '../../../core/motion/craft_host.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -37,10 +39,16 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
   DateTime get _weekStart => _selectedDay.subtract(Duration(days: _selectedDay.weekday - 1));
 
-  void _shiftWeek(int weeks) => setState(() {
-        _selectedDay = _selectedDay.add(Duration(days: 7 * weeks));
-        _selectedHour = null;
-      });
+  void _shiftWeek(int weeks) => _selectDay(_selectedDay.add(Duration(days: 7 * weeks)));
+
+  /// Moving forward tears the old day off the desk calendar.
+  void _selectDay(DateTime day) {
+    if (day.isAfter(_selectedDay)) playCraftCue(context, CraftCue.calendarTear, stage: _selectedDay.day, label: '${day.day}');
+    setState(() {
+      _selectedDay = day;
+      _selectedHour = null;
+    });
+  }
 
   void _newEvent({int? hour}) {
     final now = DateTime.now();
@@ -199,10 +207,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                               child: Pressable(
                                 pressedScale: 0.9,
                                 hoverLift: 0,
-                                onTap: () => setState(() {
-                                  _selectedDay = day;
-                                  _selectedHour = null;
-                                }),
+                                onTap: () => _selectDay(day),
                                 child: Column(
                                   children: [
                                     Text(DateFormat('E').format(day).substring(0, 1), style: c.meta.copyWith(fontSize: 12)),

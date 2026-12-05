@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../enterprise/audit_ledger_engine.dart';
+import '../motion/craft_bus.dart';
 import '../rewards/reward_bus.dart';
 import '../services/local_store.dart';
 import '../services/widget_sync_service.dart';
@@ -1437,6 +1438,7 @@ class NotesNotifier extends PersistedListNotifier<NoteItem> {
       metadata: {'title': newNote.title, 'space': newNote.space},
     );
     RewardBus.emit(RewardAction.note);
+    CraftBus.emit(CraftCue.typewriter, label: newNote.title);
     return newNote;
   }
 
@@ -1452,6 +1454,12 @@ class NotesNotifier extends PersistedListNotifier<NoteItem> {
     bool clearAudioAttachment = false,
     int? audioAttachmentDuration,
   }) {
+    final before = state.where((n) => n.id == id).firstOrNull;
+    if (before != null && coverUrl != null && coverUrl.isNotEmpty && coverUrl != before.coverUrl) {
+      CraftBus.emit(CraftCue.polaroid, label: title ?? before.title);
+    } else if (before != null && space != null && space.isNotEmpty && space != before.space) {
+      CraftBus.emit(CraftCue.folderTuck, label: space);
+    }
     state = state.map((n) {
       if (n.id != id) return n;
       return n.copyWith(
@@ -1494,6 +1502,7 @@ class NotesNotifier extends PersistedListNotifier<NoteItem> {
 
   void togglePin(String id) {
     state = state.map((n) => n.id == id ? n.copyWith(isPinned: !n.isPinned) : n).toList();
+    if (state.any((n) => n.id == id && n.isPinned)) CraftBus.emit(CraftCue.pushPin);
   }
 
   /// Names of the groups made by hand, in the order they were first used.
@@ -1504,6 +1513,9 @@ class NotesNotifier extends PersistedListNotifier<NoteItem> {
   void setGroup(Iterable<String> ids, String? group) {
     final targets = ids.toSet();
     final name = group?.trim();
+    if (name != null && name.isNotEmpty && state.any((n) => targets.contains(n.id) && n.group != name)) {
+      CraftBus.emit(CraftCue.folderTuck, label: name);
+    }
     state = [
       for (final n in state)
         if (targets.contains(n.id)) n.copyWith(group: name, clearGroup: name == null || name.isEmpty) else n,
@@ -1632,6 +1644,10 @@ class TasksNotifier extends PersistedListNotifier<TaskItem> {
     bool clearDueAt = false,
     TaskRepeat? repeat,
   }) {
+    final before = state.where((t) => t.id == id).firstOrNull?.dueAt;
+    if (dueAt != null && !clearDueAt && (before == null || DateLabels.dayKey(before) != DateLabels.dayKey(dueAt))) {
+      CraftBus.emit(CraftCue.cardFly, label: _dayLabel(dueAt));
+    }
     state = state
         .map((t) => t.id == id
             ? t.copyWith(
@@ -1680,7 +1696,22 @@ class TasksNotifier extends PersistedListNotifier<TaskItem> {
       resource: id,
     );
     _syncWidget();
-    if (nowDone) RewardBus.emit(RewardAction.taskDone);
+    if (nowDone) {
+      RewardBus.emit(RewardAction.taskDone);
+      final now = DateTime.now();
+      final endOfDay = DateTime(now.year, now.month, now.day + 1);
+      final clear = !next.any((t) => !t.completed && (t.dueAt == null || t.dueAt!.isBefore(endOfDay)));
+      CraftBus.emit(clear ? CraftCue.doneStamp : CraftCue.inkTick, label: clear ? 'All clear today' : null);
+    }
+  }
+
+  static String _dayLabel(DateTime d) {
+    final today = DateTime.now();
+    final days = DateTime(d.year, d.month, d.day).difference(DateTime(today.year, today.month, today.day)).inDays;
+    if (days == 0) return 'Today';
+    if (days == 1) return 'Tomorrow';
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return '${names[d.weekday - 1]} ${d.day}';
   }
 
   void deleteTask(String id) {
@@ -1845,7 +1876,22 @@ class ExpensesNotifier extends StateNotifier<ExpensesState> {
       originalAmount: originalAmount,
     );
     final sorted = [newExpense, ...state.expenses]..sort((a, b) => b.spentAt.compareTo(a.spentAt));
+    final budget = _ref?.read(appSettingsProvider).monthlyBudget;
+    double monthSpend() {
+      final now = DateTime.now();
+      return state.expenses
+          .where((e) => e.spentAt.year == now.year && e.spentAt.month == now.month)
+          .fold(0.0, (sum, e) => sum + e.amount);
+    }
+
+    final spentBefore = budget != null && budget > 0 ? monthSpend() : 0.0;
     state = state.copyWith(expenses: sorted);
+    if (budget != null && budget > 0) {
+      final spentAfter = monthSpend();
+      if (spentBefore <= budget && spentAfter > budget) {
+        CraftBus.emit(CraftCue.budgetGauge, fraction: spentAfter / budget, label: 'OVER BUDGET');
+      }
+    }
 
     AuditLedgerEngine().recordEvent(
       actorId: 'CURATOR',
@@ -2112,6 +2158,10 @@ class SavingsGoalsNotifier extends PersistedListNotifier<SavingsGoalItem> {
       for (final g in state)
         g.id == id ? g.copyWith(saved: (g.saved + delta).clamp(0.0, double.infinity)) : g,
     ];
+    final goal = state.where((g) => g.id == id).firstOrNull;
+    if (delta > 0 && goal != null && goal.target > 0 && goal.saved < goal.target) {
+      CraftBus.emit(CraftCue.coinJar, fraction: goal.saved / goal.target, label: goal.title);
+    }
   }
 
   void deleteGoal(String id) {
@@ -2149,8 +2199,26 @@ static List<HabitItem> _seed() => const [];
       }
       return h.copyWith(completedDays: days);
     }).toList();
-    if (justCompleted) RewardBus.emit(RewardAction.habitDone);
+    if (justCompleted) {
+      RewardBus.emit(RewardAction.habitDone);
+      _growCue(id, counted: false);
+    }
     return justCompleted;
+  }
+
+  /// A plant stage per day of streak, blooming every seventh day; counted habits
+  /// punch a daily card instead.
+  void _growCue(String id, {required bool counted}) {
+    final habit = state.where((h) => h.id == id).firstOrNull;
+    if (habit == null) return;
+    final streak = habit.streak;
+    if (streak > 0 && streak % 7 == 0) {
+      CraftBus.emit(CraftCue.bloom, stage: 7, label: habit.title);
+    } else if (counted) {
+      CraftBus.emit(CraftCue.holePunch, stage: ((streak - 1) % 10) + 1, label: habit.title);
+    } else {
+      CraftBus.emit(CraftCue.sprout, stage: streak % 7, label: habit.title);
+    }
   }
 
   HabitItem addHabit({
@@ -2194,7 +2262,12 @@ static List<HabitItem> _seed() => const [];
     }
     edit(id, (h) => h.copyWith(counts: {...h.counts, key: after}, completedDays: days));
     final justCompleted = before < habit.target && after >= habit.target;
-    if (justCompleted) RewardBus.emit(RewardAction.habitDone);
+    if (justCompleted) {
+      RewardBus.emit(RewardAction.habitDone);
+      _growCue(id, counted: true);
+    } else if (by > 0 && after > before) {
+      CraftBus.emit(CraftCue.abacusBead, stage: after);
+    }
     return justCompleted;
   }
 
@@ -2245,6 +2318,10 @@ class ShoppingNotifier extends PersistedListNotifier<ShoppingItem> {
 
   void toggleItem(String id) {
     state = state.map((i) => i.id == id ? i.copyWith(checked: !i.checked) : i).toList();
+    final checked = state.where((i) => i.checked).length;
+    if (state.any((i) => i.id == id && i.checked) && checked < state.length) {
+      CraftBus.emit(CraftCue.toteBag, stage: checked);
+    }
   }
 
   void setQuantity(String id, int quantity) => edit(id, (i) => i.copyWith(quantity: quantity.clamp(1, 999)));
@@ -2318,6 +2395,7 @@ class WardrobeNotifier extends PersistedListNotifier<WardrobeOutfit> {
     );
     state = [newOutfit, ...state];
     RewardBus.emit(RewardAction.outfit);
+    CraftBus.emit(CraftCue.hangerSwing, label: newOutfit.title);
     return newOutfit;
   }
 
@@ -2344,6 +2422,8 @@ class WardrobeNotifier extends PersistedListNotifier<WardrobeOutfit> {
       days.sort();
       return o.copyWith(wornDays: days);
     });
+    final worn = state.where((o) => o.id == id).firstOrNull?.wornDays;
+    if (worn != null && worn.contains(key)) CraftBus.emit(CraftCue.tagPunch, stage: worn.length);
   }
 
   void setCost(String id, double cost) => edit(id, (o) => o.copyWith(cost: cost < 0 ? 0 : cost));
@@ -2392,6 +2472,7 @@ class TravelNotifier extends PersistedListNotifier<TravelTrip> {
     final sorted = [newTrip, ...state]..sort(_byStart);
     state = sorted;
     RewardBus.emit(RewardAction.trip);
+    CraftBus.emit(CraftCue.mapPin, label: destination.isNotEmpty ? destination : title);
     return newTrip;
   }
 
@@ -2440,6 +2521,14 @@ class TravelNotifier extends PersistedListNotifier<TravelTrip> {
       }
       return t;
     }).toList();
+    final trip = state.where((t) => t.id == tripId).firstOrNull;
+    if (trip != null &&
+        itemIndex < trip.packingChecked.length &&
+        trip.packingChecked[itemIndex] &&
+        trip.packingChecked.isNotEmpty &&
+        trip.packingChecked.every((c) => c)) {
+      CraftBus.emit(CraftCue.boardingPass, label: trip.destination.isNotEmpty ? trip.destination : trip.title);
+    }
   }
 
   void addPackingItem(String tripId, String item) {
@@ -2518,10 +2607,15 @@ class JournalNotifier extends PersistedListNotifier<MemoirItem> {
     );
     state = [newMemoir, ...state];
     RewardBus.emit(RewardAction.journal);
+    if (!isPrivate) CraftBus.emit(CraftCue.pressedFlower, label: mood, mood: mood);
     return newMemoir;
   }
 
   void updateMemoir(String id, {String? title, String? excerpt, String? mood, bool? isPrivate}) {
+    final before = state.where((m) => m.id == id).firstOrNull;
+    if (before != null && mood != null && mood.isNotEmpty && mood != before.mood) {
+      CraftBus.emit(CraftCue.inkBlot, label: mood, mood: mood);
+    }
     state = state
         .map((m) => m.id == id ? m.copyWith(title: title, excerpt: excerpt, mood: mood, isPrivate: isPrivate) : m)
         .toList();
@@ -2570,6 +2664,10 @@ class BudgetEnvelopesNotifier extends PersistedListNotifier<BudgetEnvelopeItem> 
   Map<String, dynamic> encode(BudgetEnvelopeItem item) => item.toJson();
 
   void addExpenseToEnvelope(String id, double amount) {
+    final env = state.where((e) => e.id == id).firstOrNull;
+    if (env != null && env.allocated > 0 && env.spent <= env.allocated && env.spent + amount > env.allocated) {
+      CraftBus.emit(CraftCue.budgetGauge, fraction: (env.spent + amount) / env.allocated, label: '${env.name.toUpperCase()} OVER');
+    }
     state = state.map((env) {
       if (env.id == id) {
         return BudgetEnvelopeItem(
@@ -2645,6 +2743,7 @@ class MoodboardNotifier extends PersistedListNotifier<MoodboardPin> {
     final pin = MoodboardPin(id: newId(), title: title, imageUrl: imageUrl, note: note);
     state = [pin, ...state];
     RewardBus.emit(RewardAction.pin);
+    CraftBus.emit(CraftCue.washiTape, label: title);
     return pin;
   }
 

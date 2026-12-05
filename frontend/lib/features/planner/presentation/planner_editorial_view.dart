@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/motion/craft_bus.dart';
+import '../../../core/motion/craft_host.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -28,7 +30,13 @@ class _PlannerEditorialViewState extends ConsumerState<PlannerEditorialView> {
 
   DateTime get _weekStart => _day.subtract(Duration(days: _day.weekday - 1));
 
-  void _shiftWeek(int weeks) => setState(() => _day = DateTime(_day.year, _day.month, _day.day + 7 * weeks));
+  void _shiftWeek(int weeks) => _selectDay(DateTime(_day.year, _day.month, _day.day + 7 * weeks));
+
+  /// Moving forward tears the old day off the desk calendar.
+  void _selectDay(DateTime day) {
+    if (day.isAfter(_day)) playCraftCue(context, CraftCue.calendarTear, stage: _day.day, label: '${day.day}');
+    setState(() => _day = day);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +81,7 @@ class _PlannerEditorialViewState extends ConsumerState<PlannerEditorialView> {
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
                             HapticFeedback.selectionClick();
-                            setState(() => _day = d);
+                            _selectDay(d);
                           },
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),

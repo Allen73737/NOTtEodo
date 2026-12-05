@@ -603,6 +603,10 @@ class MainActivity : FlutterFragmentActivity() {
                         playWaxSealSound()
                         result.success(true)
                     }
+                    "playCraftSound" -> {
+                        playCraftSound(call.argument<String>("id") ?: "")
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -1547,6 +1551,158 @@ class MainActivity : FlutterFragmentActivity() {
             } else 0.0
             val latch = sin(2.0 * PI * 180.0 * t) * exp(-t * 48.0) * 0.28
             bell1 + bell2 + latch
+        }
+    }
+
+    /// Short synthesized foley for the craft flourishes (ink, paper, wood, brass).
+    private fun playCraftSound(id: String) {
+        var rng = (id.hashCode().toLong() and 0xFFFFFFFFL) or 1L
+        fun noise(): Double {
+            rng = (rng * 1664525L + 1013904223L) and 0xFFFFFFFFL
+            return ((rng shr 16).toInt() / 32768.0) - 1.0
+        }
+        fun tone(f: Double, t: Double, decay: Double) = sin(2.0 * PI * f * t) * exp(-t * decay)
+        fun after(t: Double, at: Double, body: (Double) -> Double) = if (t >= at) body(t - at) else 0.0
+
+        when (id) {
+            // Nib scratch then a soft lift.
+            "tick" -> playSynthesizedPcm(200) { _, t, _ ->
+                val scratch = noise() * (if (t < 0.12) sin(t / 0.12 * PI) else 0.0) * 0.22
+                scratch + after(t, 0.11) { tone(1320.0, it, 40.0) * 0.18 }
+            }
+            // Rubber stamp: low slam, crisp pad, little bounce.
+            "stamp" -> playSynthesizedPcm(280) { _, t, _ ->
+                tone((120.0 - t * 200.0).coerceAtLeast(45.0), t, 30.0) * 0.85 + noise() * exp(-t * 60.0) * 0.32 +
+                    after(t, 0.1) { tone(300.0, it, 45.0) * 0.28 }
+            }
+            // Adhesive peel: rising crackle then a flutter.
+            "peel" -> playSynthesizedPcm(380) { _, t, _ ->
+                val crackle = if (t < 0.22) noise() * (t / 0.22) * 0.3 * (if (noise() > 0.6) 1.0 else 0.35) else 0.0
+                crackle + after(t, 0.22) { noise() * exp(-it * 18.0) * 0.12 * (0.5 + 0.5 * sin(2.0 * PI * 26.0 * it)) }
+            }
+            // Paper tear along perforations.
+            "tear" -> playSynthesizedPcm(360) { _, t, _ ->
+                val env = if (t < 0.28) sin(t / 0.28 * PI) else 0.0
+                noise() * env * 0.36 * (0.6 + 0.4 * sin(2.0 * PI * 90.0 * t))
+            }
+            // Paper card landing.
+            "thud" -> playSynthesizedPcm(260) { _, t, _ ->
+                val whoosh = if (t < 0.16) noise() * sin(t / 0.16 * PI) * 0.14 else 0.0
+                whoosh + after(t, 0.16) { tone(95.0, it, 28.0) * 0.6 + noise() * exp(-it * 70.0) * 0.18 }
+            }
+            // Four typewriter key strikes and the carriage bell.
+            "typewriter" -> playSynthesizedPcm(900) { _, t, _ ->
+                var v = 0.0
+                for (k in 0 until 4) v += after(t, k * 0.11) { noise() * exp(-it * 90.0) * 0.4 + tone(180.0, it, 60.0) * 0.3 }
+                v + after(t, 0.56) { tone(2093.0, it, 7.0) * 0.32 + tone(4186.0, it, 11.0) * 0.12 }
+            }
+            // Manila folder slide.
+            "folder" -> playSynthesizedPcm(320) { _, t, _ ->
+                val slide = if (t < 0.24) noise() * sin(t / 0.24 * PI) * 0.18 else 0.0
+                slide + after(t, 0.24) { tone(140.0, it, 40.0) * 0.4 }
+            }
+            // Push-pin into cork.
+            "pin" -> playSynthesizedPcm(220) { _, t, _ ->
+                tone(900.0, t, 70.0) * 0.25 + after(t, 0.03) { tone(160.0, it, 35.0) * 0.5 + noise() * exp(-it * 80.0) * 0.2 }
+            }
+            // Soft rising chime for growth; brighter for a bloom.
+            "sprout", "bloom" -> {
+                val notes = if (id == "bloom") doubleArrayOf(523.25, 659.25, 783.99, 1046.5) else doubleArrayOf(587.33, 880.0)
+                playSynthesizedPcm(if (id == "bloom") 820 else 460) { _, t, _ ->
+                    var v = 0.0
+                    for ((i, f) in notes.withIndex()) v += after(t, i * 0.09) { tone(f, it, 6.5) * 0.24 }
+                    v
+                }
+            }
+            // Hole punch: spring clunk and the chad falling.
+            "punch" -> playSynthesizedPcm(300) { _, t, _ ->
+                tone(210.0, t, 38.0) * 0.55 + noise() * exp(-t * 90.0) * 0.3 + after(t, 0.2) { tone(2400.0, it, 60.0) * 0.08 }
+            }
+            // Wooden abacus bead click.
+            "bead" -> playSynthesizedPcm(180) { _, t, _ ->
+                tone(1150.0, t, 55.0) * 0.4 + tone(1720.0, t, 70.0) * 0.2 + noise() * exp(-t * 140.0) * 0.15
+            }
+            // Instant camera shutter and the print feeding out.
+            "shutter" -> playSynthesizedPcm(620) { _, t, _ ->
+                val click = noise() * exp(-t * 120.0) * 0.45 + after(t, 0.05) { noise() * exp(-it * 120.0) * 0.3 }
+                val motor = if (t in 0.12..0.5) sin(2.0 * PI * 140.0 * t) * 0.12 * (0.6 + 0.4 * noise()) else 0.0
+                click + motor
+            }
+            // Washi tape pulled off the roll.
+            "tape" -> playSynthesizedPcm(340) { _, t, _ ->
+                val env = if (t < 0.3) sin(t / 0.3 * PI) else 0.0
+                noise() * env * 0.24 * (0.5 + 0.5 * sin(2.0 * PI * 140.0 * t))
+            }
+            // Book closing on a pressed leaf.
+            "page" -> playSynthesizedPcm(420) { _, t, _ ->
+                val riffle = if (t < 0.24) noise() * sin(t / 0.24 * PI) * 0.16 else 0.0
+                riffle + after(t, 0.24) { tone(82.0, it, 22.0) * 0.55 + noise() * exp(-it * 60.0) * 0.12 }
+            }
+            // Watercolour bloom: a soft airy swell.
+            "blot" -> playSynthesizedPcm(520) { _, t, _ ->
+                noise() * sin(t / 0.52 * PI) * 0.08 + tone(392.0, t, 5.0) * 0.12 + tone(587.33, t, 6.0) * 0.08
+            }
+            // Coins into a glass jar.
+            "jar" -> playSynthesizedPcm(620) { _, t, _ ->
+                var v = 0.0
+                for ((i, f) in doubleArrayOf(2637.0, 3135.96, 2349.3).withIndex()) {
+                    v += after(t, 0.07 + i * 0.12) { tone(f, it, 14.0) * 0.3 + tone(f * 1.5, it, 20.0) * 0.12 }
+                }
+                v + tone(1760.0, t, 9.0) * 0.06
+            }
+            // Gauge needle swing and a warning tick.
+            "gauge" -> playSynthesizedPcm(520) { _, t, _ ->
+                val sweep = if (t < 0.3) sin(2.0 * PI * (220.0 + t * 500.0) * t) * 0.12 else 0.0
+                sweep + after(t, 0.3) { tone(880.0, it, 30.0) * 0.32 } + after(t, 0.42) { tone(880.0, it, 30.0) * 0.26 }
+            }
+            // Paper shredder motor grind.
+            "shred" -> playSynthesizedPcm(760) { _, t, _ ->
+                val env = if (t < 0.7) minOf(1.0, t / 0.05) * minOf(1.0, (0.7 - t) / 0.1) else 0.0
+                (sin(2.0 * PI * 110.0 * t) * 0.2 + noise() * 0.26 * (0.5 + 0.5 * sin(2.0 * PI * 38.0 * t))) * env
+            }
+            // Canvas tote rustle and settle.
+            "rustle" -> playSynthesizedPcm(340) { _, t, _ ->
+                val env = if (t < 0.22) sin(t / 0.22 * PI) else 0.0
+                noise() * env * 0.18 + after(t, 0.2) { tone(120.0, it, 35.0) * 0.3 }
+            }
+            // Hanger on a rail: metal clink with a faint wobble.
+            "hanger" -> playSynthesizedPcm(520) { _, t, _ ->
+                tone(1480.0, t, 9.0) * 0.22 * (0.8 + 0.2 * sin(2.0 * PI * 7.0 * t)) + tone(2217.0, t, 14.0) * 0.1 + noise() * exp(-t * 110.0) * 0.2
+            }
+            // Paper crumple and the toss into the basket.
+            "crumple" -> playSynthesizedPcm(640) { _, t, _ ->
+                val crinkle = if (t < 0.3) noise() * 0.3 * (if (noise() > 0.3) 1.0 else 0.25) * sin(t / 0.3 * PI) else 0.0
+                crinkle + after(t, 0.52) { tone(150.0, it, 30.0) * 0.35 + noise() * exp(-it * 70.0) * 0.12 }
+            }
+            // Smoothing paper back out.
+            "uncrumple" -> playSynthesizedPcm(420) { _, t, _ ->
+                val env = if (t < 0.3) sin(t / 0.3 * PI) else 0.0
+                noise() * env * 0.16 + after(t, 0.28) { tone(1046.5, it, 14.0) * 0.16 }
+            }
+            // Envelope in the postbox and the flag flipping up.
+            "mail" -> playSynthesizedPcm(560) { _, t, _ ->
+                val slide = if (t < 0.2) noise() * sin(t / 0.2 * PI) * 0.16 else 0.0
+                slide + after(t, 0.2) { tone(170.0, it, 30.0) * 0.4 } + after(t, 0.38) { tone(1318.5, it, 22.0) * 0.26 }
+            }
+            // Brass padlock shackle springing open.
+            "unlock" -> playSynthesizedPcm(320) { _, t, _ ->
+                tone(1900.0, t, 50.0) * 0.3 + noise() * exp(-t * 130.0) * 0.3 + after(t, 0.08) { tone(620.0, it, 26.0) * 0.32 }
+            }
+            // Safe dial ratchet then the bolt.
+            "dial" -> playSynthesizedPcm(700) { _, t, _ ->
+                var v = 0.0
+                for (k in 0 until 8) v += after(t, k * 0.05) { tone(2600.0, it, 160.0) * 0.18 + noise() * exp(-it * 200.0) * 0.12 }
+                v + after(t, 0.48) { tone(110.0, it, 18.0) * 0.55 + tone(440.0, it, 30.0) * 0.18 }
+            }
+            // Library date stamp with a felt pad.
+            "card" -> playSynthesizedPcm(320) { _, t, _ ->
+                tone(160.0, t, 34.0) * 0.6 + noise() * exp(-t * 70.0) * 0.25 + after(t, 0.14) { tone(784.0, it, 20.0) * 0.18 }
+            }
+            // Flip-book riffle.
+            "flip" -> playSynthesizedPcm(520) { _, t, _ ->
+                noise() * 0.2 * (0.5 + 0.5 * sin(2.0 * PI * 24.0 * t)).let { it * it } * sin(t / 0.52 * PI)
+            }
+            else -> {}
         }
     }
 

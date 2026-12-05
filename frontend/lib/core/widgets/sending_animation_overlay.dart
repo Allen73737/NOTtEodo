@@ -65,6 +65,14 @@ class AppSoundFx {
       await _channel.invokeMethod<void>('playSealSound');
     } catch (_) {}
   }
+
+  /// One of the craft flourish sounds (tick, peel, tear, typewriter, crumple, ...).
+  static Future<void> playCraftSound(String id) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _channel.invokeMethod<void>('playCraftSound', {'id': id});
+    } catch (_) {}
+  }
 }
 
 /// Plays a crisp tactile sending / dispatch flight animation and sound before

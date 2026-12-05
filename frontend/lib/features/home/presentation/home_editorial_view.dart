@@ -7,6 +7,8 @@ import '../../../core/editorial/daily_edition_masthead.dart';
 import '../../../core/editorial/editorial_kit.dart';
 import '../../../core/motion/pinch_view_switcher.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/motion/craft_host.dart';
+import '../../../core/services/cloud_sync_service.dart';
 import '../../../core/services/local_store.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/state/sanctuary_state.dart';
@@ -121,7 +123,9 @@ class _HomeEditorialViewState extends ConsumerState<HomeEditorialView> {
     ];
 
     return PinchViewSwitcher(
-      child: EditorialPage(
+      child: FlipbookRefresh(
+        onRefresh: CloudSyncService().syncNow,
+        child: EditorialPage(
         kicker: DateFormat('EEEE d MMMM').format(now),
         title: name.isEmpty ? '${_greeting(now)}.' : '${_greeting(now)}, $name.',
         standfirst: summary.isEmpty ? 'Nothing pressing today.' : '${summary.join(', ')}.',
@@ -148,7 +152,7 @@ class _HomeEditorialViewState extends ConsumerState<HomeEditorialView> {
           ),
         ),
       ],
-    ));
+    )));
   }
 
   Widget _more(String label, int module) => Padding(

@@ -580,15 +580,15 @@ class SavingsGoalsPod extends ConsumerWidget {
                 ref.read(savingsGoalsProvider.notifier).contribute(goal.id, val);
                 final goalHit = (goal.saved + val) >= goal.target;
                 Navigator.pop(ctx);
-                await showVaultCoinCeremony(
-                  context,
-                  title: goal.title,
-                  amountText: '+${_money(val)}',
-                  badge: goalHit ? 'GOAL COMPLETE' : 'SAVED',
-                  subtitle: goalHit
-                      ? 'Target reached! Full reserve funded.'
-                      : 'Added ${_money(val)} toward ${_money(goal.target)}.',
-                );
+                if (goalHit) {
+                  await showVaultCoinCeremony(
+                    context,
+                    title: goal.title,
+                    amountText: '+${_money(val)}',
+                    badge: 'GOAL COMPLETE',
+                    subtitle: 'Target reached! Full reserve funded.',
+                  );
+                }
               }
             },
             child: const Text('Deposit'),

@@ -12,6 +12,7 @@ import '../../../core/performance/sanctuary_motion_engine.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/atelier_ceremony_animations.dart';
+import '../../../core/motion/craft_bus.dart';
 import '../../../core/widgets/entry_editor.dart';
 
 class WardrobeScreen extends ConsumerStatefulWidget {
@@ -115,13 +116,13 @@ class _WardrobeScreenState extends ConsumerState<WardrobeScreen> {
                             label: 'Save this look',
                             icon: LucideIcons.plus,
                             onTap: () async {
-                              ref.read(wardrobeProvider.notifier).addOutfit(
+                              CraftBus.hushed(() => ref.read(wardrobeProvider.notifier).addOutfit(
                                     title: rec.lookTitle,
                                     category: rec.ensemble,
                                     vibe: rec.occasion,
                                     tags: ['AI Suggested', 'Wardrobe'],
                                     previewIcon: 'sparkles',
-                                  );
+                                  ));
                               await showBoutiqueTagCeremony(
                                 context,
                                 title: rec.lookTitle,

@@ -13,6 +13,9 @@ abstract final class RewardBus {
 
   static Stream<RewardAction> get stream => _controller.stream;
 
+  /// True while [quietly] is running.
+  static bool get isMuted => _muted > 0;
+
   static void emit(RewardAction action) {
     if (_muted == 0) _controller.add(action);
   }

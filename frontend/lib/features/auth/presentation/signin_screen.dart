@@ -13,6 +13,8 @@ import '../../../core/widgets/bento_pod.dart';
 import '../../../core/widgets/card_kit.dart';
 import '../../../core/widgets/stitch_logo_widget.dart';
 import 'mfa_dialogs.dart';
+import '../../../core/motion/craft_bus.dart';
+import '../../../core/motion/craft_host.dart';
 import '../../../core/services/local_store.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
 import 'package:notteodo/core/editorial/view_style_glyph.dart';
@@ -115,12 +117,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with TickerProvider
           return;
         }
       }
+      _welcomeCard();
       if (mounted) widget.onAuthenticated();
     } catch (e) {
       _showMessage(error: _friendly(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Stamps a library card with the reader's name on a cloud sign-in.
+  void _welcomeCard() {
+    if (!mounted) return;
+    final user = SanctuarySupabaseService().currentUser;
+    final meta = user?.userMetadata ?? const {};
+    final name = (meta['full_name'] ?? meta['name'] ?? meta['display_name'] ?? user?.email?.split('@').first ?? 'Reader').toString();
+    playCraftCue(context, CraftCue.libraryCard, label: name);
   }
 
   Future<void> _handleForgotPassword() async {
@@ -214,6 +226,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with TickerProvider
           return;
         }
       }
+      if (!_isSignUp) _welcomeCard();
       if (mounted) widget.onAuthenticated();
     } catch (e) {
       _showMessage(error: _friendly(e));
