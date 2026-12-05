@@ -66,6 +66,7 @@
 [Admin AI Copilot (Architect)](#-sovereign-admin-ai-copilot-notteodo-architect) •
 [Local-First Security & Cryptography](#-local-first-security--cryptographic-ledger) •
 [120Hz Spring Dynamics](#-120hz-spring-dynamics--mid-flip-micro-haptics) •
+[Tactile Ceremonies & Craft Flourishes](#-tactile-ceremonies--craft-flourishes) •
 [Homescreen Widgets](#-aesthetic-pinterest-homescreen-widgets) •
 [Android System Integrations](#-android-system-level-integrations) •
 [The Color Palette](#-the-notteodo-palette) •
@@ -227,6 +228,8 @@ Whether you're jotting down quick ideas, organizing your day, splitting dinner b
 - ⏱️ **Focus Timer:** A peaceful Pomodoro timer with animated Breguet horological hands and ambient binaural soundscapes.
 - 📲 **Android System Integrations:** Android Share Target (`ACTION_SEND`), Quick Settings pull-down QS tile, launcher shortcuts, and themed Material You icons.
 - 🔒 **Safe & Private:** Your notes and data stay on your phone with AES-256 GCM encryption, an emergency offline recovery key, and optional private cloud sync.
+- ✨ **Tactile Ceremonies:** More than 35 small paper-and-ink animations with synthesized sound, from an ink tick on a finished task to a passport stamp when a trip ends.
+- 🔑 **Native Google Sign-In:** On Android and iOS, Google's own account picker opens inside the app, with no browser tab.
 
 <br/>
 
@@ -811,6 +814,37 @@ Every interaction inside NOTtEodo is calibrated to feel physical, responsive, an
 
 <br/>
 
+## ✨ Tactile Ceremonies & Craft Flourishes
+
+Everyday actions answer back with a small physical moment: paper, ink, brass and wood, each with its own synthesized sound and haptic. Quick ones (under about 0.7 s) float above the dock without blocking touches; milestones get a centred stage.
+
+| Area | Moments |
+| :--- | :--- |
+| **Tasks & Planner** | Hand-inked tick that bleeds into the paper · rubber **DONE** stamp when the day is clear · sticky note peeling away on delete · desk-calendar page tearing as you move forward a day · card flying to its new day on reschedule |
+| **Notes** | Typewriter typing the title, with a carriage-return ding · note folding into a manila folder when grouped · push-pin dropping on pin · Polaroid developing for a new cover |
+| **Habits** | Seed-to-sprout plant that grows a stage per streak day and blooms every seventh · punch card for counted habits · abacus bead per increment · a living plant on each habit card that droops (never dies) after a missed day |
+| **Journal & Moodboard** | Leaf pressed into the book, tinted by mood · watercolour ink blot when the mood changes · washi tape holding a new pin |
+| **Expenses** | Coins dropping into a jar for savings · budget gauge swinging into the red when a month or envelope goes over · receipt shredder on delete · thermal paper bill, coin drop and laser scan |
+| **Shopping & Wardrobe** | Item arcing into a canvas tote · hanger swinging on the rail · swing tag punched each time an outfit is worn · boutique hang-tag |
+| **Travel** | Map pin with a dashed route for a new trip · boarding-pass stub tearing off when packing is done · passport stamp once for every trip that ends |
+| **App-wide** | Paper crumpling into the bin and smoothing out on restore · envelope into a postbox after a sync · brass padlock on app unlock · safe dial on vault unlock · library card stamped with your name on sign-in · flip-book pull-to-refresh on Home · a quiet desk with a ticking clock for empty pages · paper-plane dispatch and wax seal |
+
+- **Two finishes:** sculpted, shaded pods in Cards view; hairline ink on paper in Editorial view (or pin either one under *Ceremony finish*).
+- **One event bus:** state changes emit cues (`CraftBus`), and a single host in the shell plays them, so every view (Cards, Editorial, Home, Planner) gets the same moments. Assistant actions, imports and restores stay silent.
+- **Polite by design:** cues wait for open dialogs and sheets to close, repeats are dropped, and *Calm motion* swaps the animation for a still frame that fades in and out.
+- **Synthesized foley:** every sound is generated on-device on Android, with no audio files.
+- **Try them all:** *Settings → Look & Feel → Ceremony showcase* previews each one, and *Tactile ceremonies* turns them off.
+
+---
+
+<br/>
+
+<div align="center">
+<img src="assets/animations/gold_divider.svg" width="100%" alt="Oxblood Hairline Divider" />
+</div>
+
+<br/>
+
 ## 📌 Aesthetic Pinterest Homescreen Widgets
 
 Bring the calm, aesthetic vibe of NOTtEodo directly onto your phone's home screen. With our built-in **Interactive Widget Studio**, you can preview, customize, and pin 8 distinctive home screen widgets on Android and iOS in both **Bento** and **Swiss Editorial** styles:
@@ -944,6 +978,18 @@ flutter run -d chrome
 # Or run on Android / iOS
 flutter run -d android
 flutter run -d ios
+```
+
+### Optional: Native Google Sign-In
+Without these values the app falls back to the browser sign-in through Supabase. To get the in-app account picker on Android and iOS:
+
+1. In **Google Cloud Console → Credentials**, create an **Android** OAuth client (package `com.notteodo.notteodo` plus your signing SHA-1) and, for iOS, an **iOS** client. Keep the **Web** client already set on Supabase.
+2. In **Supabase → Authentication → Providers → Google**, add the Web and iOS client IDs under *Client IDs*.
+3. For iOS, add the reversed iOS client ID to `CFBundleURLSchemes` in `ios/Runner/Info.plist`.
+4. Build with the IDs:
+
+```bash
+flutter run --dart-define=GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com             --dart-define=GOOGLE_IOS_CLIENT_ID=yyyy.apps.googleusercontent.com
 ```
 
 ### 3. Verification & Testing
