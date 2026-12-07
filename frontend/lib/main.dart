@@ -20,6 +20,8 @@ import 'core/services/local_store.dart';
 import 'core/editorial/editorial_chrome.dart';
 import 'core/rewards/rewards_host.dart';
 import 'core/motion/craft_host.dart';
+import 'core/services/crash_reporter.dart';
+import 'core/services/crash_alert_listener.dart';
 import 'core/editorial/editorial_mode.dart';
 import 'core/services/media_backup_service.dart';
 import 'core/services/auto_backup_service.dart';
@@ -128,6 +130,8 @@ void main() async {
         error: details.exception,
         stackTrace: details.stack,
       );
+      // Image and network hiccups are noise; everything else goes to the admin.
+      if (!details.silent) CrashReporter().record(details.exception, details.stack, source: 'flutter');
     };
 
     // 3. Hook PlatformDispatcher exceptions
@@ -138,6 +142,7 @@ void main() async {
         error: error,
         stackTrace: stack,
       );
+      CrashReporter().record(error, stack, source: 'platform');
       return true;
     };
 
@@ -161,8 +166,11 @@ void main() async {
           supabaseUrl: AppConfig.resolvedSupabaseUrl,
           supabaseAnonKey: AppConfig.resolvedSupabasePublishableKey,
         )
-        .then((_) => CloudSyncService()
-            .start(onReload: () => reloadAllFromStore(container))));
+        .then((_) {
+          // Crashes queued while offline or before the last run died go out now.
+          unawaited(CrashReporter().flush());
+          return CloudSyncService().start(onReload: () => reloadAllFromStore(container));
+        }));
 
     // After each successful sync, photos and voice notes still only on this device are
     // copied to the cloud so a reinstall or second device gets them back.
@@ -222,6 +230,7 @@ void main() async {
       error: error,
       stackTrace: stack,
     );
+    CrashReporter().record(error, stack, source: 'zone');
   });
 }
 
@@ -252,6 +261,8 @@ class _NOTtEodoAppState extends ConsumerState<NOTtEodoApp>
       if (!mounted) return;
       ref.read(appSettingsProvider.notifier).setAdminSession(admin);
       LocalStore().writeBool('is_admin_session', admin);
+      // Admins hear about crashes the moment they are filed.
+      admin ? CrashAlertListener().start() : CrashAlertListener().stop();
     }));
     ref.read(appSettingsProvider.notifier).completeOnboarding();
 

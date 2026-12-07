@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/crash_reporter.dart';
 import 'sanctuary_logger.dart';
 
 /// Enterprise Error Boundary & Graceful Recovery Widget
@@ -102,7 +103,10 @@ class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
       if (widget.errorBuilder != null) {
         return widget.errorBuilder!(_errorDetails!);
       }
-      return _buildEnterpriseFallback(context, _errorDetails!);
+      _logOnce(_errorDetails!);
+      // Its own small app, so the report form has text fields, a keyboard and dialogs
+      // even though this boundary sits above the main MaterialApp.
+      return _CrashApp(onRestore: resetError);
     }
 
     return widget.child;
@@ -123,6 +127,7 @@ class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
       error: details.exception,
       stackTrace: details.stack,
     );
+    CrashReporter().record(details.exception, details.stack, source: 'error_boundary');
   }
 
   Widget _buildEnterpriseFallback(BuildContext context, FlutterErrorDetails details) {
@@ -229,6 +234,179 @@ class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The full-screen crash page: the same recovery card, plus a way to tell the team
+/// what happened. The crash itself has already been reported automatically.
+class _CrashApp extends StatelessWidget {
+  final VoidCallback onRestore;
+  const _CrashApp({required this.onRestore});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = (MediaQuery.maybePlatformBrightnessOf(context) ??
+            WidgetsBinding.instance.platformDispatcher.platformBrightness) ==
+        Brightness.dark;
+    const oxblood = Color(0xFF8E2433);
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        colorScheme: ColorScheme.fromSeed(seedColor: oxblood, brightness: dark ? Brightness.dark : Brightness.light),
+        scaffoldBackgroundColor: dark ? Colors.black : const Color(0xFFFAF7F0),
+      ),
+      home: _CrashScreen(onRestore: onRestore, dark: dark),
+    );
+  }
+}
+
+class _CrashScreen extends StatefulWidget {
+  final VoidCallback onRestore;
+  final bool dark;
+  const _CrashScreen({required this.onRestore, required this.dark});
+
+  @override
+  State<_CrashScreen> createState() => _CrashScreenState();
+}
+
+class _CrashScreenState extends State<_CrashScreen> {
+  static const _oxblood = Color(0xFF8E2433);
+  final _note = TextEditingController();
+  final _email = TextEditingController();
+  bool _open = false;
+  bool _sending = false;
+  String? _result;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_note.text.trim().isEmpty) {
+      setState(() => _result = 'Add a few words about what you were doing.');
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _result = null;
+    });
+    final sent = await CrashReporter().reportProblem(note: _note.text, email: _email.text);
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _result = sent ? 'Sent. Thank you, the team will look into it.' : 'Saved. It will be sent as soon as you are online.';
+      if (sent) _open = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = widget.dark;
+    final text = dark ? Colors.white70 : Colors.black87;
+    final field = InputDecoration(
+      isDense: true,
+      filled: true,
+      fillColor: dark ? const Color(0xFF1C1C20) : const Color(0xFFF6F2EA),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+    );
+    final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 460),
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF141416) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _oxblood, width: 1.5),
+                boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 18, offset: Offset(0, 8))],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.shield_outlined, size: 48, color: _oxblood),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Sanctuary equilibrium preserved',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.1, color: _oxblood),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Something went wrong on this screen. Your data is safe, and a report has been sent to the team.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, height: 1.45, color: text),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: _oxblood, foregroundColor: Colors.white, shape: buttonShape),
+                    onPressed: widget.onRestore,
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: const Text('Restore equilibrium', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: dark ? const Color(0xFFD0485A) : _oxblood),
+                    onPressed: () => setState(() {
+                      _open = !_open;
+                      _result = null;
+                    }),
+                    icon: Icon(_open ? Icons.expand_less : Icons.bug_report_outlined, size: 16),
+                    label: const Text('Report this problem'),
+                  ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: !_open
+                        ? const SizedBox(width: double.infinity)
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TextField(
+                                  controller: _note,
+                                  minLines: 3,
+                                  maxLines: 6,
+                                  maxLength: 2000,
+                                  textCapitalization: TextCapitalization.sentences,
+                                  decoration: field.copyWith(hintText: 'What were you doing when this happened?'),
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _email,
+                                  keyboardType: TextInputType.emailAddress,
+                                  decoration: field.copyWith(hintText: 'Email, if you would like a reply (optional)'),
+                                ),
+                                const SizedBox(height: 12),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(backgroundColor: _oxblood, foregroundColor: Colors.white, shape: buttonShape),
+                                  onPressed: _sending ? null : _send,
+                                  child: Text(_sending ? 'Sending…' : 'Send report'),
+                                ),
+                              ],
+                            ),
+                          ),
+                  ),
+                  if (_result != null) ...[
+                    const SizedBox(height: 10),
+                    Text(_result!, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: text)),
+                  ],
+                ],
+              ),
             ),
           ),
         ),

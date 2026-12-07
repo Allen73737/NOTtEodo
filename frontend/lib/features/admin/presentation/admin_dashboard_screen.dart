@@ -20,6 +20,7 @@ import '../../../core/performance/sanctuary_motion_engine.dart';
 import '../../../core/services/cloud_sync_service.dart';
 import '../../../core/services/device_notification_service.dart';
 import '../../../core/services/feedback_service.dart';
+import 'admin_crash_reports_tab.dart';
 import '../../../core/services/groq_ai_service.dart';
 import '../../../core/services/local_store.dart';
 import '../../../core/services/sanctuary_supabase_service.dart';
@@ -136,10 +137,12 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 8,
+      length: 9,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, 7),
+      initialIndex: widget.initialTabIndex.clamp(0, 8),
     );
+    // The Crashes tab label counts new reports, kept fresh by the live listener.
+    AdminCrashReportsTab.fetch().then((_) {}, onError: (_) {});
     _tabController.addListener(() {
       if (mounted) setState(() {});
     });
@@ -721,6 +724,13 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                   text: pendingFeedbackCount > 0 ? 'Feedback & Ideas ($pendingFeedbackCount)' : 'Feedback & Ideas',
                 ),
                 Tab(icon: isEditorial ? null : const Icon(LucideIcons.smartphone, size: 14), text: 'Screen Inspector & Flows'),
+                Tab(
+                  icon: isEditorial ? null : const Icon(LucideIcons.bug, size: 14),
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: AdminCrashReportsTab.newCount,
+                    builder: (_, n, __) => Text(n > 0 ? 'Crashes ($n)' : 'Crashes'),
+                  ),
+                ),
               ],
             ),
           ),
@@ -738,6 +748,16 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                 _buildBroadcastAlertsTab(isDark, cardBg, borderColor, primaryText, subText, goldAccent, alertRed),
                 _buildFeedbackTab(isDark, cardBg, borderColor, primaryText, subText, goldAccent, successGreen, alertRed),
                 _buildScreenInspectorTab(isDark, cardBg, borderColor, primaryText, subText, goldAccent, successGreen, alertRed),
+                AdminCrashReportsTab(
+                  isDark: isDark,
+                  cardBg: cardBg,
+                  borderColor: borderColor,
+                  primaryText: primaryText,
+                  subText: subText,
+                  accent: isDark ? const Color(0xFFD0485A) : goldAccent,
+                  successGreen: successGreen,
+                  alertRed: alertRed,
+                ),
               ],
             ),
           ),

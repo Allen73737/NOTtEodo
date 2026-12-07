@@ -3,6 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../security/secure_session_storage.dart';
+import 'crash_alert_listener.dart';
 
 /// Production-Grade Hardened Cloud Synchronization & Authentication Service
 class SanctuarySupabaseService {
@@ -89,6 +90,7 @@ class SanctuarySupabaseService {
     if (!_isInitialized || _client == null) return;
     try {
       await logSecurityEvent('USER_SIGNED_OUT', {});
+      await CrashAlertListener().stop();
       await _client!.auth.signOut();
       // Forget the Google account too, so the next sign-in shows the picker again.
       if (_googleInitialized) await GoogleSignIn.instance.signOut();
