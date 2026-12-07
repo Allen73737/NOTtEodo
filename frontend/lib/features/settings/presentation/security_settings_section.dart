@@ -206,6 +206,7 @@ class _SecuritySettingsPodState extends ConsumerState<SecuritySettingsPod> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Row(
           children: [
             const Icon(LucideIcons.keyRound, size: 20, color: AppColors.secondary),
@@ -797,6 +798,7 @@ class _PinSetupDialogState extends State<PinSetupDialog> {
   Widget build(BuildContext context) {
     InputDecoration deco(String label) => InputDecoration(labelText: label, border: const OutlineInputBorder(), counterText: '');
     return AlertDialog(
+        scrollable: true,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,

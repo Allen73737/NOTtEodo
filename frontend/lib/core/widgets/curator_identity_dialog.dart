@@ -94,7 +94,7 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
             ),
           ],
         ),
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
@@ -159,7 +159,7 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
                 },
               ),
           ],
-        ),
+        )),
       ),
     );
   }

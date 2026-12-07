@@ -64,6 +64,7 @@ class MoodboardScreen extends ConsumerWidget {
                       final saved = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
+        scrollable: true,
                           backgroundColor: isDark ? const Color(0xFF141210) : const Color(0xFFFAF7F0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                           title: Text('Name Your Inspiration Pin', style: GoogleFonts.bodoniModa(fontSize: 18, fontWeight: FontWeight.bold)),

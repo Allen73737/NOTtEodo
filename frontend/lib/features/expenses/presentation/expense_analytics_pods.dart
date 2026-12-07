@@ -496,6 +496,7 @@ class SavingsGoalsPod extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('New Savings Goal'),
         content: Column(
           mainAxisSize: MainAxisSize.min,

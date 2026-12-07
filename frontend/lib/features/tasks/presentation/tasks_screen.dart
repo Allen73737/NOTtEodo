@@ -343,7 +343,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(top: BorderSide(color: border)),
           ),
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -407,7 +407,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 },
               ),
             ],
-          ),
+          )),
         );
       },
     );

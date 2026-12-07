@@ -127,6 +127,7 @@ class _HomescreenWidgetStudioScreenState extends State<HomescreenWidgetStudioScr
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: dialogBg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),

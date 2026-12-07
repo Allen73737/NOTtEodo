@@ -422,6 +422,7 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dCtx) => AlertDialog(
+        scrollable: true,
         title: Text(editing == null ? 'Add Bill Item' : 'Update Item'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -574,6 +575,7 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
     final name = await showDialog<String>(
       context: context,
       builder: (dCtx) => AlertDialog(
+        scrollable: true,
         title: const Text('Save People Group'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -623,6 +625,7 @@ class _BillSplitterSheetState extends ConsumerState<BillSplitterSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dCtx) => AlertDialog(
+        scrollable: true,
         title: const Text('UPI Payment Handle'),
         content: Column(
           mainAxisSize: MainAxisSize.min,

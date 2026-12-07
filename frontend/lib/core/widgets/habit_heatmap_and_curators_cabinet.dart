@@ -373,6 +373,7 @@ class CuratorsCabinetWidget extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: const Color(0xFF161311),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),

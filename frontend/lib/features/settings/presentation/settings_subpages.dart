@@ -2579,6 +2579,7 @@ class BackupSettingsSubpage extends ConsumerWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
+        scrollable: true,
           title: const Text('Erase everything on this device?'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

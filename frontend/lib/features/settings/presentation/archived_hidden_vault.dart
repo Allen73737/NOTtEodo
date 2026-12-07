@@ -337,6 +337,7 @@ class _ArchivedHiddenVaultState extends ConsumerState<ArchivedHiddenVault> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: const Color(0xFF161311),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),

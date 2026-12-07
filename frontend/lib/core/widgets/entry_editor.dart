@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter/gestures.dart' show HitTestResult;
+import 'package:flutter/rendering.dart' show RenderParagraph, RendererBinding;
 import 'package:file_picker/file_picker.dart';
 import 'markdown_accessory_toolbar.dart';
 import '../services/cloudinary_media_service.dart';
@@ -96,7 +99,51 @@ const memoirMoods = ['Reflective', 'Grateful', 'Adventurous', 'Calm', 'Energised
 ///
 /// In the card view the editor zooms out of the card it was opened from, and back into
 /// it on close.
-Future<void> openEntryEditor(BuildContext context, EntryKind kind, {Object? editing, DateTime? initialDate, bool startEditing = false}) {
+/// The offset in [raw] under a tap at [global] on formatted text (a note reader).
+/// Matches the words around the tap, since formatting changes character positions.
+int? rawOffsetForTap(BuildContext context, Offset global, String raw) {
+  final result = HitTestResult();
+  RendererBinding.instance.hitTestInView(result, global, View.of(context).viewId);
+  for (final entry in result.path) {
+    final target = entry.target;
+    if (target is! RenderParagraph) continue;
+    final plain = target.text.toPlainText(includeSemanticsLabels: false);
+    final at = target.getPositionForOffset(target.globalToLocal(global)).offset.clamp(0, plain.length);
+    return matchTapInRaw(raw, plain, at);
+  }
+  return null;
+}
+
+/// Where position [at] of displayed text [plain] sits in [raw], by the nearby words.
+int? matchTapInRaw(String raw, String plain, int at) {
+  if (raw.isEmpty) return 0;
+  // Words on both sides first, then (where formatting sits beside the tap) the words
+  // after it, then the words before it.
+  for (final span in const [24, 12, 6, 3]) {
+    final before = plain.substring(math.max(0, at - span), at);
+    final after = plain.substring(at, math.min(plain.length, at + span));
+    if (before.isEmpty && after.isEmpty) break;
+    final found = raw.indexOf('$before$after');
+    if (found >= 0) return found + before.length;
+  }
+  for (final span in const [16, 8, 4]) {
+    final after = plain.substring(at, math.min(plain.length, at + span));
+    if (after.trim().length >= 3) {
+      final found = raw.indexOf(after);
+      if (found >= 0) return found;
+    }
+    final before = plain.substring(math.max(0, at - span), at);
+    if (before.trim().length >= 3) {
+      final found = raw.indexOf(before);
+      if (found >= 0) return found + before.length;
+    }
+  }
+  final line = raw.indexOf(plain.trim());
+  return line >= 0 ? line + plain.trim().length : null;
+}
+
+/// [caret] opens the form with the body's caret at that offset (from a reader tap).
+Future<void> openEntryEditor(BuildContext context, EntryKind kind, {Object? editing, DateTime? initialDate, bool startEditing = false, int? caret}) {
   final zoom = !EditorialMode.active && !Motion.reduced(context);
   final origin = zoom ? CardOrigin.take() : null;
   return showGeneralDialog(
@@ -109,6 +156,7 @@ Future<void> openEntryEditor(BuildContext context, EntryKind kind, {Object? edit
       editing: editing,
       initialDate: initialDate,
       readFirst: editing != null && !startEditing,
+      initialCaret: caret,
       onClose: () => Navigator.of(ctx).pop(),
     ),
     transitionBuilder: (ctx, anim, _, child) => zoom
@@ -137,11 +185,15 @@ class EntryEditor extends ConsumerStatefulWidget {
   /// Shows an existing item read-only first; Edit switches to the form.
   final bool readFirst;
 
+  /// Opens the form with the body's caret here, focused (from a double-tap in a reader).
+  final int? initialCaret;
+
   const EntryEditor({
     super.key,
     required this.kind,
     required this.onClose,
     this.editing,
+    this.initialCaret,
     this.initialDate,
     this.initialTitle,
     this.onSaved,
@@ -154,7 +206,7 @@ class EntryEditor extends ConsumerStatefulWidget {
   ConsumerState<EntryEditor> createState() => _EntryEditorState();
 }
 
-class _EntryEditorState extends ConsumerState<EntryEditor> {
+class _EntryEditorState extends ConsumerState<EntryEditor> with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _body = TextEditingController();
@@ -165,6 +217,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   final _when = TextEditingController();
   final _buyingLink = TextEditingController();
   final _bodyFocus = FocusNode();
+  final _titleFocus = FocusNode();
   final _formScroll = ScrollController();
   final _readScroll = ScrollController();
 
@@ -361,10 +414,22 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     super.initState();
     // Rebuild so the formatting toolbar can dock above the keyboard while the body is focused.
     _bodyFocus.addListener(() => setState(() {}));
+    // Text put in by the toolbar, a picked image, dictation or a paste does not move the
+    // view on its own, and the keyboard or docked toolbar can cover the caret: keep it shown.
+    _body.addListener(_keepCaretVisible);
+    WidgetsBinding.instance.addObserver(this);
     _loadFields();
     // A title handed over (e.g. from quick capture) seeds a new item only.
     if (widget.editing == null && widget.initialTitle != null && widget.initialTitle!.isNotEmpty) {
       _title.text = widget.initialTitle!;
+    }
+    final caret = widget.initialCaret;
+    if (caret != null && !_reading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _body.selection = TextSelection.collapsed(offset: caret.clamp(0, _body.text.length));
+        _bodyFocus.requestFocus();
+      });
     }
     _title.addListener(() {
       widget.onTitleChanged?.call(_title.text);
@@ -531,10 +596,24 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     for (final c in [_title, _body, _a, _b, _c, _amount, _when, _buyingLink]) {
       c.dispose();
     }
+    WidgetsBinding.instance.removeObserver(this);
     _bodyFocus.dispose();
+    _titleFocus.dispose();
     _formScroll.dispose();
     _readScroll.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() => _keepCaretVisible();
+
+  /// Scrolls the form so the body's caret sits above the keyboard and toolbar.
+  void _keepCaretVisible() {
+    if (_reading || !_bodyFocus.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_bodyFocus.hasFocus || !_body.selection.isValid) return;
+      _bodyFocus.context?.findAncestorStateOfType<EditableTextState>()?.bringIntoView(_body.selection.extent);
+    });
   }
 
   // --- Saving ----------------------------------------------------------------
@@ -1142,6 +1221,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           children: [
             TextFormField(
               controller: _title,
+              focusNode: _titleFocus,
               autofocus: !_isEdit,
               textInputAction: TextInputAction.next,
               maxLength: 200,
@@ -1259,10 +1339,47 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         _ => null,
       };
 
-  void _enterEditMode() {
+  void _enterEditMode() => _enterEditAt(null);
+
+  /// Where the last double-tap in the reader landed, so editing starts there.
+  Offset? _readerTapAt;
+
+  /// Switches to the form. With a [tapAt] position from the reader, the caret goes to
+  /// the matching place in the body (or the title) instead of the start.
+  void _enterEditAt(Offset? tapAt) {
     if (!_reading) return;
     SanctuaryHapticEngine.selection();
+    final target = tapAt == null ? null : _caretForReaderTap(tapAt);
     setState(() => _reading = false);
+    if (target == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final (controller, focus, offset) = target;
+      controller.selection = TextSelection.collapsed(offset: offset.clamp(0, controller.text.length));
+      focus.requestFocus();
+    });
+  }
+
+  /// Finds the text paragraph under [global] in the reader and the same spot in the
+  /// raw title or body. The reader shows formatted text, so the match goes by the words
+  /// around the tap rather than by character index.
+  (TextEditingController, FocusNode, int)? _caretForReaderTap(Offset global) {
+    final result = HitTestResult();
+    RendererBinding.instance.hitTestInView(result, global, View.of(context).viewId);
+    for (final entry in result.path) {
+      final target = entry.target;
+      if (target is! RenderParagraph) continue;
+      final plain = target.text.toPlainText(includeSemanticsLabels: false);
+      final at = target.getPositionForOffset(target.globalToLocal(global)).offset.clamp(0, plain.length);
+      if (plain.trim().isNotEmpty && plain.trim() == _title.text.trim()) {
+        final lead = _title.text.indexOf(plain.trim());
+        return (_title, _titleFocus, math.max(0, lead) + at);
+      }
+      final offset = matchTapInRaw(_body.text, plain, at);
+      if (offset != null) return (_body, _bodyFocus, offset);
+      return null;
+    }
+    return null;
   }
 
   Widget _readerView(Color text, Color sub, Color accent, bool isDark) {
@@ -1277,18 +1394,18 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     final habit = widget.editing is HabitItem ? ref.watch(habitsProvider).where((h) => h.id == (widget.editing as HabitItem).id).firstOrNull : null;
     final hasAudio = _audioAttachmentUrl != null && _audioAttachmentUrl!.isNotEmpty;
 
+    // One double-tap handler around the scroll view; it notes where the tap landed so
+    // editing opens with the caret there. Scrolling and text selection are left alone.
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onDoubleTap: _enterEditMode,
+      onDoubleTapDown: (d) => _readerTapAt = d.globalPosition,
+      onDoubleTap: () => _enterEditAt(_readerTapAt),
       child: Scrollbar(
         controller: _readScroll,
         child: SingleChildScrollView(
           controller: _readScroll,
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
           child: SelectionArea(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onDoubleTap: _enterEditMode,
               child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1390,7 +1507,6 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                 Text('Nothing written here yet. Double-tap or tap Edit to add more.', style: GoogleFonts.dmSans(fontSize: 14, color: sub)),
             ],
           ),
-            ),
           ),
         ),
       ),
@@ -1408,7 +1524,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-            child: Column(
+            child: SingleChildScrollView(child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1544,7 +1660,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                   },
                 ),
               ],
-            ),
+            )),
           ),
         );
       },

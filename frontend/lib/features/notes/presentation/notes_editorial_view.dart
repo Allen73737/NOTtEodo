@@ -381,6 +381,9 @@ class NoteReader extends ConsumerWidget {
       kicker: [note.space == 'General Space' ? 'Note' : note.space, if (note.group != null) note.group!, 'edited ${note.date}'].join('  ·  '),
       title: note.title.isEmpty ? 'Untitled' : note.title,
       onDoubleTap: () => openEntryEditor(context, EntryKind.note, editing: note, startEditing: true),
+      // Editing opens with the caret where the double-tap landed.
+      onDoubleTapAt: (at) => openEntryEditor(context, EntryKind.note,
+          editing: note, startEditing: true, caret: rawOffsetForTap(context, at, note.body)),
       actions: [
         ('Send', () => _sendEditorialNote(context, note)),
         ('Print slip', () => _printEditorialNoteSlip(context, ref, note)),

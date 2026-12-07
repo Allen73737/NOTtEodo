@@ -988,6 +988,9 @@ class EditorialDetail extends StatelessWidget {
   final List<(String, VoidCallback)> actions;
   final VoidCallback? onDoubleTap;
 
+  /// Like [onDoubleTap], with where the second tap landed (to place an editor's caret).
+  final ValueChanged<Offset>? onDoubleTapAt;
+
   const EditorialDetail({
     super.key,
     required this.kicker,
@@ -996,6 +999,7 @@ class EditorialDetail extends StatelessWidget {
     required this.children,
     this.actions = const [],
     this.onDoubleTap,
+    this.onDoubleTapAt,
   });
 
   @override
@@ -1016,12 +1020,18 @@ class EditorialDetail extends StatelessWidget {
         ),
       ],
     );
-    if (onDoubleTap != null) {
+    if (onDoubleTap != null || onDoubleTapAt != null) {
+      Offset? tapAt;
       content = GestureDetector(
         behavior: HitTestBehavior.translucent,
+        onDoubleTapDown: (d) => tapAt = d.globalPosition,
         onDoubleTap: () {
           HapticFeedback.selectionClick();
-          onDoubleTap!();
+          if (onDoubleTapAt != null && tapAt != null) {
+            onDoubleTapAt!(tapAt!);
+          } else {
+            onDoubleTap?.call();
+          }
         },
         child: content,
       );

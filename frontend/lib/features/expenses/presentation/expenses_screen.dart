@@ -1443,6 +1443,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
         final terracotta = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
 
         return AlertDialog(
+          scrollable: true,
           backgroundColor: dialogBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
@@ -3154,6 +3155,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with SingleTick
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
+        scrollable: true,
         backgroundColor: isDark ? const Color(0xFF141416) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text(

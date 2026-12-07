@@ -70,6 +70,7 @@ class BudgetEnvelopesWidget extends ConsumerWidget {
         const crimson = Color(0xFF8E2433);
 
         return AlertDialog(
+        scrollable: true,
           backgroundColor: bg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),

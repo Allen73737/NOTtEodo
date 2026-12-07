@@ -35,9 +35,14 @@ class SanctuaryScrollBehavior extends MaterialScrollBehavior {
         PointerDeviceKind.trackpad,
       };
 
+  /// Spring bounce everywhere, but a scrollable only claims a drag when its content
+  /// overflows. Forcing every scrollable to be always-scrollable made a long note's
+  /// text field (which has an inner scrollable of its own) catch vertical drags and
+  /// bounce in place instead of scrolling the page. Screens that need to scroll when
+  /// short (pull-to-refresh) ask for [SanctuaryMotionEngine.fluidPhysics] themselves.
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) {
-    return SanctuaryMotionEngine.fluidPhysics;
+    return const BouncingScrollPhysics();
   }
 
   @override

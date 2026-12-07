@@ -437,6 +437,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: widget.isDarkMode ? const Color(0xFF141210) : const Color(0xFFFFFDF8),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
@@ -4216,6 +4217,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: isDark ? const Color(0xFF141210) : const Color(0xFFFFFDF8),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),

@@ -34,7 +34,7 @@ Future<DeviceMediaResult?> pickImageWithSourceChoice(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
       child: SafeArea(
         top: false,
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -93,7 +93,7 @@ Future<DeviceMediaResult?> pickImageWithSourceChoice(
               },
             ),
           ],
-        ),
+        )),
       ),
     ),
   );
