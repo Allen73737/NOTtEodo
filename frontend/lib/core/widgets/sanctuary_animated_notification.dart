@@ -143,7 +143,7 @@ class _SanctuaryAnimatedNotificationCardState
       return 'NODO COMPANION';
     }
     if (title.contains('focus') || title.contains('timer')) {
-      return 'FOCUS ESCAPEMENT';
+      return 'FOCUS TIMER';
     }
     if (title.contains('shield') || title.contains('vault')) {
       return 'PRIVATE GUARANTEE';
@@ -152,11 +152,11 @@ class _SanctuaryAnimatedNotificationCardState
       return 'MISSION COMPLETE';
     }
     if (title.contains('habit')) {
-      return 'RITUAL LOGGED';
+      return 'HABIT LOGGED';
     }
     switch (widget.item.type) {
       case ToastType.alert:
-        return 'SANCTUARY ALERT';
+        return 'REMINDER';
       case ToastType.info:
         return 'INTELLIGENCE PULSE';
       case ToastType.success:

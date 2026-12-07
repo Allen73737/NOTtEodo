@@ -280,7 +280,7 @@ class _RitualChecklistContent extends StatelessWidget {
     final totalCount = rituals?.totalHabits ?? items.length;
     final title = config.customTitle ??
         (rituals != null && rituals.streakDays > 0
-            ? 'Rituals · ${rituals.streakDays}d Streak'
+            ? 'Habits · ${rituals.streakDays}-day streak'
             : 'Today’s Discipline');
 
     return Column(
@@ -295,7 +295,7 @@ class _RitualChecklistContent extends StatelessWidget {
                 Icon(LucideIcons.flame, size: 15, color: theme.accentColor),
                 const SizedBox(width: 4),
                 Text(
-                  'Rituals',
+                  'Habits',
                   style: GoogleFonts.dmSans(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,

@@ -1547,7 +1547,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with WidgetsBindingOb
                     child: Icon(LucideIcons.brain, size: 18, color: accent),
                   ),
                   title: Text('Semantic Note RAG', style: GoogleFonts.dmSans(fontSize: 14, fontWeight: FontWeight.w600, color: text)),
-                  subtitle: Text('Search and synthesize knowledge across your vault', style: GoogleFonts.dmSans(fontSize: 12, color: sub)),
+                  subtitle: Text('Ask questions across all your notes', style: GoogleFonts.dmSans(fontSize: 12, color: sub)),
                   onTap: () {
                     Navigator.pop(ctx);
                     final bodyText = _body.text.trim();

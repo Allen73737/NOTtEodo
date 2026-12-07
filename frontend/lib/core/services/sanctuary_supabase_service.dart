@@ -77,7 +77,7 @@ class SanctuarySupabaseService {
       final res = await _client!.auth.signUp(
         email: email,
         password: password,
-        data: {'display_name': displayName ?? 'Sanctuary Voyager'},
+        data: {'display_name': displayName ?? 'NOTtEodo user'},
       );
       await logSecurityEvent('USER_REGISTERED', {'method': 'password'});
       return res;

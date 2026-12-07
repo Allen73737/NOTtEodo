@@ -144,7 +144,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with TickerProvider
       onCredentialsReset: (resetEmail, newPassword) {
         if (resetEmail.isNotEmpty) _emailCtrl.text = resetEmail;
         _passCtrl.text = newPassword;
-        _showMessage(notice: 'Password updated. Tap "Sign in" to access your sanctuary.');
+        _showMessage(notice: 'Password updated. Tap "Sign in" to continue.');
       },
     );
   }

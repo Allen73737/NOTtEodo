@@ -88,7 +88,7 @@ class WaxSealPickerModal extends StatelessWidget {
             children: [
               _sealOpt(context, WaxSealType.monogramN, 'Monogram N'),
               _sealOpt(context, WaxSealType.botanicalFern, 'Botanical Fern'),
-              _sealOpt(context, WaxSealType.celestialMoon, 'Celestial Moon'),
+              _sealOpt(context, WaxSealType.celestialMoon, 'Moon'),
               _sealOpt(context, WaxSealType.geometricDiamond, 'Diamond'),
             ],
           ),

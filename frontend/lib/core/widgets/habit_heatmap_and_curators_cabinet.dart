@@ -185,7 +185,7 @@ class CuratorsCabinetWidget extends ConsumerWidget {
       },
       {
         'title': 'Brass Lantern',
-        'desc': '7-Day unbroken sanctuary flame',
+        'desc': '7-day streak',
         'icon': '🏮',
         'unlocked': streak >= 7 || longest >= 7,
         'req': '7 Days Streak',

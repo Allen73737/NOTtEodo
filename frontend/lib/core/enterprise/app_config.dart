@@ -3,7 +3,7 @@ enum AppEnvironment { development, staging, production }
 
 /// Centralized Enterprise Configuration & Feature Flags
 class AppConfig {
-  static const String appName = 'NOTTeodo Sanctuary';
+  static const String appName = 'NOTtEodo';
   static const String appVersion = '1.0.0+1';
   static const String schemaVersion = '2026.09';
 

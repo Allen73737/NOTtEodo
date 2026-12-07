@@ -72,7 +72,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Terms & Conditions'), findsOneWidget);
-      expect(find.text('The sovereign user charter'), findsOneWidget);
+      expect(find.text('Your rights as a user'), findsOneWidget);
       expect(find.text('Copy Summary'), findsOneWidget);
       expect(find.text('Export Archive'), findsOneWidget);
       expect(find.textContaining('100% Local-First'), findsWidgets);

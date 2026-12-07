@@ -180,7 +180,7 @@ class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
                     decoration: TextDecoration.none,
                   ),
                   child: Text(
-                    'Sanctuary equilibrium preserved',
+                    'Something went wrong',
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -193,7 +193,7 @@ class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
                     decoration: TextDecoration.none,
                   ),
                   child: const Text(
-                    'An unexpected rendering aberration was intercepted by the Enterprise Error Boundary. Your encrypted state remains pristine and undisturbed.',
+                    'This screen ran into a problem. Your data is safe and nothing was lost.',
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -226,7 +226,7 @@ class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
                               color: Colors.white,
                               decoration: TextDecoration.none,
                             ),
-                            child: Text('Restore equilibrium'),
+                            child: Text('Try again'),
                           ),
                         ],
                       ),
@@ -340,7 +340,7 @@ class _CrashScreenState extends State<_CrashScreen> {
                   const Icon(Icons.shield_outlined, size: 48, color: _oxblood),
                   const SizedBox(height: 16),
                   const Text(
-                    'Sanctuary equilibrium preserved',
+                    'Something went wrong',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.1, color: _oxblood),
                   ),
@@ -355,7 +355,7 @@ class _CrashScreenState extends State<_CrashScreen> {
                     style: FilledButton.styleFrom(backgroundColor: _oxblood, foregroundColor: Colors.white, shape: buttonShape),
                     onPressed: widget.onRestore,
                     icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('Restore equilibrium', style: TextStyle(fontWeight: FontWeight.w700)),
+                    label: const Text('Try again', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(height: 6),
                   TextButton.icon(

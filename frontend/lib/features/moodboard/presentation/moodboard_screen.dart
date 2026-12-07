@@ -76,7 +76,7 @@ class MoodboardScreen extends ConsumerWidget {
                                 autofocus: true,
                                 decoration: const InputDecoration(
                                   labelText: 'Pin Name / Title',
-                                  hintText: 'e.g. Minimalist Atelier, Autumn Palette',
+                                  hintText: 'e.g. Minimal Studio, Autumn Colours',
                                   border: OutlineInputBorder(),
                                 ),
                               ),

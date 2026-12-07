@@ -71,7 +71,7 @@ class LinguisticCadenceAnalyzer {
     } else if (avgSentenceLength < 8) {
       assessment = 'Laconic & Urgent';
     } else if (diversity < 0.45) {
-      assessment = 'Repetitive Cognitive Load';
+      assessment = 'Repetitive wording';
     }
 
     return LinguisticMetrics(

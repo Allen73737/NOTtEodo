@@ -118,7 +118,7 @@ class _VaultPinRecoveryDialogState extends ConsumerState<VaultPinRecoveryDialog>
         throw StateError('Could not verify cloud credentials.');
       }
 
-      _setStatus('Cloud credentials verified! Restoring your sanctuary…', success: true);
+      _setStatus('Signed in! Restoring your data…', success: true);
       HapticFeedback.heavyImpact();
 
       // Clear forgotten device PIN while keeping cloud intact
@@ -268,7 +268,7 @@ class _VaultPinRecoveryDialogState extends ConsumerState<VaultPinRecoveryDialog>
                       style: GoogleFonts.bodoniModa(fontSize: 18, fontWeight: FontWeight.bold, color: text),
                     ),
                     Text(
-                      'Authenticate to remove the PIN and restore your synced sanctuary',
+                      'Confirm it\'s you to remove the PIN and restore your synced data',
                       style: GoogleFonts.dmSans(fontSize: 12, color: sub),
                     ),
                   ],

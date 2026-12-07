@@ -156,7 +156,7 @@ class _AccountRecoveryDialogState extends State<AccountRecoveryDialog> {
     try {
       final jsonDump = _recoveryService.rescueLocalVaultToJson();
       Clipboard.setData(ClipboardData(text: jsonDump));
-      _setMessage('Sanctuary vault backup copied to clipboard! You can paste and save it safely.', success: true);
+      _setMessage('Backup copied to the clipboard. Paste it somewhere safe.', success: true);
     } catch (e) {
       _setMessage('Failed to export vault: $e');
     }
@@ -236,7 +236,7 @@ class _AccountRecoveryDialogState extends State<AccountRecoveryDialog> {
               children: [
                 _tabButton(0, 'Email Reset', LucideIcons.mail),
                 _tabButton(1, 'Master Key', LucideIcons.shieldCheck),
-                _tabButton(2, 'Sanctuary Rescue', LucideIcons.hardDriveDownload),
+                _tabButton(2, 'Offline backup', LucideIcons.hardDriveDownload),
               ],
             ),
           ),
@@ -367,7 +367,7 @@ class _AccountRecoveryDialogState extends State<AccountRecoveryDialog> {
         const SizedBox(height: 8),
         Center(
           child: Text(
-            'Used a fake or typo email? Switch to "Master Key" or "Sanctuary Rescue" above.',
+            'Used a fake or mistyped email? Switch to "Master Key" or "Offline backup" above.',
             textAlign: TextAlign.center,
             style: GoogleFonts.dmSans(fontSize: 12, color: sub.withValues(alpha: 0.8)),
           ),
@@ -463,7 +463,7 @@ class _AccountRecoveryDialogState extends State<AccountRecoveryDialog> {
             widget.onContinueOffline();
           },
           icon: const Icon(LucideIcons.folderOpen, size: 16, color: Colors.white),
-          label: Text('Enter Local Sanctuary (Continue Offline)', style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
+          label: Text('Continue offline on this device', style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
           style: FilledButton.styleFrom(
             backgroundColor: isDark ? const Color(0xFF2A2A2A) : AppColors.primary,
             padding: const EdgeInsets.symmetric(vertical: 13),

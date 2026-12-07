@@ -193,7 +193,7 @@ class _UniversalSpotlightModalState extends ConsumerState<UniversalSpotlightModa
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Type any keyword to instantly search across all 5 sanctuary modules simultaneously.',
+                                'Type anything to search your notes, tasks, habits, expenses and more at once.',
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor),
                               ),

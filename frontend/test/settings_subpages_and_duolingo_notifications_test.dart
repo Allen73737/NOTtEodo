@@ -145,7 +145,7 @@ void main() {
       expect(find.byType(SanctuaryAnimatedNotificationCard), findsOneWidget);
     });
 
-    testWidgets('TermsConditionsSubpage renders sovereign user charter and actions', (tester) async {
+    testWidgets('TermsConditionsSubpage renders the user terms and actions', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -154,12 +154,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Terms & Conditions'), findsOneWidget);
-      expect(find.text('The sovereign user charter'), findsOneWidget);
+      expect(find.text('Your rights as a user'), findsOneWidget);
       expect(find.text('Copy Summary'), findsOneWidget);
       expect(find.text('Export Archive'), findsOneWidget);
 
       // Verify charter clauses are present
-      expect(find.textContaining('Absolute Data Ownership'), findsOneWidget);
+      expect(find.textContaining('You Own Your Data'), findsOneWidget);
       expect(find.textContaining('Zero Subscriptions'), findsOneWidget);
       expect(find.textContaining('Zero-Knowledge Encryption'), findsOneWidget);
     });

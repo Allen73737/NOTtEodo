@@ -181,7 +181,7 @@ class _OmniCaptureModalState extends ConsumerState<OmniCaptureModal> {
       );
       AppToastEngine().notify(
         title: '🌱 Habit Planted',
-        message: '"$title" added to daily ritual track.',
+        message: '"$title" added to your daily habits.',
         type: ToastType.success,
       );
     } else if (_detectedIntent == ParsedIntent.note) {
@@ -191,7 +191,7 @@ class _OmniCaptureModalState extends ConsumerState<OmniCaptureModal> {
         excerpt: rawText,
         content: rawText,
         tag: _detectedTags.isNotEmpty ? _detectedTags.first : 'Quick Capture',
-        space: 'Sanctuary Memos',
+        space: 'Voice notes',
       );
       AppToastEngine().notify(
         title: '📝 Note Captured',

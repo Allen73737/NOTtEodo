@@ -206,7 +206,7 @@ class _ExecutiveDossierDialogState extends ConsumerState<ExecutiveDossierDialog>
                               ),
                               const SizedBox(height: 14),
                               Text(
-                                'Synthesizing 7-day velocity, capital runway, and strategic milestones...',
+                                'Summing up your last 7 days, spending and goals...',
                                 style: GoogleFonts.dmSans(fontSize: 13, color: textSub),
                               ),
                             ],

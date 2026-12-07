@@ -114,7 +114,7 @@ Return ONLY valid JSON:
 {
   "weekTitle": "Weekly Summary · $weekKey",
   "velocityScore": "e.g. 92% Peak Velocity",
-  "executiveSummary": "2-sentence macro synthesis of velocity and focus",
+  "executiveSummary": "2-sentence summary of progress and focus",
   "highlights": ["win 1", "win 2", "win 3"],
   "capitalReport": "1-sentence commentary on financial discipline & burn pace",
   "strategicNextSteps": ["priority 1 for next week", "priority 2 for next week"]

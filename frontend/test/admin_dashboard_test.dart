@@ -206,7 +206,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Operating Guide & Hub Navigator
-      expect(find.text('Sovereign Admin Operating Guide'), findsOneWidget);
+      expect(find.text('Admin guide'), findsOneWidget);
       expect(find.text('01 Overview'), findsOneWidget);
       expect(find.text('02 Users & Roles'), findsOneWidget);
       expect(find.text('07 Feedback'), findsOneWidget);

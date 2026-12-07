@@ -85,7 +85,7 @@ class SanctuaryAvatarCatalog {
     // --- LADIES ARCHETYPES ---
     AvatarPresetItem(
       id: 'female_curator',
-      title: 'Haute Curator',
+      title: 'The Collector',
       category: 'LADIES',
       subtitle: 'Elegance, Discernment & Rhythm',
       icon: LucideIcons.sparkles,
@@ -141,7 +141,7 @@ class SanctuaryAvatarCatalog {
     ),
     AvatarPresetItem(
       id: 'owl',
-      title: 'Obsidian Owl',
+      title: 'Night Owl',
       category: 'MYTHIC & CREATIVE',
       subtitle: 'Keen Insight & Nocturnal Wisdom',
       icon: LucideIcons.eye,
@@ -159,7 +159,7 @@ class SanctuaryAvatarCatalog {
     ),
     AvatarPresetItem(
       id: 'dragon',
-      title: 'Celestial Dragon',
+      title: 'Sky Dragon',
       category: 'MYTHIC & CREATIVE',
       subtitle: 'Infinite Potential & Mastery',
       icon: LucideIcons.shield,
@@ -283,7 +283,7 @@ class _SanctuaryAvatarModalState extends ConsumerState<_SanctuaryAvatarModal>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Curator Avatar Studio',
+                      'Avatar studio',
                       style: GoogleFonts.bodoniModa(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -291,7 +291,7 @@ class _SanctuaryAvatarModalState extends ConsumerState<_SanctuaryAvatarModal>
                       ),
                     ),
                     Text(
-                      'Choose an animated archetype or upload your photo',
+                      'Choose an animated avatar or upload your photo',
                       style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor),
                     ),
                   ],
@@ -300,7 +300,7 @@ class _SanctuaryAvatarModalState extends ConsumerState<_SanctuaryAvatarModal>
                   tooltip: 'Take photo or upload from device',
                   icon: const Icon(LucideIcons.camera, size: 20, color: terracotta),
                   onPressed: () async {
-                    final media = await pickImageWithSourceChoice(context, title: 'Curator Photo');
+                    final media = await pickImageWithSourceChoice(context, title: 'Profile photo');
                     if (media != null) {
                       ref.read(appSettingsProvider.notifier).setAvatarCustomPath(media.path);
                       SanctuaryHapticEngine.sealImpression();
@@ -413,7 +413,7 @@ class _SanctuaryAvatarModalState extends ConsumerState<_SanctuaryAvatarModal>
             AppToastEngine().showToast(
               context,
               title: 'Avatar Updated',
-              message: '${item.title} selected as your sanctuary archetype.',
+              message: '${item.title} is now your avatar.',
             );
             Navigator.pop(context);
           },

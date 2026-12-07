@@ -22,7 +22,7 @@ class BadgeDef {
 }
 
 abstract final class Badges {
-  static const firstLight = BadgeDef('first_light', 'First Light', 'You opened your sanctuary for the very first time.', LucideIcons.sunrise, tier: 1);
+  static const firstLight = BadgeDef('first_light', 'First Light', 'You opened NOTtEodo for the very first time.', LucideIcons.sunrise, tier: 1);
   static const comeback = BadgeDef('comeback', 'The Comeback', 'You came back after a break. That is the hardest part.', LucideIcons.rotateCcw, tier: 1);
   static const iceShield = BadgeDef('ice_shield', 'Ice Shield', 'A streak freeze kept your streak alive.', LucideIcons.snowflake, tier: 1);
 
@@ -32,7 +32,7 @@ abstract final class Badges {
     BadgeDef('first_task', 'First Intention', 'Your first task is set.', LucideIcons.listTodo),
     BadgeDef('first_done', 'First Tick', 'Your first task, done.', LucideIcons.checkCheck),
     BadgeDef('first_event', 'First Appointment', 'Your first plan is on the calendar.', LucideIcons.calendarDays),
-    BadgeDef('first_habit', 'First Ritual', 'Your first habit has begun.', LucideIcons.repeat),
+    BadgeDef('first_habit', 'First Habit', 'Your first habit has begun.', LucideIcons.repeat),
     BadgeDef('first_journal', 'First Page', 'Your first journal entry is written.', LucideIcons.bookOpen),
     BadgeDef('first_expense', 'First Ledger', 'Your first expense is recorded.', LucideIcons.wallet),
     BadgeDef('first_trip', 'First Voyage', 'Your first trip is planned.', LucideIcons.plane),
@@ -51,7 +51,7 @@ abstract final class Badges {
     BadgeDef('streak_3', 'Spark Ignited', 'Three days in a row.', LucideIcons.flame, tier: 1, metric: 'streak', goal: 3),
     BadgeDef('streak_7', 'Flame Keeper', 'A full week, unbroken.', LucideIcons.flame, tier: 2, metric: 'streak', goal: 7),
     BadgeDef('streak_14', 'Iron Will', 'Two weeks without a gap.', LucideIcons.shield, tier: 2, metric: 'streak', goal: 14),
-    BadgeDef('streak_30', 'Sanctuary Master', 'A whole month, every day.', LucideIcons.crown, tier: 3, metric: 'streak', goal: 30),
+    BadgeDef('streak_30', 'Habit Master', 'A whole month, every day.', LucideIcons.crown, tier: 3, metric: 'streak', goal: 30),
     BadgeDef('streak_50', 'Half-Century', 'Fifty days in a row.', LucideIcons.star, tier: 3, metric: 'streak', goal: 50),
     BadgeDef('streak_100', 'Centurion', 'One hundred days in a row.', LucideIcons.gem, tier: 3, metric: 'streak', goal: 100),
     BadgeDef('streak_200', 'Evergreen', 'Two hundred days in a row.', LucideIcons.infinity, tier: 3, metric: 'streak', goal: 200),
@@ -68,7 +68,7 @@ abstract final class Badges {
     BadgeDef('done_250', 'Unstoppable', 'Two hundred and fifty tasks done.', LucideIcons.rocket, tier: 3, metric: 'taskDone', goal: 250),
     BadgeDef('done_1000', 'Summit', 'A thousand tasks done.', LucideIcons.mountain, tier: 3, metric: 'taskDone', goal: 1000),
     // Habits
-    BadgeDef('kept_10', 'Ritual Keeper', 'Habits kept ten times.', LucideIcons.sprout, tier: 1, metric: 'habitDone', goal: 10),
+    BadgeDef('kept_10', 'Habit Keeper', 'Habits kept ten times.', LucideIcons.sprout, tier: 1, metric: 'habitDone', goal: 10),
     BadgeDef('kept_50', 'Second Nature', 'Habits kept fifty times.', LucideIcons.trees, tier: 2, metric: 'habitDone', goal: 50),
     BadgeDef('kept_250', 'Iron Routine', 'Habits kept two hundred and fifty times.', LucideIcons.anchor, tier: 3, metric: 'habitDone', goal: 250),
     BadgeDef('habit_streak_7', 'Steady Hand', 'One habit kept seven days running.', LucideIcons.repeat, tier: 1, metric: 'habitStreak', goal: 7),
@@ -84,7 +84,7 @@ abstract final class Badges {
     BadgeDef('event_50', 'Keeper of Time', 'Fifty plans on the calendar.', LucideIcons.hourglass, tier: 2, metric: 'event', goal: 50),
     BadgeDef('trip_3', 'Globetrotter', 'Three trips planned.', LucideIcons.globe, tier: 2, metric: 'trip', goal: 3),
     BadgeDef('outfit_10', 'Stylist', 'Ten looks in the wardrobe.', LucideIcons.shirt, tier: 1, metric: 'outfit', goal: 10),
-    BadgeDef('pin_25', "Curator's Eye", 'Twenty-five pins of inspiration.', LucideIcons.palette, tier: 1, metric: 'pin', goal: 25),
+    BadgeDef('pin_25', "Collector's Eye", 'Twenty-five pins of inspiration.', LucideIcons.palette, tier: 1, metric: 'pin', goal: 25),
     BadgeDef('shopping_25', 'List Maker', 'Twenty-five items listed.', LucideIcons.shoppingCart, tier: 1, metric: 'shopping', goal: 25),
     // Moments
     BadgeDef('early_bird', 'Early Bird', 'Something done before seven in the morning.', LucideIcons.coffee, tier: 1),
@@ -114,8 +114,8 @@ class RewardLevel {
   const RewardLevel._(this.level, this.xp, this.start, this.next);
 
   static const titles = [
-    'Newcomer', 'Apprentice', 'Note-taker', 'Organiser', 'Artisan', 'Adept',
-    'Curator', 'Virtuoso', 'Master', 'Grandmaster', 'Luminary', 'Legend',
+    'Newcomer', 'Beginner', 'Note-taker', 'Organiser', 'Achiever', 'Pro',
+    'Expert', 'Ace', 'Master', 'Grandmaster', 'Champion', 'Legend',
   ];
 
   static int startOf(int level) => 50 * (level - 1) * level;

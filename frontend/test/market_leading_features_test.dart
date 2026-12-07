@@ -143,7 +143,7 @@ void main() {
       await tester.pumpWidget(wrapWithProvider(const EveningZenReviewDialog()));
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Daily shutdown ritual'), findsOneWidget);
+      expect(find.text('End-of-day review'), findsOneWidget);
       expect(find.text('Close Your Day with Peace'), findsOneWidget);
       expect(find.text('One-sentence reflection'), findsOneWidget);
       expect(find.text('SEAL THE DAY & REST'), findsOneWidget);

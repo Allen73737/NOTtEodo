@@ -101,7 +101,7 @@ class FeedbackNotifier extends StateNotifier<List<UserFeedbackItem>> {
       description: description.trim(),
       impact: impact,
       category: category,
-      userIdentifier: userIdentifier.trim().isEmpty ? 'Sanctuary Curator' : userIdentifier.trim(),
+      userIdentifier: userIdentifier.trim().isEmpty ? 'NOTtEodo user' : userIdentifier.trim(),
       userEmail: userEmail?.trim().isEmpty == true ? null : userEmail?.trim(),
       submittedAt: DateTime.now(),
       status: 'pending',

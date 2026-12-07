@@ -114,7 +114,7 @@ class _HelpSupportSubpageState extends State<HelpSupportSubpage> {
       icon: LucideIcons.userCheck,
       question: 'What should I do if Nodo is not remembering my name or preferences?',
       answer:
-          'Open Profile → Tap "Edit Profile" or the Curator Identity card. Enter your preferred display name and personal bio motto. Nodo automatically synchronizes with your profile memory cache and uses your chosen name and preferences across all conversations.',
+          'Open Profile → tap "Edit Profile" or your profile card. Enter the name you want to be called and a short motto. Nodo remembers your name and preferences and uses them in every conversation.',
     ),
 
     // 4. Focus & Timer
@@ -315,7 +315,7 @@ class _HelpSupportSubpageState extends State<HelpSupportSubpage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Interactive Sanctuary Tour',
+                        'Interactive app tour',
                         style: GoogleFonts.dmSans(
                           fontSize: 13.5,
                           fontWeight: FontWeight.bold,

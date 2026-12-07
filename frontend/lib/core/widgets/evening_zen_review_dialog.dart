@@ -71,7 +71,7 @@ class _EveningZenReviewDialogState extends ConsumerState<EveningZenReviewDialog>
     if (mounted) {
       Navigator.of(context).pop();
       AppToastEngine().notify(
-        title: '🌙 Day Sealed in Sanctuary',
+        title: '🌙 Day wrapped up',
         message: 'Your daily loops are closed. Rest well and wake to a clean slate.',
         type: ToastType.success,
       );
@@ -132,7 +132,7 @@ class _EveningZenReviewDialogState extends ConsumerState<EveningZenReviewDialog>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Daily shutdown ritual',
+                          'End-of-day review',
                           style: GoogleFonts.dmSans(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,

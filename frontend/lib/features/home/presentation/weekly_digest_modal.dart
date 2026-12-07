@@ -168,7 +168,7 @@ class WeeklyDigestModal extends ConsumerWidget {
                         icon: LucideIcons.flame,
                         value: '$habitScore%',
                         label: 'Habit Consistency',
-                        subtext: '$habitDoneCount of $habitTotalDue rituals kept',
+                        subtext: '$habitDoneCount of $habitTotalDue habits done',
                         color: terracotta,
                         cardBg: cardBg,
                         border: border,
@@ -244,7 +244,7 @@ class WeeklyDigestModal extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Mental sanctuary moods',
+                          'Moods',
                           style: GoogleFonts.dmSans(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,

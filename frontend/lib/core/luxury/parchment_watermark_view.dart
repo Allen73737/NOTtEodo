@@ -12,7 +12,7 @@ class ParchmentWatermarkView extends StatefulWidget {
   const ParchmentWatermarkView({
     super.key,
     required this.child,
-    this.watermarkText = 'SANCTUARY VERITAS',
+    this.watermarkText = 'NOTtEodo',
   });
 
   @override

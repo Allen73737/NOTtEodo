@@ -92,7 +92,7 @@ class _HabitRewardsSheetState extends State<HabitRewardsSheet> with SingleTicker
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${widget.streakDays}-DAY RITUAL STREAK!',
+                  '${widget.streakDays}-DAY STREAK!',
                   style: GoogleFonts.bodoniModa(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,

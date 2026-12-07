@@ -475,11 +475,11 @@ class _AppDrawerState extends ConsumerState<AppDrawer> with TickerProviderStateM
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _sectionHeader('SYSTEM & SANCTUARY', secondaryTextColor),
+                                    _sectionHeader('APP & SETTINGS', secondaryTextColor),
                                     _drawerActionItem(
                                       context,
                                       LucideIcons.compass,
-                                      'Sanctuary Tour',
+                                      'App tour',
                                       primaryTextColor,
                                       accentColor,
                                       badgeText: 'GUIDE',

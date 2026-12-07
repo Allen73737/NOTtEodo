@@ -65,8 +65,8 @@ class _GrandMasterLuxurySuiteScreenState
   double _breguetProgress = 0.65;
   List<String> _letterpressItems = [
     'Hermetic Manuscript',
-    'Haute Horlogerie Complications',
-    'Sovereign Vector Ledger',
+    'Watch-style dials',
+    'Offline search index',
     'Vitreous Enamel Seals',
   ];
 
@@ -208,7 +208,7 @@ class _GrandMasterLuxurySuiteScreenState
           ),
           tabs: const [
             Tab(text: 'HOROLOGICAL UI (20)'),
-            Tab(text: 'SOVEREIGN SYSTEMS (17)'),
+            Tab(text: 'EXPERIMENTAL SYSTEMS (17)'),
           ],
         ),
       ),
@@ -239,7 +239,7 @@ class _GrandMasterLuxurySuiteScreenState
             children: [
               const CloisonneEnamelBadge(label: 'Grand Complication', icon: Icons.watch),
               const CloisonneEnamelBadge(
-                label: 'Sovereign Core',
+                label: 'Core',
                 enamelColor: Color(0xFF5C1620),
                 icon: Icons.shield,
               ),
@@ -260,7 +260,7 @@ class _GrandMasterLuxurySuiteScreenState
           const SizedBox(height: 24),
 
           // 3 & 9. Escapement & Tourbillon Kinetic Fabrique
-          _sectionTitle('3 & 9. 4Hz MECHANICAL ESCAPEMENT & 3D TOURBILLON CAGE'),
+          _sectionTitle('3 & 9. TICKING WATCH MECHANISM & 3D CAGE'),
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -431,7 +431,7 @@ class _GrandMasterLuxurySuiteScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Telemetry & Complication
-          _sectionTitle('40. HAUTE HORLOGERIE COMPLICATION TELEMETRY'),
+          _sectionTitle('40. WATCH-STYLE DIAL STATS'),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: edBox(
@@ -471,7 +471,7 @@ class _GrandMasterLuxurySuiteScreenState
           const SizedBox(height: 24),
 
           // 23. Sovereign Mesh Sync
-          _sectionTitle('23. SOVEREIGN AD-HOC MESH SYNC (ZERO-ROUTER P2P)'),
+          _sectionTitle('23. DEVICE-TO-DEVICE SYNC (NO ROUTER)'),
           Pressable(pressedScale: 0.95, hoverLift: 0, child: ElevatedButton(
             onPressed: () {
               _meshEngine.broadcastPayload(
@@ -545,7 +545,7 @@ class _GrandMasterLuxurySuiteScreenState
           const SizedBox(height: 24),
 
           // 30 & 31. Broadsheet Reader & Micro-Typography
-          _sectionTitle('30 & 31. SOVEREIGN BROADSHEET & MICRO-TYPOGRAPHY LIGATURES'),
+          _sectionTitle('30 & 31. NEWSPAPER LAYOUT & FINE TYPOGRAPHY'),
           Builder(
             builder: (context) {
               const raw = '<p>Philosophy---"Artisan flow" with difficult ligatures fi and fl.</p>';
@@ -606,7 +606,7 @@ class _GrandMasterLuxurySuiteScreenState
               final folios = AntiquarianPrintFormatter.generateOctavoSignatureImposition(32);
               const nostr = NostrRelaySyncService(publicKeyHex: 'npub1sanctuaryhautehorlogerie99');
               final ev = nostr.createEncryptedNoteEvent(
-                noteTitle: 'Sovereign Journal',
+                noteTitle: 'Journal',
                 encryptedCiphertext: 'nip44_ciphertext_mock_hash',
               );
 

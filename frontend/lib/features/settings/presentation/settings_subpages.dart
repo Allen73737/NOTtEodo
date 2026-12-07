@@ -206,7 +206,7 @@ class DisplaySettingsSubpage extends ConsumerWidget {
                       ('regular', 'Regular', '1.05×'),
                       ('larger', 'Larger', '1.18×'),
                       ('largest', 'Largest', '1.30×'),
-                      ('sovereign', 'Sovereign', '1.42×'),
+                      ('sovereign', 'Huge', '1.42×'),
                     ].map((scale) {
                       final currentScale = UiPrefs.of(settings).textScale.toLowerCase();
                       final isSel = currentScale == scale.$1 ||
@@ -605,7 +605,7 @@ class DisplaySettingsSubpage extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text('Add your city or sanctuary base to display on your Curator Passport.', style: GoogleFonts.dmSans(fontSize: 12.5, color: subtextColor)),
+                Text('Add your city to show it on your profile.', style: GoogleFonts.dmSans(fontSize: 12.5, color: subtextColor)),
                 const SizedBox(height: 12),
                 TextFormField(
                   initialValue: settings.userLocation ?? '',
@@ -800,7 +800,7 @@ class _AudioSettingsSubpageState extends ConsumerState<AudioSettingsSubpage> {
                     ),
                   ],
                 ),
-                Text('5 curated aesthetic notification tones synthesized natively.', style: GoogleFonts.dmSans(fontSize: 12.5, color: subtextColor)),
+                Text('5 notification tones made on your device.', style: GoogleFonts.dmSans(fontSize: 12.5, color: subtextColor)),
                 const SizedBox(height: 12),
                 ...AestheticAudioService.notificationPresets.map((sound) {
                   final isSelected = settings.notificationSound == sound.id;
@@ -1290,7 +1290,7 @@ class NotificationsSettingsSubpage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Morning Briefing Time', style: GoogleFonts.dmSans(fontSize: 14.5, fontWeight: FontWeight.w600, color: primaryTextColor)),
-                        Text('Scheduled morning synthesis delivery time.', style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor)),
+                        Text('When your morning summary arrives.', style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor)),
                       ],
                     ),
                     ),
@@ -1593,7 +1593,7 @@ class NotificationsSettingsSubpage extends ConsumerWidget {
                         onPressed: () {
                           SanctuaryHapticEngine.sealImpression();
                           AppToastEngine().notifyAnimated(
-                            title: 'Sanctuary Synchronized',
+                            title: 'Synced',
                             message: 'Haute precision timing and encrypted sync verified.',
                             type: ToastType.success,
                           );
@@ -2034,7 +2034,7 @@ class _LiveCadenceTimerSectionState extends ConsumerState<_LiveCadenceTimerSecti
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Sound on Zero: When countdown hits 00:00:00, NOTtEodo synthesizes your chosen \'${settings.alarmSound}\' reminder sound and displays celebratory action buttons.',
+                    'Sound at zero: when the countdown hits 00:00:00, NOTtEodo plays your chosen \'${settings.alarmSound}\' sound and shows quick action buttons.',
                     style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor),
                   ),
                 ),

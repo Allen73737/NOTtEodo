@@ -16,7 +16,7 @@ enum StreakFlameTier {
     minDays: 1,
     glyph: '✨',
     badgeTitle: 'SPARK',
-    description: 'A gentle ember ignited in the quiet sanctuary. The journey begins with showing up.',
+    description: 'A small spark. Every streak starts with showing up.',
     glowColor: Color(0xFFB5505E),
   ),
   brassLantern(
@@ -43,7 +43,7 @@ enum StreakFlameTier {
     minDays: 15,
     glyph: '⚡',
     badgeTitle: 'SUPERNOVA',
-    description: 'A radiant celestial corona of compounding focus. You are unstoppable.',
+    description: 'A blazing fire built day by day. You are unstoppable.',
     glowColor: Color(0xFF8E2433),
   ),
   sovereignPhoenix(
@@ -339,7 +339,7 @@ class StreakFlameEvolutionSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Your Sanctuary Fire',
+                      'Your Streak Flame',
                       style: GoogleFonts.bodoniModa(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -468,7 +468,7 @@ class StreakFlameEvolutionSheet extends StatelessWidget {
 
                 // All 5 Tiers Roadmap
                 Text(
-                  'All sanctuary tiers',
+                  'All flame levels',
                   style: GoogleFonts.dmSans(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,

@@ -1194,7 +1194,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                   _buildCleanLauncherCard(
                     width: cardWidth,
                     title: 'UI & Animations Lab',
-                    subtitle: 'Showcase and test custom luxury widgets, haptics, and motion states.',
+                    subtitle: 'Preview and test custom widgets, haptics and animations.',
                     badge: 'Lab',
                     icon: LucideIcons.sparkles,
                     accentColor: goldAccent,
@@ -1529,7 +1529,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                             Icon(isDark ? LucideIcons.moon : LucideIcons.sun, size: 13, color: goldAccent),
                             const SizedBox(width: 5),
                             Text(
-                              'Theme: ${isDark ? "Dark Obsidian" : "Light Cream"}',
+                              'Theme: ${isDark ? "Dark" : "Light"}',
                               style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold, color: primaryText),
                             ),
                           ],
@@ -1631,7 +1631,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
             title: 'Security App Lock & PIN Verification',
             description: 'Master PIN verification pad, biometric check, auto-lock timeout warning, and lockout wipe logic.',
             icon: LucideIcons.lock,
-            badge: 'Sovereign Lock',
+            badge: 'Emergency lock',
             onTap: () => openAudit(
               'Security App Lock',
               AppLockScreen(
@@ -1686,11 +1686,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
               (6, 'Travel', LucideIcons.plane, 'Itineraries & checklists'),
               (7, 'Journal', LucideIcons.bookOpen, 'Reflections & gratitude'),
               (8, 'Moodboard', LucideIcons.layoutGrid, '${moodboard.length} pinned assets'),
-              (9, 'Habits', LucideIcons.flame, '${habits.length} rituals tracked'),
+              (9, 'Habits', LucideIcons.flame, '${habits.length} habits tracked'),
               (10, 'Shopping', LucideIcons.shoppingBag, '${shopping.length} shopping items'),
               (11, 'Settings', LucideIcons.settings, 'Full app configuration'),
-              (12, 'Profile', LucideIcons.user, 'Curator identity & motto'),
-              (13, 'Sanctuary Vault', LucideIcons.shieldCheck, 'Encrypted private safe'),
+              (12, 'Profile', LucideIcons.user, 'Name & motto'),
+              (13, 'Private vault', LucideIcons.shieldCheck, 'Encrypted private safe'),
               (14, 'Bin / Trash', LucideIcons.trash2, 'Purge & restore items'),
             ].map((mod) {
               return InkWell(
@@ -1819,9 +1819,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                 onTap: () => openAudit('Help & Knowledge Base', const HelpSupportSubpage()),
               ),
               triggerButton(
-                label: 'Terms & Sovereign Charter',
+                label: 'Terms & conditions',
                 icon: LucideIcons.fileCode,
-                onTap: () => openAudit('Terms & Sovereign Charter', const TermsConditionsSubpage()),
+                onTap: () => openAudit('Terms & conditions', const TermsConditionsSubpage()),
               ),
               triggerButton(
                 label: 'Homescreen Widget Studio',
@@ -1836,10 +1836,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                 onTap: () => openAudit('Enterprise Governance', const EnterpriseGovernanceScreen()),
               ),
               triggerButton(
-                label: 'Grand Master Luxury Suite',
+                label: 'Experimental features',
                 icon: LucideIcons.crown,
                 color: const Color(0xFF8C7B74),
-                onTap: () => openAudit('Grand Master Luxury Suite', const GrandMasterLuxurySuiteScreen()),
+                onTap: () => openAudit('Experimental features', const GrandMasterLuxurySuiteScreen()),
               ),
             ],
           ),
@@ -1856,17 +1856,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                 onTap: () => VoiceStudioModal.show(context, ref),
               ),
               triggerButton(
-                label: 'Avatar Catalog (16 Archetypes) 🎭',
+                label: 'Avatar catalog (16 avatars) 🎭',
                 icon: LucideIcons.userCheck,
                 onTap: () => SanctuaryAvatarCatalog.showSelector(context, ref),
               ),
               triggerButton(
-                label: 'Curator Identity Dialog 👑',
+                label: 'Profile dialog 👑',
                 icon: LucideIcons.sparkles,
                 onTap: () => CuratorIdentityDialog.show(context),
               ),
               triggerButton(
-                label: 'Curator Feedback Dialog 💬',
+                label: 'Feedback dialog 💬',
                 icon: LucideIcons.messageSquare,
                 onTap: () => CuratorFeedbackDialog.show(context),
               ),
@@ -1876,7 +1876,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                 onTap: () => OmniCaptureModal.show(context),
               ),
               triggerButton(
-                label: 'Focus Dial Escapement Modal ⏱️',
+                label: 'Focus timer ⏱️',
                 icon: LucideIcons.timer,
                 onTap: () => FocusDialModal.show(context),
               ),
@@ -1934,7 +1934,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                         await DeviceNotificationService().requestPermission();
                         final ok = await DeviceNotificationService().showSystemNotification(
                           title: 'NOTtEodo System Diagnostic',
-                          message: 'All systems operational. Sovereign craft validated on Nothing Phone (2a).',
+                          message: 'All systems working. Tested on Nothing Phone (2a).',
                           channelId: 'notteodo_broadcast',
                         );
                         _showNotice(ok ? 'System notification sent to device notification bar!' : 'Notification logged.');
@@ -1955,7 +1955,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                         await DeviceNotificationService().scheduleReminder(
                           id: notifId,
                           title: 'Scheduled Reminder Alert',
-                          body: '5-second delayed escapement reminder fired successfully.',
+                          body: '5-second test reminder sent.',
                           scheduledTime: DateTime.now().add(const Duration(seconds: 5)),
                           channelId: 'notteodo_reminders',
                         );
@@ -1997,7 +1997,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                       onTap: () => AppToastEngine().showToast(
                         context,
                         title: 'Mission Complete',
-                        message: 'Task accomplished with sovereign precision.',
+                        message: 'Task done.',
                         type: ToastType.success,
                       ),
                     ),
@@ -2027,7 +2027,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                       icon: LucideIcons.flame,
                       onTap: () => AppToastEngine().notify(
                         title: '7-Day Streak Maintained',
-                        message: 'Consistent momentum across all daily rituals.',
+                        message: 'Steady progress on all daily habits.',
                       ),
                     ),
                   ],
@@ -2055,9 +2055,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                     final now = DateTime.now();
                     RewardBus.quietly(() {
                     ref.read(notesProvider.notifier).addNote(
-                          title: 'Design Manifesto · Haute Horlogerie',
-                          excerpt: 'Precision escapements, zero cyan, and sovereign data autonomy.',
-                          content: 'Precision escapements, zero cyan, and sovereign data autonomy.',
+                          title: 'Design principles',
+                          excerpt: 'Careful detail, a warm palette, and you own your data.',
+                          content: 'Careful detail, a warm palette, and you own your data.',
                           space: 'Philosophy',
                           tag: 'Manifesto',
                         );
@@ -2130,7 +2130,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
         children: [
           _buildContextGuidanceTile(
             title: 'Role-Based Delegation & Master Security Policies',
-            tip: 'Root administrator credentials provide universal sovereign access. Generate single-use invitation links to grant sub-admin rights, or enforce global biometric multi-factor authentication.',
+            tip: 'The main admin account has full access. Create single-use invite links to add sub-admins, or require biometric sign-in for everyone.',
             icon: LucideIcons.shieldCheck,
             cardBg: cardBg,
             borderColor: borderColor,
@@ -2517,7 +2517,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
         children: [
           _buildContextGuidanceTile(
             title: 'Cloud Infrastructure & Offline Mutation Outbox',
-            tip: 'The app operates with zero-latency local SQLite encryption. Offline writes buffer in the Outbox and automatically synchronize via cryptographic RPC calls when cloud connectivity is active.',
+            tip: 'Data is encrypted and stored on the device. Changes made offline wait in the outbox and sync automatically once the device is back online.',
             icon: LucideIcons.cloudCheck,
             cardBg: cardBg,
             borderColor: borderColor,
@@ -2754,7 +2754,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildContextGuidanceTile(
-            title: 'Cryptographic Audit & Offline Data Portability',
+            title: 'Activity log & data export',
             tip: 'Database operations run directly against local encrypted storage. Export complete JSON snapshots for offline backup, or seed the curated showcase data pack for testing and demonstrations.',
             icon: LucideIcons.database,
             cardBg: cardBg,
@@ -3006,7 +3006,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
         children: [
           _buildContextGuidanceTile(
             title: 'Neural Engine Configuration & Persona Calibration',
-            tip: 'The AI assistant runs on Groq edge inference with zero API keys stored on device. You can switch primary LLM models, strip conversational filler for direct answers, and tune the personality archetype.',
+            tip: 'The AI assistant runs on Groq servers; no API keys are stored on the device. You can switch AI models, turn on short direct answers, and choose its personality.',
             icon: LucideIcons.bot,
             cardBg: cardBg,
             borderColor: borderColor,
@@ -3066,7 +3066,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Direct neural assistant with full system oversight: run comprehensive hardware and cryptographic diagnostics, dispatch instant push tests, audit local tables, and manage offline queues.',
+                    'An admin assistant that can run device and security checks, send test notifications, inspect local data and manage the offline queue.',
                     style: GoogleFonts.dmSans(fontSize: 13, height: 1.4, color: subText),
                   ),
                   const SizedBox(height: 14),
@@ -3793,7 +3793,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                   controller: _feedbackSearchCtrl,
                   style: GoogleFonts.dmSans(fontSize: 13, color: primaryText),
                   decoration: InputDecoration(
-                    hintText: 'Search suggestions by title, category, description, curator…',
+                    hintText: 'Search suggestions by title, category, description or user…',
                     hintStyle: GoogleFonts.dmSans(fontSize: 13, color: subText),
                     prefixIcon: Icon(LucideIcons.search, size: 16, color: subText),
                     suffixIcon: _feedbackSearchQuery.isNotEmpty
@@ -4069,7 +4069,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
               Expanded(
                 child: Text(
                   item.userIdentifier.toLowerCase().contains('anonymous')
-                      ? 'Anonymous Curator'
+                      ? 'Anonymous'
                       : '${item.userIdentifier}${item.userEmail != null ? " (${item.userEmail})" : ""}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -4366,7 +4366,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Sovereign Admin Operating Guide',
+                      'Admin guide',
                       style: GoogleFonts.bodoniModa(fontSize: 20, fontWeight: FontWeight.bold, color: primaryText, height: 1.15),
                     ),
                     const SizedBox(height: 2),

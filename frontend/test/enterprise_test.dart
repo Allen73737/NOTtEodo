@@ -13,7 +13,7 @@ import 'package:notteodo/core/systems/linguistic_cadence_analyzer.dart';
 void main() {
   group('Enterprise Architecture & Compliance Tests', () {
     test('AppConfig provides valid production defaults', () {
-      expect(AppConfig.appName, contains('NOTTeodo'));
+      expect(AppConfig.appName, contains('NOTtEodo'));
       expect(AppConfig.maxFailedAuthAttempts, equals(5));
       expect(AppConfig.enableAuditHashChaining, isTrue);
     });
@@ -95,7 +95,7 @@ void main() {
       final results = await EnterpriseDiagnosticService.runFullDiagnosticSuite();
       expect(results.length, equals(6));
       expect(results.any((r) => r.componentName.contains('Cloud')), isTrue);
-      expect(results.any((r) => r.componentName.contains('Audit Ledger')), isTrue);
+      expect(results.any((r) => r.componentName.contains('Activity log')), isTrue);
     });
   });
 

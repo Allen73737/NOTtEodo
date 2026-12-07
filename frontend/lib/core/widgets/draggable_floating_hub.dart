@@ -57,7 +57,7 @@ class _DraggableFloatingHubState extends ConsumerState<DraggableFloatingHub>
 
   String _generateDynamicSuggestion() {
     final settings = ref.read(appSettingsProvider);
-    final name = settings.displayName.trim().isNotEmpty ? settings.displayName.trim() : 'Curator';
+    final name = settings.displayName.trim().isNotEmpty ? settings.displayName.trim() : 'friend';
     final tasks = ref.read(tasksProvider);
     final habits = ref.read(habitsProvider);
     final now = DateTime.now();

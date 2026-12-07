@@ -46,7 +46,7 @@ class AestheticAudioService {
   static const List<AestheticSound> notificationPresets = [
     AestheticSound(
       id: 'velvet_obsidian',
-      name: 'Velvet Obsidian',
+      name: 'Velvet Night',
       subtitle: 'Warm Glass Marimba',
       styleDescription: 'Deep, rounded wooden marimba tone. Subtle and understated.',
       icon: LucideIcons.disc,
@@ -54,7 +54,7 @@ class AestheticAudioService {
     ),
     AestheticSound(
       id: 'celestial_shimmer',
-      name: 'Celestial Shimmer',
+      name: 'Starlight Shimmer',
       subtitle: 'Crystal Bell Chime',
       styleDescription: 'High-frequency crystal harmonics with an airy decay.',
       icon: LucideIcons.sparkles,
@@ -91,7 +91,7 @@ class AestheticAudioService {
     AestheticSound(
       id: 'horology_cascade',
       name: 'Horology Cascade',
-      subtitle: 'Swiss Escapement Rhythms',
+      subtitle: 'Clock Tick Rhythms',
       styleDescription: 'Mechanical watch tick cadence ascending into a melodic chime.',
       icon: LucideIcons.watch,
       accentColor: Color(0xFF8E2433),
@@ -101,7 +101,7 @@ class AestheticAudioService {
       id: 'golden_dawn',
       name: 'Sunrise Swell',
       subtitle: 'Ambient Analog Swell',
-      styleDescription: 'Warm analog synthesizer swell that gently increases in presence.',
+      styleDescription: 'A warm swell that slowly gets louder.',
       icon: LucideIcons.sunMedium,
       accentColor: Color(0xFFB5505E),
       isAlarm: true,
@@ -128,7 +128,7 @@ class AestheticAudioService {
       id: 'starlight_aura',
       name: 'Starlight Aura',
       subtitle: 'Ethereal Harp Glissando',
-      styleDescription: 'Serene, celestial harp strings floating through spatial reverberation.',
+      styleDescription: 'Calm, airy harp strings with a soft echo.',
       icon: LucideIcons.orbit,
       accentColor: Color(0xFFB5505E),
       isAlarm: true,
@@ -149,7 +149,7 @@ class AestheticAudioService {
       id: 'zen_drone',
       name: 'Deep Zen Drone',
       subtitle: '108Hz Monastic Resonance',
-      styleDescription: 'Warm, meditative harmonic vibration for deep cognitive immersion.',
+      styleDescription: 'A warm, steady hum to help you focus.',
       icon: LucideIcons.disc,
       accentColor: Color(0xFF8E2433),
     ),

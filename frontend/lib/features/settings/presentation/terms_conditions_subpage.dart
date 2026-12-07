@@ -93,7 +93,7 @@ class TermsConditionsSubpage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'The sovereign user charter',
+                            'Your rights as a user',
                             style: GoogleFonts.dmSans(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -103,7 +103,7 @@ class TermsConditionsSubpage extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Your Life, Your Data, Your Sanctuary',
+                            'Your Life, Your Data, Your Choice',
                             style: GoogleFonts.bodoniModa(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -117,7 +117,7 @@ class TermsConditionsSubpage extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'NOTtEodo is built on a foundation of mutual trust and digital sovereignty. We reject manipulative subscriptions, hidden paywalls, telemetry surveillance, and data harvesting. This agreement outlines our binding commitments to you.',
+                  'NOTtEodo is built on trust and on you owning your data. No pushy subscriptions, hidden paywalls, tracking or data selling. These terms set out what we promise you.',
                   style: GoogleFonts.dmSans(
                     fontSize: 13,
                     color: subtextColor,
@@ -144,7 +144,7 @@ class TermsConditionsSubpage extends StatelessWidget {
           _buildCharterSection(
             number: '01',
             icon: LucideIcons.database,
-            title: 'Absolute Data Ownership & Local Sovereignty',
+            title: 'You Own Your Data',
             paragraphs: [
               'Everything you create inside NOTtEodo — including notes, to-do items, habit histories, personal expenses, wardrobe photographs, and voice memos — belongs exclusively to you.',
               'NOTtEodo operates as an offline-first workspace. Your content is stored locally on your device\'s SQLite database and secure key-value stores. We do not inspect, catalog, profile, or sell your personal information to third-party data brokers or advertisers.',
@@ -165,7 +165,7 @@ class TermsConditionsSubpage extends StatelessWidget {
             title: 'Zero Subscriptions & Open Source Transparency',
             paragraphs: [
               'NOTtEodo is 100% free and open-source software licensed under the standard MIT License.',
-              'There are no monthly fees, locked features, "Pro" paywalls, or artificial limits on how many notes, tasks, or photos you can store. You are free to inspect our source code, audit our cryptographic implementations, or compile the application yourself.',
+              'There are no monthly fees, locked features, "Pro" paywalls, or limits on how many notes, tasks or photos you can store. You are free to read our source code, check how our encryption works, or build the app yourself.',
             ],
             isDark: isDark,
             primaryColor: primaryTextColor,
@@ -183,7 +183,7 @@ class TermsConditionsSubpage extends StatelessWidget {
             title: 'Zero-Knowledge Encryption & Master PIN Responsibility',
             paragraphs: [
               'The Private Vault is guarded by authenticated AES-256 GCM encryption. Your master PIN and biometric credentials never leave your hardware enclave.',
-              'Because NOTtEodo is built with true zero-knowledge privacy, no master backdoor exists. If you lose your vault PIN and do not have an enrolled biometric or an encrypted backup export, no remote administrator can recover your private vault keys. We urge curators to maintain personal backups.',
+              'Because NOTtEodo is built with true zero-knowledge privacy, no master backdoor exists. If you lose your vault PIN and do not have an enrolled biometric or an encrypted backup export, no remote administrator can recover your private vault keys. Please keep your own backups.',
             ],
             isDark: isDark,
             primaryColor: primaryTextColor,
@@ -289,7 +289,7 @@ class TermsConditionsSubpage extends StatelessWidget {
           // Version & Effective Date
           Center(
             child: Text(
-              'NOTtEodo Sanctuary Charter • Revision 2.4.0 • Updated November 2026',
+              'NOTtEodo Terms • Revision 2.4.0 • Updated November 2026',
               style: GoogleFonts.dmSans(
                 fontSize: 12,
                 color: subtextColor,

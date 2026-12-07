@@ -49,7 +49,7 @@ class AiIntentDispatcher {
 
     if (GroqAiService().isConfigured) {
       try {
-        final prompt = '''You are an intent router for a personal sanctuary app. Classify the user input into ONE intent: "expense", "task", "note", or "query".
+        final prompt = '''You are an intent router for a personal organizer app. Classify the user input into ONE intent: "expense", "task", "note", or "query".
 Also extract entities:
 - For "expense": amount (number), title (string), category (string)
 - For "task": title (string), dueText (string or null), priority (string)

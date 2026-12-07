@@ -79,7 +79,7 @@ class UserMemoryProfile {
     required AppSettings settings,
   }) {
     final now = DateTime.now();
-    final name = settings.displayName.trim().isNotEmpty ? settings.displayName.trim() : 'Curator';
+    final name = settings.displayName.trim().isNotEmpty ? settings.displayName.trim() : 'friend';
 
     final pending = tasks.where((t) => !t.completed).toList();
     final overdue = tasks.where((t) => t.isOverdue(now)).toList();
@@ -183,7 +183,7 @@ class UserMemoryProfile {
       buffer.writeln();
     }
 
-    buffer.writeln('LIVE GROUND-TRUTH SANCTUARY STATE:');
+    buffer.writeln('CURRENT APP STATE:');
     buffer.writeln('- Tasks: $pendingTasks open ($overdueTasks overdue), $completedTasks completed overall.');
     if (priorityTasksDetail.isNotEmpty) {
       buffer.writeln('  Urgent priorities: ${priorityTasksDetail.join("; ")}');
@@ -225,10 +225,10 @@ class UserMemoryProfile {
 
     // 1. User Name & Identity Queries
     if (q.contains('my name') || q.contains('who am i') || q.contains('what is my name') || q.contains('do you know me')) {
-      if (curatorName != 'Curator') {
-        return 'You are $curatorName, the curator of this sanctuary! I remember your rhythm, your streak of ${activeStreak}d, and everything you are crafting here.';
+      if (curatorName != 'friend') {
+        return 'You are $curatorName! I remember your routine, your $activeStreak-day streak, and what you are working on here.';
       }
-      return 'You are the curator of this sanctuary. If you would like me to call you by a specific name, just tell me: "My name is [your name]".';
+      return 'I don\'t know your name yet. If you\'d like me to use it, just tell me: "My name is [your name]".';
     }
 
     // 1b. How do I… / where is…: answer from Nodo's knowledge of the app. Questions
@@ -270,7 +270,7 @@ class UserMemoryProfile {
     if (q.contains('agenda') || q.contains('today') || q.contains('briefing') || q.contains('summary') || q.contains('overview')) {
       final lead = persona == 'sarcastic'
           ? 'Here is your reality check for today, $curatorName:\n\n'
-          : 'Good to check in, $curatorName. Here is your sanctuary status today:\n\n';
+          : 'Good to check in, $curatorName. Here is how today looks:\n\n';
 
       final taskSummary = pendingTasks == 0
           ? '• Tasks: All clear! Every single priority has been conquered.\n'
@@ -318,15 +318,15 @@ class UserMemoryProfile {
     // 7. Habits & Streak
     if (q.contains('habit') || q.contains('streak') || q.contains('routine')) {
       final habitsStr = habitsDetail.isNotEmpty ? '\n• ${habitsDetail.join("\n• ")}' : '';
-      return 'Your active sanctuary streak is **$activeStreak days**! (Longest: $longestStreak days, with $streakFreezesCount streak freeze shields in reserve).\n\nToday\'s habits:$habitsStr';
+      return 'Your current streak is **$activeStreak days**! (Longest: $longestStreak days, with $streakFreezesCount streak freezes saved.)\n\nToday\'s habits:$habitsStr';
     }
 
     // 8. General conversational greetings / check-in
     if (q.contains('hello') || q.contains('hi') || q.contains('hey') || q.contains('good morning') || q.contains('good evening') || q.contains('how are you')) {
       if (persona == 'sarcastic') {
-        return 'Greetings, $curatorName. I am fully operational and observing your sanctuary. What shall we tackle, or are we just browsing?';
+        return 'Hi $curatorName. I\'m ready when you are. What shall we tackle, or are we just browsing?';
       }
-      return 'Hello $curatorName! I\'m here and fully tuned in to your sanctuary. How can I help you conquer today?';
+      return 'Hello $curatorName! I\'m here and ready. How can I help you get through today?';
     }
 
     // 9. Notes & Knowledge
@@ -336,7 +336,7 @@ class UserMemoryProfile {
     }
 
     // Default intelligent companion response
-    return 'I am tuned in to your sanctuary, $curatorName. You currently have $pendingTasks open tasks and a ${activeStreak}d streak. You can ask me to summarize your day, check your budget, review your habits, or tell me anything you want me to remember!';
+    return 'I\'m here, $curatorName. You have $pendingTasks open tasks and a $activeStreak-day streak. You can ask me to summarize your day, check your budget, review your habits, or tell me anything you want me to remember!';
   }
 }
 

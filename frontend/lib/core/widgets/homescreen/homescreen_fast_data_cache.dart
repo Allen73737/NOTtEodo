@@ -135,7 +135,7 @@ class WidgetWardrobeSnapshot {
 
   factory WidgetWardrobeSnapshot.fromMap(Map<String, dynamic> map) => WidgetWardrobeSnapshot(
         title: map['title'] as String? ?? 'Tokyo Autumn Minimalist',
-        occasion: map['occasion'] as String? ?? 'Atelier Review',
+        occasion: map['occasion'] as String? ?? 'Design review',
         vibe: map['vibe'] as String? ?? 'Cashmere Overcoat · Pleated Trousers',
       );
 }

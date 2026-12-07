@@ -77,7 +77,7 @@ class _StreakMilestoneCelebrationDialogState extends State<StreakMilestoneCelebr
       case 14:
         return 'Iron Will';
       case 30:
-        return 'Sanctuary Master';
+        return 'Habit Master';
       case 100:
         return 'Centurion of Focus';
       default:
@@ -90,7 +90,7 @@ class _StreakMilestoneCelebrationDialogState extends State<StreakMilestoneCelebr
       case 3:
         return 'Three deliberate days in a row. Your momentum is starting to build!';
       case 7:
-        return 'One unbroken week of sanctuary discipline. You are among the top 10% of deliberate curators.';
+        return 'A full week without missing a day. That puts you in the top 10% of users.';
       case 14:
         return 'Two weeks of pure focus. Consistency has now turned into a natural instinct.';
       case 30:
@@ -98,7 +98,7 @@ class _StreakMilestoneCelebrationDialogState extends State<StreakMilestoneCelebr
       case 100:
         return 'A rare century of discipline. 100 days of relentless, deliberate growth.';
       default:
-        return 'Your unbroken commitment continues to elevate your daily sanctuary.';
+        return 'Keep it up. Every day you show up makes the next one easier.';
     }
   }
 

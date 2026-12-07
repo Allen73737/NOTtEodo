@@ -27,7 +27,7 @@ class RubberStickerStamp extends StatelessWidget {
         color = const Color(0xFFD0485A);
         break;
       case RubberStampStyle.curated:
-        text = 'SANCTUARY CURATED';
+        text = 'NOTtEodo';
         color = const Color(0xFFD0485A);
         break;
       case RubberStampStyle.approved:

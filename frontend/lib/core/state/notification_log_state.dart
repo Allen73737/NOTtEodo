@@ -31,8 +31,8 @@ class NotificationLogEntry {
   final String message;
   final DateTime timestamp;
   final NotificationCategory category;
-  final String channel; // 'Device Notification Bar', 'In-App Animated Banner', 'Alarm Escapement'
-  final String userIdentifier; // e.g. user email or 'Local Sanctuary User'
+  final String channel; // 'Device Notification Bar', 'In-App Animated Banner', 'Alarm'
+  final String userIdentifier; // e.g. user email or 'You'
   final bool isRead;
   final String? targetModule; // e.g. 'tasks', 'events', 'notes', 'habits', 'expenses'
 
@@ -110,7 +110,7 @@ class NotificationLogEntry {
       timestamp: time,
       category: cat,
       channel: j['channel'] as String? ?? 'In-App Animated Banner',
-      userIdentifier: j['userIdentifier'] as String? ?? 'Local Sanctuary User',
+      userIdentifier: j['userIdentifier'] as String? ?? 'You',
       isRead: j['isRead'] as bool? ?? false,
       targetModule: j['targetModule'] as String?,
     );
@@ -126,7 +126,7 @@ class NotificationLogger {
     if (user != null && user.email != null && user.email!.trim().isNotEmpty) {
       return user.email!.trim();
     }
-    return 'Local Sanctuary User';
+    return 'You';
   }
 
   static void record({
@@ -174,7 +174,7 @@ class NotificationLogger {
       NotificationLogEntry(
         id: 'seed_2',
         title: '🎯 High-Priority Task Due',
-        message: 'Complete Quarterly Life Synthesis is scheduled for today.',
+        message: 'Your quarterly review is scheduled for today.',
         timestamp: now.subtract(const Duration(hours: 2, minutes: 15)),
         category: NotificationCategory.reminder,
         channel: 'Device Notification Bar',
@@ -200,23 +200,23 @@ class NotificationLogger {
         timestamp: now.subtract(const Duration(hours: 18)),
         category: NotificationCategory.dailyEngagement,
         channel: 'Device Notification Bar',
-        userIdentifier: 'Local Sanctuary User',
+        userIdentifier: 'You',
         isRead: true,
         targetModule: 'habits',
       ),
       NotificationLogEntry(
         id: 'seed_5',
-        title: 'Horology Escapement Alarm',
-        message: 'Swiss escapement cadence chime. Time for evening meditation and stillness.',
+        title: 'Clock chime alarm',
+        message: 'A soft clock chime. Time to wind down for the evening.',
         timestamp: now.subtract(const Duration(days: 1, hours: 2)),
         category: NotificationCategory.alarm,
-        channel: 'Alarm Escapement',
-        userIdentifier: 'Local Sanctuary User',
+        channel: 'Alarm',
+        userIdentifier: 'You',
         isRead: true,
       ),
       NotificationLogEntry(
         id: 'seed_6',
-        title: 'Sanctuary Cryptographic Vault Locked',
+        title: 'Vault locked',
         message: '4-digit biometric vault engaged. On-device zero-knowledge cipher active.',
         timestamp: now.subtract(const Duration(days: 1, hours: 6)),
         category: NotificationCategory.security,

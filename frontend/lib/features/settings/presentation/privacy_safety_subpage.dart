@@ -191,7 +191,7 @@ class PrivacySafetySubpage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Unlike traditional cloud apps that harvest user habits to train public models or serve ads, NOTtEodo treats your personal productivity as a private sanctuary.',
+                  'Unlike cloud apps that use your habits to train AI models or show ads, NOTtEodo keeps your data private.',
                   style: GoogleFonts.dmSans(
                     fontSize: 12,
                     color: subtextColor,

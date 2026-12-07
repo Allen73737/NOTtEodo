@@ -530,7 +530,7 @@ class _SanctuaryBottomDockState extends ConsumerState<SanctuaryBottomDock> with 
         widget.onToggleQuickDial();
       },
       child: Tooltip(
-        message: 'Master Quick Creation Dial (Tap) / Celestial Oracle (Long Press)',
+        message: 'Quick add (tap) / Ask Nodo (long press)',
         child: GestureDetector(
           onLongPress: () {
             HapticFeedback.heavyImpact();

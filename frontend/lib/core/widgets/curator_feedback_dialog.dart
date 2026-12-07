@@ -131,10 +131,10 @@ class _CuratorFeedbackDialogState extends ConsumerState<CuratorFeedbackDialog> {
       final settings = ref.read(appSettingsProvider);
       final user = SanctuarySupabaseService().currentUser;
       final userName = _isAnonymous
-          ? 'Anonymous Curator'
+          ? 'Anonymous'
           : (settings.displayName.isNotEmpty
               ? settings.displayName
-              : (user?.email?.split('@').first ?? 'Sanctuary Curator'));
+              : (user?.email?.split('@').first ?? 'NOTtEodo user'));
       final email = _isAnonymous ? null : _emailCtrl.text.trim();
 
       await ref.read(feedbackListProvider.notifier).submitFeedback(
@@ -339,7 +339,7 @@ class _CuratorFeedbackDialogState extends ConsumerState<CuratorFeedbackDialog> {
                         ? 'e.g. WearOS tile for one-tap note capture'
                         : (_selectedType == 'bug_report'
                             ? 'e.g. Audio loop glitch on lock screen'
-                            : 'e.g. Daily briefing synthesis is incredible'),
+                            : 'e.g. The daily briefing is really useful'),
                     hintStyle: GoogleFonts.dmSans(fontSize: 12.5, color: subtextColor.withValues(alpha: 0.6)),
                     filled: true,
                     fillColor: cardBg,
@@ -489,7 +489,7 @@ class _CuratorFeedbackDialogState extends ConsumerState<CuratorFeedbackDialog> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            _isAnonymous ? 'Submit Anonymously' : 'Include Curator Identity',
+                            _isAnonymous ? 'Submit Anonymously' : 'Include my name',
                             style: GoogleFonts.dmSans(fontSize: 12, color: primaryTextColor),
                           ),
                         ],

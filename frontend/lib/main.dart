@@ -1017,7 +1017,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
           ],
         ),
         content: Text(
-          'Do you want to exit the app? Your notes, tasks, and sanctuary progress are securely stored on your device.',
+          'Do you want to exit the app? Your notes, tasks and progress are safely saved on your device.',
           style: GoogleFonts.dmSans(
             fontSize: 13.5,
             color: subtextColor,

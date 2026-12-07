@@ -320,7 +320,7 @@ class _VoiceStudioModalState extends ConsumerState<VoiceStudioModal> with Single
           title: text.length > 40 ? '${text.substring(0, 37)}...' : text,
           excerpt: '🎙️ Voice Note [$durationLabel]: $text',
           tag: 'Voice Memo',
-          content: '### 🎙️ Audio Recording ($durationLabel)\n*Recorded on ${DateLabels.dateTime(now)}*\n\n**Transcript:**\n$text\n\n*Saved in local encrypted sanctuary store.*',
+          content: '### 🎙️ Audio Recording ($durationLabel)\n*Recorded on ${DateLabels.dateTime(now)}*\n\n**Transcript:**\n$text\n\n*Saved securely on this device.*',
           space: 'Voice Vault',
         );
         AppToastEngine().showToast(context, title: 'Voice Note Saved', message: 'Assigned to Notes repository$voiceAudioTag.');

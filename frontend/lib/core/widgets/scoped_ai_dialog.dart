@@ -78,13 +78,13 @@ class _ScopedAiDialogState extends ConsumerState<ScopedAiDialog> {
   void _initGreeting() {
     final settings = ref.read(appSettingsProvider);
     final persona = settings.aiPersona;
-    final name = settings.displayName.trim().isNotEmpty ? settings.displayName.trim() : 'Curator';
+    final name = settings.displayName.trim().isNotEmpty ? settings.displayName.trim() : 'friend';
 
     if (persona == 'sarcastic') {
       _currentEmotion = NodoEmotion.sarcastic;
       _messages.add(_Message(
         true,
-        'Greetings, $name. I am Nodo—your digital conscience and sanctuary companion. Ask me anything about ${_scopeLabel()}, or whatever high-priority tasks you might be actively dodging right now.',
+        'Hi $name, I\'m Nodo. Ask me anything about ${_scopeLabel()}, or about the tasks you might be putting off right now.',
         isNotice: false,
         modelInfo: 'Nodo · witty',
       ));
@@ -92,7 +92,7 @@ class _ScopedAiDialogState extends ConsumerState<ScopedAiDialog> {
       _currentEmotion = NodoEmotion.neutral;
       _messages.add(_Message(
         true,
-        'Welcome, $name. I am Nodo, your reflective sanctuary intelligence. How may I synthesize your notes and thoughts regarding ${_scopeLabel()} today?',
+        'Welcome, $name. I\'m Nodo. How can I help you make sense of ${_scopeLabel()} today?',
         isNotice: false,
         modelInfo: 'Nodo · scholarly',
       ));
@@ -108,7 +108,7 @@ class _ScopedAiDialogState extends ConsumerState<ScopedAiDialog> {
       _currentEmotion = NodoEmotion.neutral;
       _messages.add(_Message(
         true,
-        'Hey $name! I am Nodo, your sanctuary companion! Ready to dive into ${_scopeLabel()} and tackle today with high energy!',
+        'Hey $name! I\'m Nodo. Ready to dive into ${_scopeLabel()} and get today done!',
         isNotice: false,
         modelInfo: 'Nodo · remembers you',
       ));

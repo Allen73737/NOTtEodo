@@ -107,7 +107,7 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
             ),
             const SizedBox(height: 16),
             Text(
-              'Curator Avatar & Identity',
+              'Your avatar & profile',
               style: GoogleFonts.bodoniModa(fontSize: 18, fontWeight: FontWeight.bold, color: primaryTextColor),
             ),
             const SizedBox(height: 16),
@@ -117,8 +117,8 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
                 decoration: BoxDecoration(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF181414) : const Color(0xFFF2ECE6)), shape: BoxShape.circle),
                 child: const Icon(LucideIcons.sparkles, size: 20, color: terracotta),
               ),
-              title: Text('Choose Animated Archetype Avatar', style: GoogleFonts.dmSans(fontWeight: FontWeight.bold, color: primaryTextColor)),
-              subtitle: Text('16 Archetypes across Gentlemen, Ladies, & Mythic personas', style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor)),
+              title: Text('Choose an animated avatar', style: GoogleFonts.dmSans(fontWeight: FontWeight.bold, color: primaryTextColor)),
+              subtitle: Text('16 avatars: men, women and fantasy characters', style: GoogleFonts.dmSans(fontSize: 12, color: subtextColor)),
               onTap: () {
                 Navigator.pop(ctx);
                 SanctuaryAvatarCatalog.showSelector(context, ref);
@@ -135,10 +135,10 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
               onTap: () async {
                 Navigator.pop(ctx);
                 if (!context.mounted) return;
-                final media = await pickImageWithSourceChoice(context, title: 'Update Curator Photo');
+                final media = await pickImageWithSourceChoice(context, title: 'Update profile photo');
                 if (media != null && context.mounted) {
                   ref.read(appSettingsProvider.notifier).setAvatarCustomPath(media.path);
-                  AppToastEngine().showToast(context, title: 'Avatar Updated', message: 'Your curator passport photo is refreshed.');
+                  AppToastEngine().showToast(context, title: 'Avatar Updated', message: 'Your profile photo is updated.');
                 }
               },
             ),
@@ -181,7 +181,7 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
     final streak = settings.activeStreak > 0 ? settings.activeStreak : 1;
 
     final badges = [
-      {'title': 'Genesis', 'desc': 'Day 1 Sanctuary Explorer', 'icon': '🌟', 'unlocked': streak >= 1},
+      {'title': 'Genesis', 'desc': 'Day 1 Explorer', 'icon': '🌟', 'unlocked': streak >= 1},
       {'title': 'Momentum', 'desc': '3-Day Active Flow', 'icon': '🔥', 'unlocked': streak >= 3},
       {'title': 'Master', 'desc': '7-Day Unbroken Habit', 'icon': '👑', 'unlocked': streak >= 7},
       {'title': 'Archivist', 'desc': '5+ Notes Crafted', 'icon': '📜', 'unlocked': notesCount >= 5},
@@ -226,7 +226,7 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            'Curator passport',
+                            'Your profile',
                             style: GoogleFonts.dmSans(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -287,7 +287,7 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
 
                     // Display Name
                     Text(
-                      settings.displayName.isEmpty ? 'Sanctuary Curator' : settings.displayName,
+                      settings.displayName.isEmpty ? 'NOTtEodo user' : settings.displayName,
                       style: GoogleFonts.bodoniModa(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -457,7 +457,7 @@ class _CuratorIdentityDialogState extends ConsumerState<CuratorIdentityDialog>
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Sanctuary badges & achievements',
+                        'Badges & achievements',
                         style: GoogleFonts.dmSans(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,

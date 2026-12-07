@@ -86,7 +86,7 @@ class SettingsEditorialView extends ConsumerWidget {
             const EditorialSectionLabel('Privacy'),
             line('Lock & vault', s.autoLockMinutes == 0 ? 'Auto-lock off' : 'Locks after ${s.autoLockMinutes} min', const SecuritySettingsSubpage()),
             line('Privacy & data', 'What stays on the phone, what is encrypted', const PrivacySafetySubpage()),
-            line('Terms & conditions', 'Sovereignty charter, zero paywalls, MIT license', const TermsConditionsSubpage()),
+            line('Terms & conditions', 'Your rights, no paywalls, MIT license', const TermsConditionsSubpage()),
 
             const EditorialSectionLabel('Help'),
             line('Help & questions', 'Guides, streak rules and contact', const HelpSupportSubpage()),

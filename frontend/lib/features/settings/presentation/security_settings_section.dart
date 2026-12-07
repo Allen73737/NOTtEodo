@@ -268,7 +268,7 @@ class _SecuritySettingsPodState extends ConsumerState<SecuritySettingsPod> {
     try {
       final jsonDump = MasterRecoveryKeyService().rescueLocalVaultToJson();
       Clipboard.setData(ClipboardData(text: jsonDump));
-      _toast(context, 'Full Sanctuary backup copied to clipboard! (JSON format)');
+      _toast(context, 'Full backup copied to the clipboard (JSON).');
     } catch (e) {
       _toast(context, 'Failed to export backup: $e');
     }
@@ -502,7 +502,7 @@ class _SecuritySettingsPodState extends ConsumerState<SecuritySettingsPod> {
           ),
           const SizedBox(height: 12),
           _switchTile(
-            'Sanctuary Data Portability',
+            'Export your data',
             'Export full unencrypted on-device backup JSON to clipboard for seamless migration',
             true,
             null,
@@ -514,7 +514,7 @@ class _SecuritySettingsPodState extends ConsumerState<SecuritySettingsPod> {
             child: TextButton.icon(
               onPressed: () => _exportSanctuaryRescue(context),
               icon: const Icon(LucideIcons.hardDriveDownload, size: 14),
-              label: const Text('Export Local Sanctuary Backup (JSON)'),
+              label: const Text('Export backup (JSON)'),
             ),
           ),
         ],

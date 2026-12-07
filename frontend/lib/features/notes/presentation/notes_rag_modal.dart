@@ -283,7 +283,7 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isSingleNote ? 'GROUNDED NOTE INTELLIGENCE' : 'MULTI-NOTE KNOWLEDGE SYNTHESIZER',
+                              isSingleNote ? 'GROUNDED NOTE INTELLIGENCE' : 'ASK YOUR NOTES',
                               style: GoogleFonts.dmSans(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -417,7 +417,7 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'Searching retrieved note passages & synthesizing grounded answer...',
+                          'Searching your notes and writing an answer...',
                           style: GoogleFonts.dmSans(fontSize: 12, color: textSub),
                         ),
                       ],

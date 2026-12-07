@@ -107,7 +107,7 @@ class TorricelliBarometerGauge extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Cognitive density load is within optimal equilibrium reserves.',
+                      'Your workload looks manageable.',
                       style: GoogleFonts.dmSans(
                         fontSize: 12,
                         height: 1.35,

@@ -12,7 +12,7 @@
       "id": "navigation",
       "title": "Getting around",
       "keywords": ["navigate", "menu", "drawer", "hamburger", "where", "find", "dock", "bottom bar", "top bar", "back"],
-      "body": "Cards view: the top bar has the menu (☰), the NOTtEodo wordmark, search, the Aa view switch and the light/dark switch; inner pages also show a back arrow. The bottom dock jumps between sections and flips between a Workspace set (Home, Notes, Tasks, Planner, Wardrobe on wide screens) and a Life set (Expenses, Travel, Journal, Moodboard, Habits, Vault on wide screens). The menu lists everything: your profile card at the top (tap it for the Curator Passport), Profile, Feedback & Ideas; Workspace: Home, Notes, Tasks, Planner, Focus Dial; Lifestyle: Wardrobe, Expenses, Travel, Journal, Moodboard, Habits, Shopping; then Sanctuary Tour, Vault, Bin and Settings, the theme switch and Log Out. Editorial view: the top bar has the menu, search, a microphone for voice capture and Ask, which opens Nodo for the page you are on."
+      "body": "Cards view: the top bar has the menu (☰), the NOTtEodo wordmark, search, the Aa view switch and the light/dark switch; inner pages also show a back arrow. The bottom dock jumps between sections and flips between a Workspace set (Home, Notes, Tasks, Planner, Wardrobe on wide screens) and a Life set (Expenses, Travel, Journal, Moodboard, Habits, Vault on wide screens). The menu lists everything: your profile card at the top (tap it for your profile), Profile, Feedback & Ideas; Workspace: Home, Notes, Tasks, Planner, Focus Dial; Lifestyle: Wardrobe, Expenses, Travel, Journal, Moodboard, Habits, Shopping; then App tour, Vault, Bin and Settings, the theme switch and Log Out. Editorial view: the top bar has the menu, search, a microphone for voice capture and Ask, which opens Nodo for the page you are on."
     },
     {
       "id": "views",
@@ -112,9 +112,9 @@
     },
     {
       "id": "profile",
-      "title": "Profile and Curator Passport",
-      "keywords": ["profile", "name", "passport", "curator", "avatar", "motto", "identity", "location"],
-      "body": "Tap the profile card at the top of the menu to open your Curator Passport: your name, motto, streak and badges. The Profile page lets you edit your display name, motto and location, which Nodo also uses to personalise answers."
+      "title": "Profile",
+      "keywords": ["profile", "name", "passport", "avatar", "motto", "identity", "location"],
+      "body": "Tap the profile card at the top of the menu to open your profile: your name, motto, streak and badges. The Profile page lets you edit your display name, motto and location, which Nodo also uses to personalise answers."
     },
     {
       "id": "widgets",
@@ -126,7 +126,7 @@
       "id": "badges",
       "title": "Badges, levels and the daily goal",
       "keywords": ["badge", "badges", "level", "levels", "xp", "points", "achievement", "achievements", "daily goal", "goal", "medal", "reward", "rewards"],
-      "body": "Doing three things by hand in a day (a note, a task added or done, a habit kept, a plan, an expense and so on) meets the daily goal. Every action earns 10 points and every badge earns a bonus, and points raise your level, from Newcomer through Apprentice, Organiser, Artisan, Curator, Master and up to Legend. There are over fifty badges: firsts for each part of the app, totals (10, 50 and 250 notes; 10 to 1000 tasks done; habits kept; journal entries; expenses; plans; trips; looks; pins; list items), day streaks up to a year, habit runs of 7 and 30 days, goal days, using every part of the app, and moments such as Early Bird, Night Owl, Weekend Keeper, Ten in a Day, The Comeback and Ice Shield. See your level and every badge, with how close you are to each, on the Profile page; tap an earned badge to relive it. Celebrations can be turned off in Settings → Look & feel. Big moments (higher-tier badges, level-ups, a won-back streak) have a Share button that makes a picture card showing only the badge and the app name. The Profile page also has a streak calendar: days you opened the app are filled and days a freeze covered show a snowflake; use the arrows for earlier months, and \"Your week\" for the weekly recap."
+      "body": "Doing three things by hand in a day (a note, a task added or done, a habit kept, a plan, an expense and so on) meets the daily goal. Every action earns 10 points and every badge earns a bonus, and points raise your level, from Newcomer through Beginner, Organiser, Achiever, Expert, Master and up to Legend. There are over fifty badges: firsts for each part of the app, totals (10, 50 and 250 notes; 10 to 1000 tasks done; habits kept; journal entries; expenses; plans; trips; looks; pins; list items), day streaks up to a year, habit runs of 7 and 30 days, goal days, using every part of the app, and moments such as Early Bird, Night Owl, Weekend Keeper, Ten in a Day, The Comeback and Ice Shield. See your level and every badge, with how close you are to each, on the Profile page; tap an earned badge to relive it. Celebrations can be turned off in Settings → Look & feel. Big moments (higher-tier badges, level-ups, a won-back streak) have a Share button that makes a picture card showing only the badge and the app name. The Profile page also has a streak calendar: days you opened the app are filled and days a freeze covered show a snowflake; use the arrows for earlier months, and \"Your week\" for the weekly recap."
     },
     {
       "id": "notifications",
@@ -162,7 +162,7 @@
       "id": "feedback",
       "title": "Feedback and help",
       "keywords": ["feedback", "bug", "report", "suggest", "idea", "help", "support", "contact", "tour", "guide"],
-      "body": "Send ideas and bug reports from Feedback & Ideas in the menu. Settings → Help & Support has answers to common questions. Sanctuary Tour in the menu walks you through the app again."
+      "body": "Send ideas and bug reports from Feedback & Ideas in the menu. Settings → Help & Support has answers to common questions. App tour in the menu walks you through the app again."
     }
   ]
 }

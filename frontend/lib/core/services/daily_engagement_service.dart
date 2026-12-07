@@ -107,42 +107,42 @@ class DailyEngagementService {
 
   static const List<Map<String, String>> _morningCopies = [
     {
-      'title': '🌅 Buongiorno, {curator} · Day {streak} Horizon',
-      'message': 'Your canvas is pristine. 1 primary horizon defined now shields your morning from noise.',
+      'title': '🌅 Good morning, {curator} · Day {streak}',
+      'message': 'Fresh start. Pick one main thing for today and your morning stays on track.',
     },
     {
-      'title': '☀️ Morning Stillness · {curator}',
+      'title': '☀️ Quiet morning · {curator}',
       'message': 'Before the world demands your attention, capture your singular intention for today.',
     },
     {
-      'title': '☕ First Light Ritual · {curator}',
+      'title': '☕ Morning check-in · {curator}',
       'message': 'Great days are not accidents; they are architected. 2 minutes to define your standard.',
     },
     {
       'title': '🏛️ The Tuscan Dawn · Day {streak}',
-      'message': 'Consistency is quiet mastery. Step into today with total calm and pristine clarity.',
+      'message': 'Small steps every day add up. Start today calm and clear.',
     },
     {
-      'title': '✨ Pristine Horizon · {curator}',
-      'message': 'Yesterday is complete. Today\'s masterpiece is yours to shape in your sanctuary.',
+      'title': '✨ A fresh day · {curator}',
+      'message': 'Yesterday is done. Today is yours to shape.',
     },
   ];
 
   static const List<Map<String, String>> _middayCopies = [
     {
-      'title': '🎯 Midday Meridian · {curator}',
+      'title': '🎯 Midday check-in · {curator}',
       'message': 'The sun is at its zenith. Half your waking hours remain — which high-leverage intention will you seal before dusk?',
     },
     {
-      'title': '⏳ 3-Hour Cadence Check · {curator}',
+      'title': '⏳ Quick check-in · {curator}',
       'message': 'Intentional pause: Step back from the screen, take 3 restorative breaths, and check in with your top priority.',
     },
     {
-      'title': '⚡ Deep Focus Horizon · {curator}',
+      'title': '⚡ Time to focus · {curator}',
       'message': 'One deliberate block of deep work beats a day of fragmented busyness. Ready for a 25-minute sprint?',
     },
     {
-      'title': '💎 Deliberate Action · {curator}',
+      'title': '💎 One thing at a time · {curator}',
       'message': 'Silence the non-essential. Protect what truly moves your needle today.',
     },
     {
@@ -153,11 +153,11 @@ class DailyEngagementService {
 
   static const List<Map<String, String>> _focusCopies = [
     {
-      'title': '⚡ 25-Minute Focus Horizon · {curator}',
+      'title': '⚡ 25-minute focus · {curator}',
       'message': 'Set a timer, silence distractions, and immerse in deep flow. Your future self is cheering you on.',
     },
     {
-      'title': '🧭 Sanctuary Gut Check · {curator}',
+      'title': '🧭 Quick gut check · {curator}',
       'message': 'Is what you are doing right now moving the needle on your top goal? Realign in 30 seconds.',
     },
     {
@@ -169,7 +169,7 @@ class DailyEngagementService {
       'message': 'Stretch, hydrate, and breathe. A 60-second restorative pause supercharges your next hour of flow.',
     },
     {
-      'title': '🎧 Deep Work Sanctuary · {curator}',
+      'title': '🎧 Deep work time · {curator}',
       'message': 'Enter the quiet zone. Block distraction and execute with calm Tuscan precision.',
     },
   ];
@@ -177,7 +177,7 @@ class DailyEngagementService {
   static const List<Map<String, String>> _streakCopies = [
     {
       'title': '🛡️ Protect Your {streak}-Day Streak, {curator}',
-      'message': 'Consistency is your moat. 60 seconds to log today\'s ritual keeps your flame blazing bright.',
+      'message': 'A minute to log today\'s habits keeps your streak going.',
     },
     {
       'title': '🔥 Day {streak} Momentum · {curator}',
@@ -185,7 +185,7 @@ class DailyEngagementService {
     },
     {
       'title': '👑 Mastery Through Continuity · {streak} Days',
-      'message': 'Small daily rituals compound into extraordinary results. Extend your streak today in one tap.',
+      'message': 'Small daily habits add up to big results. Keep your streak going with one tap.',
     },
     {
       'title': '⚡ The Standard You Set · {curator}',
@@ -200,10 +200,10 @@ class DailyEngagementService {
   static const List<Map<String, String>> _eveningCopies = [
     {
       'title': '🌙 Evening Horizon · Day {streak} Intact',
-      'message': 'Well navigated today, {curator}. Unburden lingering thoughts into your vault and enter rest with total serenity.',
+      'message': 'Nice work today, {curator}. Jot down anything on your mind and get some rest.',
     },
     {
-      'title': '🕯️ Twilight Recap & Gratitude · {curator}',
+      'title': '🕯️ Evening recap · {curator}',
       'message': 'Celebrate what you conquered today. Honor your progress and let go of what wasn\'t finished.',
     },
     {
@@ -211,12 +211,12 @@ class DailyEngagementService {
       'message': 'Tomorrow\'s clarity begins tonight. Note your #1 focus for tomorrow morning and rest deeply.',
     },
     {
-      'title': '🛌 Total Cognitive Stillness · {curator}',
-      'message': 'Your encrypted sanctuary holds your work safe. Close the day and rest without cognitive open loops.',
+      'title': '🛌 Time to wind down · {curator}',
+      'message': 'Your notes and tasks are safe. Close the day and rest easy.',
     },
     {
       'title': '✨ Dusk Reflection · Day {streak} Sealed',
-      'message': 'Another day of intentional living written into your story. Sleep soundly, {curator}.',
+      'message': 'Another good day done. Sleep well, {curator}.',
     },
   ];
 
@@ -353,7 +353,7 @@ class DailyEngagementService {
       quietHoursEnd: quietHoursEnd,
     );
 
-    final curator = displayName.trim().isNotEmpty ? displayName.trim() : 'Curator';
+    final curator = displayName.trim().isNotEmpty ? displayName.trim() : 'friend';
     final streak = activeStreak > 0 ? '$activeStreak' : '1';
 
     final rand = Random();

@@ -53,7 +53,7 @@ class UserFeedbackItem {
       description: json['description'] as String? ?? '',
       impact: json['impact'] as String? ?? 'nice_to_have',
       category: json['category'] as String? ?? 'General',
-      userIdentifier: json['user_identifier'] as String? ?? 'Sanctuary Curator',
+      userIdentifier: json['user_identifier'] as String? ?? 'NOTtEodo user',
       userEmail: json['user_email'] as String?,
       submittedAt: json['submitted_at'] != null
           ? DateTime.tryParse(json['submitted_at'] as String) ?? DateTime.now()

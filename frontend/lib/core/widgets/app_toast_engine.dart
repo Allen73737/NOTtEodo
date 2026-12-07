@@ -89,7 +89,7 @@ class AppToastEngine {
       category: isAlarm
           ? NotificationCategory.alarm
           : (type == ToastType.alert ? NotificationCategory.security : NotificationCategory.system),
-      channel: isAlarm ? 'Alarm Escapement' : 'In-App Animated Banner',
+      channel: isAlarm ? 'Alarm' : 'In-App Animated Banner',
     );
   }
 

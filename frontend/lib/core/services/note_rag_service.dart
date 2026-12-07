@@ -305,7 +305,7 @@ USER QUESTION:
           mediaAnalysisIncluded: attachedMedia != null,
         );
       } catch (e) {
-        SanctuaryLogger().warn('NoteRagService', 'Cloud RAG query failed: $e. Falling back to local RAG synthesis.');
+        SanctuaryLogger().warn('NoteRagService', 'Cloud search failed: $e. Searching on this device instead.');
       }
     }
 
@@ -319,7 +319,7 @@ USER QUESTION:
     if (matchingChunks.isEmpty) {
       localBuffer.writeln('No direct matches found in the selected notes for "$cleanQuery".');
     } else {
-      localBuffer.writeln('**Synthesized Answer (On-Device RAG Engine)**:');
+      localBuffer.writeln('**Answer (from your notes, on this device)**:');
       localBuffer.writeln('Based on ${citedNotesList.length} source note(s) (${citedNotesList.join(', ')}):\n');
 
       for (final chunk in matchingChunks) {

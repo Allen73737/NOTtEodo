@@ -46,16 +46,16 @@ Target Occasion: $targetOccasion.
 Weather: $weatherContext.
 
 User's Existing Wardrobe Pieces:
-${existingLookNames.isNotEmpty ? existingLookNames : "No previously recorded looks. Suggest an iconic bespoke capsule look."}
+${existingLookNames.isNotEmpty ? existingLookNames : "No saved looks yet. Suggest a simple, versatile look."}
 
 Provide a refined, quiet-luxury outfit recommendation that balances tactile textures, color harmony, and effortless poise.
 Return ONLY valid JSON matching this schema:
 {
-  "lookTitle": "Creative poetic look title e.g. Obsidian Tailored Minimalist",
+  "lookTitle": "Short look title e.g. Black Tailored Minimal",
   "ensemble": "Key pieces e.g. Japanese Indigo Selvage, Raw Silk Knit, Lugged Loafers",
   "fabricHarmony": "One sentence explaining tactile texture synergy",
   "occasion": "$targetOccasion",
-  "stylingTip": "One bespoke styling tip (e.g. cuff finish, proportion rule, accessory choice)"
+  "stylingTip": "One styling tip (e.g. cuff finish, proportion rule, accessory choice)"
 }''';
 
         final res = await GroqAiService().ask(query: prompt, scope: 'Sartorial Stylist');
@@ -105,7 +105,7 @@ Return ONLY valid JSON matching this schema:
     }
 
     return StylistRecommendation(
-      lookTitle: 'Atelier Relaxed Sartorial',
+      lookTitle: 'Relaxed Tailored',
       ensemble: 'Unwashed Indigo Selvage, Off-White Heavy Cotton Tee, Cashmere Cardigan',
       fabricHarmony: 'Heavy denim foundation softened by fine gauge knitwear.',
       occasion: targetOccasion,

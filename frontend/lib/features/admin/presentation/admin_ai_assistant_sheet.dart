@@ -108,7 +108,7 @@ class _AdminAiAssistantSheetState extends ConsumerState<AdminAiAssistantSheet> {
         sender: 'assistant',
         text: 'Hello, $email.\n\nI\'m **Nodo**, in Architect mode. I know how NOTtEodo is built and run, and I can see live, aggregate figures from the server (never anyone\'s private notes):\n\n'
             '• **Cloud Engine**: ${isCloud ? 'Supabase Connected & Synced' : 'Local Standalone SQLite Mode'}\n'
-            '• **System Diagnostics**: Real-time cryptographic ledger, memory, & hardware health.\n'
+            '• **System Diagnostics**: Live activity log, memory and device health.\n'
             '• **Notification Engine**: Alarm scheduling audit, exact-alarm verification, & push dispatch.\n'
             '• **Data Integrity**: Table record counts, orphaned relation check, & cache management.\n'
             '• **Cloud Sync & Latency**: Supabase session health, outbox queue audit, & Cloudinary status.\n'
@@ -420,7 +420,7 @@ class _AdminAiAssistantSheetState extends ConsumerState<AdminAiAssistantSheet> {
     sb.writeln('• **Treasury & Expenses**: ${expenses.length} expense records');
     sb.writeln('• **Journal & Memoirs**: ${journal.length} entries');
     sb.writeln('• **Recycle Bin**: ${bin.length} soft-deleted items');
-    sb.writeln('• **Cryptographic Audit Ledger**: $auditBlocks forward-chained SHA-256 blocks');
+    sb.writeln('• **Activity log**: $auditBlocks tamper-proof SHA-256 entries');
     sb.writeln('• **Offline Sync Queue**: $pendingQueue mutations awaiting cloud reconciliation\n');
     sb.writeln('**Database Integrity Score: 100% (No orphaned records or corrupted schemas detected).**');
 

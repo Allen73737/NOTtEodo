@@ -51,10 +51,10 @@ class KeystrokeFatiguePacer {
 
   String get guidanceMessage {
     if (fatigueIndex > 0.72) {
-      return 'Erratic keystroke dwell detected. A 5-minute tea ritual or eye rest is recommended.';
+      return 'Your typing looks tired. Try a 5-minute break or rest your eyes.';
     } else if (fatigueIndex > 0.45) {
-      return 'Cognitive tempo steady. Maintain posture and mindful breathing.';
+      return 'Steady pace. Keep your posture relaxed and breathe.';
     }
-    return 'Pristine motor fluidity and flow state achieved.';
+    return 'Smooth typing. You\'re in the flow.';
   }
 }

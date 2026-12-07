@@ -39,11 +39,11 @@ void main() {
       await tester.pump();
 
       // Verify the Haute Horlogerie error boundary displays recovery card
-      expect(find.text('Sanctuary equilibrium preserved'), findsOneWidget);
-      expect(find.text('Restore equilibrium'), findsOneWidget);
+      expect(find.text('Something went wrong'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
 
       // Verify recovering from error
-      await tester.tap(find.text('Restore equilibrium'));
+      await tester.tap(find.text('Try again'));
       await tester.pump();
 
       expect(find.text('Normal Execution'), findsOneWidget);
@@ -88,11 +88,11 @@ void main() {
       await tester.pump();
 
       expect(recordedErrors.where((e) => e.contains('Directionality')), isEmpty);
-      expect(find.text('Sanctuary equilibrium preserved'), findsOneWidget);
-      expect(find.text('Restore equilibrium'), findsOneWidget);
+      expect(find.text('Something went wrong'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
 
       shouldThrow = false;
-      await tester.tap(find.text('Restore equilibrium'));
+      await tester.tap(find.text('Try again'));
       await tester.pump();
 
       expect(find.text('Recovered Root'), findsOneWidget);
@@ -236,7 +236,7 @@ void main() {
         await tester.pump();
 
         expect(find.byIcon(LucideIcons.lock), findsNothing);
-        expect(find.text('Sanctuary equilibrium preserved'), findsNothing);
+        expect(find.text('Something went wrong'), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
@@ -331,7 +331,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Main Content'), findsOneWidget);
-      expect(find.text('Restore equilibrium'), findsNothing);
+      expect(find.text('Try again'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -370,7 +370,7 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
         await tester.pump(const Duration(milliseconds: 500));
 
-        expect(find.text('Restore equilibrium'), findsNothing);
+        expect(find.text('Try again'), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 2));

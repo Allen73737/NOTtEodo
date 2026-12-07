@@ -379,7 +379,7 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                         onPressed: () => CuratorIdentityDialog.show(context),
                         icon: const Icon(LucideIcons.idCard, size: 15),
-                        label: Text('Curator Passport & Identity', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                        label: Text('Your profile', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],
@@ -766,7 +766,7 @@ class ProfileScreen extends ConsumerWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        'Sanctuary streak & rituals',
+                        'Streak & habits',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.dmSans(fontSize: 11.5, fontWeight: FontWeight.bold, letterSpacing: 0.1, color: tier.glowColor),
@@ -979,7 +979,7 @@ class ProfileScreen extends ConsumerWidget {
     final ed = Ed.of(context);
     final displayMotto = settings.bioMotto.isNotEmpty ? settings.bioMotto : 'Set your daily intention or philosophy.';
     return EditorialPage(
-      kicker: 'Identity & Sanctuary',
+      kicker: 'Profile',
       title: settings.displayName.isEmpty ? 'Your Profile.' : '${settings.displayName}.',
       standfirst: displayMotto,
       slivers: [
@@ -991,7 +991,7 @@ class ProfileScreen extends ConsumerWidget {
                 spacing: 16,
                 runSpacing: 10,
                 children: [
-                  EditorialAction(label: 'Curator passport & identity  →', onTap: () => CuratorIdentityDialog.show(context)),
+                  EditorialAction(label: 'Your profile  →', onTap: () => CuratorIdentityDialog.show(context)),
                   EditorialAction(label: 'Streak flame evolution  →', onTap: () => StreakFlameEvolutionSheet.show(context, activeStreak)),
                   EditorialAction(label: 'Edit name  →', muted: true, onTap: () => _editName(context, ref)),
                   EditorialAction(label: 'Edit motto  →', muted: true, onTap: () => _editMotto(context, ref)),

@@ -49,7 +49,7 @@ class NostrRelaySyncService {
     final tags = [
       ['d', 'notteodo-sanctuary'],
       ['title', noteTitle],
-      ['client', 'Notteodo Haute Horlogerie'],
+      ['client', 'NOTtEodo'],
     ];
 
     // Canonical serialization for event ID

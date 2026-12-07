@@ -231,15 +231,16 @@ class LookAndFeelPage extends ConsumerWidget {
       ]),
       ('Text size', null, [
         tabs(
-          const ['Smaller', 'Regular', 'Larger', 'Largest', 'Sovereign'],
+          const ['Smaller', 'Regular', 'Larger', 'Largest', 'Huge'],
           switch (p.textScale.toLowerCase()) {
-            'sovereign' => 'Sovereign',
+            'sovereign' => 'Huge',
             'largest' => 'Largest',
             'larger' => 'Larger',
             'smaller' || 'compact' => 'Smaller',
             _ => 'Regular',
           },
-          (v) => setUi('textScale', v.toLowerCase()),
+          // "Huge" is stored under its original key so saved settings keep working.
+          (v) => setUi('textScale', v == 'Huge' ? 'sovereign' : v.toLowerCase()),
         ),
         const SizedBox(height: 6),
         Text('The quick brown fox writes today’s plan.', style: cards ? c.body : ed.body),
@@ -272,14 +273,14 @@ class LookAndFeelPage extends ConsumerWidget {
         toggle('Swipe actions', 'Swipe right to finish, left to delete.', p.swipeActions, (v) => setUi('swipeActions', v)),
         toggle('Ask before deleting', 'Confirm a swipe that deletes.', p.confirmDeletes, (v) => setUi('confirmDeletes', v)),
         toggle('Celebrate wins', 'A small moment when you finish a habit or a day.', p.celebrate, (v) => setUi('celebrate', v)),
-        toggle('Daily edition masthead', 'Living gazette header with issue number, volume and day cadence (off by default).', p.dailyEdition, (v) => setUi('dailyEdition', v)),
+        toggle('Daily edition masthead', 'A newspaper-style header with the date and issue number (off by default).', p.dailyEdition, (v) => setUi('dailyEdition', v)),
         toggle('Pinch to switch views', 'Pinch inward on Cards to flatten into Editorial; spread outward to restore Cards.', p.pinchToSwitchView, (v) => setUi('pinchToSwitchView', v)),
       ]),
       ('Ceremony finish', null, [
         for (final e in const [
           ('adaptive', 'Match view', 'Words & ink impressions in Editorial; sculpted pods in Cards.'),
           ('editorial', 'Paper press', 'Always render borderless ink-on-paper stamps, seals and press feeds.'),
-          ('cards', 'Sculpted cards', 'Always render dimensional obsidian & crimson tactile pods.'),
+          ('cards', 'Sculpted cards', 'Always show raised black-and-red cards.'),
         ])
           choice(e.$2, p.ceremonyFinish == e.$1, () => setUi('ceremonyFinish', e.$1), note: e.$3),
       ]),
@@ -290,7 +291,7 @@ class LookAndFeelPage extends ConsumerWidget {
           chip('Paper bill', on: p.tactileCeremonies, () => showPaperReceiptDialog(
                 context,
                 currencySymbol: s.currencySymbol,
-                headerLabel: 'ATELIER SPECIMEN SLIP',
+                headerLabel: 'SAMPLE RECEIPT',
                 bill: SplitBillRecord(
                   id: 'preview_slip',
                   title: 'NOTtEodo Press',

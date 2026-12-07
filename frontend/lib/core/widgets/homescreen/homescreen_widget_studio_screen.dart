@@ -530,7 +530,7 @@ class _HomescreenWidgetStudioScreenState extends State<HomescreenWidgetStudioScr
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               _buildSimulatedAppIcon(Icons.notes_rounded, 'Notes', isDark, ink),
-              _buildSimulatedAppIcon(Icons.check_circle_outline, 'Rituals', isDark, ink),
+              _buildSimulatedAppIcon(Icons.check_circle_outline, 'Habits', isDark, ink),
               _buildSimulatedAppIcon(Icons.camera_alt_outlined, 'Photos', isDark, ink),
               _buildSimulatedAppIcon(Icons.account_balance_wallet_outlined, 'Vault', isDark, ink),
             ].expand((w) => [w, const SizedBox(width: 18)]).toList()..removeLast(),

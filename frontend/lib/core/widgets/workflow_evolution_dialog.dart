@@ -179,7 +179,7 @@ class _WorkflowEvolutionDialogState extends ConsumerState<WorkflowEvolutionDialo
                               ),
                               const SizedBox(height: 14),
                               Text(
-                                'Synthesizing actionable tasks and expenses...',
+                                'Turning this into tasks and expenses...',
                                 style: GoogleFonts.dmSans(fontSize: 13, color: textSub),
                               ),
                             ],

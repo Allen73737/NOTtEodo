@@ -16,7 +16,7 @@ enum AestheticWidgetType {
       case AestheticWidgetType.stickyNote:
         return 'Sticky Note & Memo';
       case AestheticWidgetType.ritualChecklist:
-        return 'Daily Ritual Checklist';
+        return 'Daily habit checklist';
       case AestheticWidgetType.moodboardPolaroid:
         return 'Pinterest Polaroid Pin';
       case AestheticWidgetType.atelierOotd:
@@ -112,7 +112,7 @@ enum AestheticPaperTheme {
       case AestheticPaperTheme.slateNoir:
         return 'Slate Noir';
       case AestheticPaperTheme.obsidianNoir:
-        return 'Obsidian OLED';
+        return 'Pure Black';
       case AestheticPaperTheme.matchaSage:
         return 'Stone Grey';
       case AestheticPaperTheme.terracottaClay:

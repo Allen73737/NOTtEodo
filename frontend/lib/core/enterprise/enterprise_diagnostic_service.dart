@@ -35,7 +35,7 @@ class EnterpriseDiagnosticService {
     final isChainValid = AuditLedgerEngine().verifyChainIntegrity();
     sw1.stop();
     results.add(DiagnosticCheckResult(
-      componentName: 'Cryptographic Audit Ledger',
+      componentName: 'Activity log',
       status: isChainValid ? DiagnosticStatus.passed : DiagnosticStatus.failed,
       details: isChainValid
           ? 'Forward-chained SHA-256 integrity verified (${AuditLedgerEngine().blocks.length} blocks).'
@@ -132,8 +132,8 @@ class EnterpriseDiagnosticService {
       details: isConnected
           ? 'Connected to authenticated remote cloud database.'
           : (isInitialized
-              ? 'Cloud engine initialized (awaiting curator sign-in).'
-              : 'Sovereign local mode active (zero-cloud exposure).'),
+              ? 'Cloud is ready (waiting for you to sign in).'
+              : 'On this device only (nothing sent to the cloud).'),
       latencyMs: sw6.elapsedMilliseconds,
     ));
 
