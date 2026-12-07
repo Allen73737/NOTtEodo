@@ -58,13 +58,17 @@ class _PressableState extends State<Pressable> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  // A press can outlive the widget (a long-press drag swaps the card out mid-press),
+  // so pointer callbacks check it is still mounted.
   void _down(PointerDownEvent _) {
-    if (!widget.enabled) return;
+    if (!mounted || !widget.enabled) return;
     if (widget.haptics) HapticFeedback.selectionClick();
     _press.forward();
   }
 
-  void _up([PointerEvent? _]) => _press.reverse();
+  void _up([PointerEvent? _]) {
+    if (mounted) _press.reverse();
+  }
 
   @override
   Widget build(BuildContext context) {

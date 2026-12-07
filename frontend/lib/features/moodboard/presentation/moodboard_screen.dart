@@ -4,7 +4,7 @@ import '../../../core/services/sanctuary_supabase_service.dart';
 import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/widgets/media_source_sheet.dart';
 import 'package:flutter/material.dart';
-import 'package:notteodo/core/widgets/card_kit.dart' show cardDockClearance;
+import 'package:notteodo/core/widgets/card_kit.dart' show CardTabs, cardDockClearance;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -19,16 +19,55 @@ import '../../../core/motion/motion.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/entry_editor.dart';
+import '../../../core/widgets/group_chooser_sheet.dart';
 
-class MoodboardScreen extends ConsumerWidget {
+class MoodboardScreen extends ConsumerStatefulWidget {
   const MoodboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MoodboardScreen> createState() => _MoodboardScreenState();
+}
+
+class _MoodboardScreenState extends ConsumerState<MoodboardScreen> {
+  /// The board being shown: 'All', a board's name, or 'Unsorted'.
+  String _board = 'All';
+
+  /// Puts [pin] on a new board, an existing one, or takes it off its board.
+  Future<void> _chooseBoard(MoodboardPin pin, List<String> boards) async {
+    final current = pin.board.trim().isEmpty ? null : pin.board.trim();
+    final choice = await showGroupChooser(
+      context,
+      title: 'Board for "${pin.title}"',
+      groups: boards,
+      current: current,
+      noun: 'board',
+    );
+    if (!mounted || choice == null) return;
+    final pins = ref.read(moodboardProvider.notifier);
+    switch (choice) {
+      case JoinGroup(:final name):
+        pins.moveToBoard(pin.id, name);
+        AppToastEngine().notify(title: 'Added to "$name"', message: '"${pin.title}" is on the $name board.');
+      case LeaveGroup():
+        pins.moveToBoard(pin.id, '');
+        AppToastEngine().notify(title: 'Removed from "$current"', message: '"${pin.title}" is now unsorted.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryTextColor = isDark ? AppColors.darkTextPrimary : AppColors.primary;
 
-    final pins = ref.watch(moodboardProvider);
+    final allPins = ref.watch(moodboardProvider);
+    final boards = {for (final p in allPins) if (p.board.trim().isNotEmpty) p.board.trim()}.toList()..sort();
+    final tabs = ['All', ...boards, if (boards.isNotEmpty && allPins.any((p) => p.board.trim().isEmpty)) 'Unsorted'];
+    final board = tabs.contains(_board) ? _board : 'All';
+    final pins = switch (board) {
+      'All' => allPins,
+      'Unsorted' => allPins.where((p) => p.board.trim().isEmpty).toList(),
+      _ => allPins.where((p) => p.board.trim() == board).toList(),
+    };
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(24, 16, 24, cardDockClearance(context) + 24),
@@ -224,6 +263,12 @@ class MoodboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
 
+          // Boards: tap one to see only its pins. Use a pin's folder button to file it.
+          if (boards.isNotEmpty) ...[
+            CardTabs(options: tabs, selected: board, onSelected: (b) => setState(() => _board = b)),
+            const SizedBox(height: 16),
+          ],
+
           if (pins.isEmpty)
             EmptyState(
               icon: LucideIcons.image,
@@ -256,16 +301,46 @@ class MoodboardScreen extends ConsumerWidget {
                       Positioned(
                         top: 8,
                         right: 8,
-                        child: Material(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          shape: const CircleBorder(),
-                          child: IconButton(
-                            tooltip: 'Edit pin',
-                            icon: const Icon(LucideIcons.pencil, size: 15, color: Colors.white),
-                            onPressed: () => openEntryEditor(context, EntryKind.pin, editing: pin, startEditing: true),
-                          ),
+                        child: Row(
+                          children: [
+                            Material(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              shape: const CircleBorder(),
+                              child: IconButton(
+                                tooltip: 'Board',
+                                icon: const Icon(LucideIcons.folderPlus, size: 15, color: Colors.white),
+                                onPressed: () => _chooseBoard(pin, boards),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Material(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              shape: const CircleBorder(),
+                              child: IconButton(
+                                tooltip: 'Edit pin',
+                                icon: const Icon(LucideIcons.pencil, size: 15, color: Colors.white),
+                                onPressed: () => openEntryEditor(context, EntryKind.pin, editing: pin, startEditing: true),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+                      if (pin.board.trim().isNotEmpty && board == 'All')
+                        Positioned(
+                          top: 14,
+                          left: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              pin.board.trim(),
+                              style: GoogleFonts.dmSans(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

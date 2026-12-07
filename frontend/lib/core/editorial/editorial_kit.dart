@@ -912,15 +912,46 @@ Future<String?> showEditorialPrompt(
   String confirmLabel = 'Save',
 }) {
   final ed = Ed.of(context);
-  final controller = TextEditingController(text: initial);
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: ed.paper,
     elevation: 0,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+    builder: (ctx) => _EditorialPrompt(title: title, hint: hint, initial: initial, keyboard: keyboard, confirmLabel: confirmLabel),
+  );
+}
+
+/// The prompt's sheet. It owns its text controller, so the controller lives until the
+/// sheet has finished animating away (disposing it when the result arrived broke the
+/// field mid-animation).
+class _EditorialPrompt extends StatefulWidget {
+  final String title;
+  final String? hint;
+  final String initial;
+  final TextInputType keyboard;
+  final String confirmLabel;
+
+  const _EditorialPrompt({required this.title, required this.hint, required this.initial, required this.keyboard, required this.confirmLabel});
+
+  @override
+  State<_EditorialPrompt> createState() => _EditorialPromptState();
+}
+
+class _EditorialPromptState extends State<_EditorialPrompt> {
+  late final TextEditingController _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ed = Ed.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(28, 28, 28, 12),
@@ -928,38 +959,38 @@ Future<String?> showEditorialPrompt(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: ed.title),
+              Text(widget.title, style: ed.title),
               TextField(
-                controller: controller,
+                controller: _controller,
                 autofocus: true,
-                keyboardType: keyboard,
-                textCapitalization: keyboard == TextInputType.text ? TextCapitalization.sentences : TextCapitalization.none,
+                keyboardType: widget.keyboard,
+                textCapitalization: widget.keyboard == TextInputType.text ? TextCapitalization.sentences : TextCapitalization.none,
                 style: ed.entry.copyWith(fontSize: 19, fontWeight: FontWeight.w400),
                 cursorColor: ed.accent,
-                onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+                onSubmitted: (v) => Navigator.pop(context, v.trim()),
                 decoration: InputDecoration(
                   filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                  hintText: hint,
+                  hintText: widget.hint,
                   hintStyle: ed.entry.copyWith(fontSize: 19, fontWeight: FontWeight.w400, color: ed.faint),
                 ),
               ),
               Row(
                 children: [
-                  EditorialAction(label: 'Cancel', muted: true, onTap: () => Navigator.pop(ctx)),
+                  EditorialAction(label: 'Cancel', muted: true, onTap: () => Navigator.pop(context)),
                   const Spacer(),
-                  EditorialAction(label: confirmLabel, onTap: () => Navigator.pop(ctx, controller.text.trim())),
+                  EditorialAction(label: widget.confirmLabel, onTap: () => Navigator.pop(context, _controller.text.trim())),
                 ],
               ),
             ],
           ),
         ),
       ),
-    ),
-  ).whenComplete(controller.dispose);
+    );
+  }
 }
 
 /// Opens [page] with the editorial transition: a fade with a short rise.

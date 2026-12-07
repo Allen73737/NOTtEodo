@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../core/widgets/any_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +32,7 @@ import '../../../core/state/app_settings.dart';
 import '../../../core/widgets/audio_cassette_player.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
 import '../../../core/tour/spotlight_tour.dart';
+import '../../../core/widgets/group_chooser_sheet.dart';
 import '../../../core/ai/text_intelligence.dart';
 import '../../../core/editorial/editorial_kit.dart' show hashtagsIn, showEditorialPrompt;
 
@@ -55,6 +58,89 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
   /// The note being dragged onto another to group them, if any.
   String? _draggingId;
+
+  /// The page scroll, nudged while a dragged note is held near the top or bottom edge
+  /// so a note can reach a group anywhere on the page.
+  final _scroll = ScrollController();
+  Timer? _edgeScroll;
+  double _edgeSpeed = 0;
+
+  @override
+  void dispose() {
+    _edgeScroll?.cancel();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Called as a drag moves: within 90 px of the visible top or bottom, scroll that way,
+  /// faster the closer the finger is to the edge.
+  void _dragMoved(Offset global) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !_scroll.hasClients) return;
+    final local = box.globalToLocal(global);
+    const zone = 90.0;
+    final bottomEdge = box.size.height - cardDockClearance(context);
+    double speed = 0;
+    if (local.dy < zone) {
+      speed = -((zone - local.dy) / zone).clamp(0.0, 1.0) * 18;
+    } else if (local.dy > bottomEdge - zone) {
+      speed = ((local.dy - (bottomEdge - zone)) / zone).clamp(0.0, 1.0) * 18;
+    }
+    _edgeSpeed = speed;
+    if (speed == 0) {
+      _edgeScroll?.cancel();
+      _edgeScroll = null;
+    } else {
+      _edgeScroll ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
+        if (!_scroll.hasClients || _edgeSpeed == 0) return;
+        final pos = _scroll.position;
+        final next = (pos.pixels + _edgeSpeed).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+        if (next != pos.pixels) _scroll.jumpTo(next);
+      });
+    }
+  }
+
+  void _dragStopped() {
+    _edgeScroll?.cancel();
+    _edgeScroll = null;
+    _edgeSpeed = 0;
+  }
+
+  /// Groups without dragging: a new group, an existing one, or out of the current one.
+  Future<void> _chooseGroupFor(List<NoteItem> notes) async {
+    if (notes.isEmpty) return;
+    final notifier = ref.read(notesProvider.notifier);
+    final shared = notes.map((n) => n.group).toSet();
+    final current = shared.length == 1 ? shared.first : null;
+    final choice = await showGroupChooser(
+      context,
+      title: notes.length == 1 ? 'Group "${notes.first.title.isEmpty ? 'Untitled' : notes.first.title}"' : 'Group ${notes.length} notes',
+      groups: notifier.groups,
+      current: current,
+      suggestion: _suggestGroupName(notes),
+    );
+    if (!mounted || choice == null) return;
+    final ids = notes.map((n) => n.id).toList();
+    switch (choice) {
+      case JoinGroup(:final name):
+        _applyGroup(ids, name);
+      case LeaveGroup():
+        final before = {for (final n in notes) n.id: n.group};
+        notifier.setGroup(ids, null);
+        AppToastEngine().notify(
+          title: notes.length == 1 ? 'Removed from "$current"' : '${notes.length} notes ungrouped',
+          message: 'The notes are still here, just not grouped.',
+          actionLabel: 'Undo',
+          onAction: () => before.forEach((id, g) => notifier.setGroup([id], g)),
+        );
+    }
+    if (_isSelectionMode) {
+      setState(() {
+        _selectedNoteIds.clear();
+        _isSelectionMode = false;
+      });
+    }
+  }
 
   Future<void> _importDocument(BuildContext context) async {
     final doc = await DocumentIngestionService().pickAndParseDocument();
@@ -149,17 +235,8 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     if (name != null && mounted) _applyGroup([dragged.id, target.id], name);
   }
 
-  Future<void> _groupSelected() async {
-    final selected = ref.read(notesProvider).where((n) => _selectedNoteIds.contains(n.id)).toList();
-    if (selected.isEmpty) return;
-    final name = await _askGroupName(_suggestGroupName(selected));
-    if (name == null || !mounted) return;
-    _applyGroup(selected.map((n) => n.id), name);
-    setState(() {
-      _selectedNoteIds.clear();
-      _isSelectionMode = false;
-    });
-  }
+  Future<void> _groupSelected() =>
+      _chooseGroupFor(ref.read(notesProvider).where((n) => _selectedNoteIds.contains(n.id)).toList());
 
   Future<void> _groupMenu(String group, List<NoteItem> members, String action) async {
     final notifier = ref.read(notesProvider.notifier);
@@ -219,6 +296,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     return Stack(
       children: [
         SingleChildScrollView(
+          controller: _scroll,
           physics: SanctuaryMotionEngine.fluidPhysics,
           padding: EdgeInsets.fromLTRB(20, 16, 20, cardDockClearance(context) + 24),
           child: Column(
@@ -520,7 +598,12 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
             data: n.id,
             hapticFeedbackOnStart: true,
             onDragStarted: () => setState(() => _draggingId = n.id),
-            onDragEnd: (_) => setState(() => _draggingId = null),
+            onDragUpdate: (d) => _dragMoved(d.globalPosition),
+            onDragEnd: (_) {
+              _dragStopped();
+              setState(() => _draggingId = null);
+            },
+            onDraggableCanceled: (_, __) => _dragStopped(),
             feedback: _dragFeedback(n, box.maxWidth),
             childWhenDragging: Opacity(opacity: 0.3, child: card),
             child: AnimatedScale(
@@ -815,6 +898,8 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                       showWorkflowEvolutionDialog(context, title: note.title, content: note.content);
                     case 'review':
                       showPressureTestDialog(context, title: note.title, content: note.content);
+                    case 'group':
+                      _chooseGroupFor([note]);
                     case 'delete':
                       SanctuaryHapticEngine.sealImpression();
                       setState(() => _tearingNoteIds.add(note.id));
@@ -822,6 +907,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                 },
                 itemBuilder: (_) => [
                   for (final (value, label, icon) in [
+                    ('group', note.group == null ? 'Add to a group…' : 'Group: ${note.group}…', LucideIcons.folderPlus),
                     ('ask', 'Ask Nodo', LucideIcons.sparkles),
                     ('rag', 'Ask questions about this note', LucideIcons.brain),
                     ('evolve', 'Turn into a plan', LucideIcons.arrowUpRight),

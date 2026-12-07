@@ -45,13 +45,16 @@ class _TouchSheenState extends State<TouchSheen> with SingleTickerProviderStateM
     super.dispose();
   }
 
+  // Pointer callbacks can arrive after the widget is gone (a long-press drag swaps the
+  // card out mid-press), so each one checks it is still mounted.
   void _press(Offset local) {
-    if (Motion.reduced(context)) return;
+    if (!mounted || Motion.reduced(context)) return;
     _at.value = local;
     _glow.forward();
   }
 
   void _release() {
+    if (!mounted) return;
     _downAt = null;
     _glow.reverse();
   }
@@ -73,6 +76,7 @@ class _TouchSheenState extends State<TouchSheen> with SingleTickerProviderStateM
           _press(e.localPosition);
         },
         onPointerMove: (e) {
+          if (!mounted) return;
           final down = _downAt;
           if (down != null && (e.localPosition - down).distance > 18) {
             CardOrigin.clear();

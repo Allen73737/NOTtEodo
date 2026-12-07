@@ -103,7 +103,7 @@ class _NotesEditorialViewState extends ConsumerState<NotesEditorialView> {
       EditorialMenuItem('Copy text', () => copyToClipboard('${n.title}\n\n${n.body}', what: 'Note')),
       EditorialMenuItem('Ask about this note', () => showNotesRagModal(context, notes: [n])),
       EditorialMenuItem(n.isPinned ? 'Unpin' : 'Pin to top', () => notes.togglePin(n.id)),
-      EditorialMenuItem(n.group == null ? 'Add to a group…' : 'Move to another group…', () => _chooseGroup(n)),
+      EditorialMenuItem(n.group == null ? 'Group…' : 'Group: ${n.group}…', () => _chooseGroup(n)),
       if (n.group != null) EditorialMenuItem('Take out of "${n.group}"', () => notes.setGroup([n.id], null)),
       EditorialMenuItem('Delete', () => notes.deleteNote(n.id), destructive: true),
     ]);
@@ -123,8 +123,9 @@ class _NotesEditorialViewState extends ConsumerState<NotesEditorialView> {
       return;
     }
     showEditorialMenu(context, title: 'Group', subtitle: n.title, items: [
-      for (final g in groups) EditorialMenuItem(g, () => notes.setGroup([n.id], g)),
       EditorialMenuItem('New group…', newGroup),
+      for (final g in groups) EditorialMenuItem('Add to "$g"', () => notes.setGroup([n.id], g)),
+      if (n.group != null) EditorialMenuItem('Remove from "${n.group}"', () => notes.setGroup([n.id], null)),
     ]);
   }
 

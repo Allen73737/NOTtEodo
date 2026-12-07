@@ -58,10 +58,9 @@ class _MoodboardEditorialViewState extends ConsumerState<MoodboardEditorialView>
   Future<void> _moveTo(MoodboardPin p, List<String> boards) async {
     final name = await showEditorialPrompt(
       context,
-      title: 'Move to board',
-      hint: boards.isEmpty ? 'New board name' : 'e.g. ${boards.first}',
-      initial: p.board,
-      confirmLabel: 'Move',
+      title: 'New board',
+      hint: 'Board name',
+      confirmLabel: 'Create',
     );
     if (name != null) _pins.moveToBoard(p.id, name);
   }
@@ -134,8 +133,9 @@ class _MoodboardEditorialViewState extends ConsumerState<MoodboardEditorialView>
 
   void _menu(MoodboardPin p, List<String> boards) {
     showEditorialMenu(context, title: p.title, subtitle: p.boardLabel, items: [
-      EditorialMenuItem('Move to board…', () => _moveTo(p, boards)),
-      for (final b in boards.where((b) => b != p.board.trim()).take(4)) EditorialMenuItem('Move to $b', () => _pins.moveToBoard(p.id, b)),
+      EditorialMenuItem('New board…', () => _moveTo(p, boards)),
+      for (final b in boards.where((b) => b != p.board.trim())) EditorialMenuItem('Add to "$b"', () => _pins.moveToBoard(p.id, b)),
+      if (p.board.trim().isNotEmpty) EditorialMenuItem('Remove from "${p.board.trim()}"', () => _pins.moveToBoard(p.id, '')),
       EditorialMenuItem(p.link.isEmpty ? 'Add source link' : 'Change source link', () => _setLink(p)),
       EditorialMenuItem('Edit', () => openEntryEditor(context, EntryKind.pin, editing: p, startEditing: true)),
       EditorialMenuItem('Delete', () => _pins.deletePin(p.id), destructive: true),
