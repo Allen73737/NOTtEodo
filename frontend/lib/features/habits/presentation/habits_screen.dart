@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/editorial/editorial_mode.dart';
 import '../../../core/motion/craft_painter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -166,15 +167,18 @@ class _HabitTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              // The streak as a potted plant: it droops (never dies) after a missed day.
-              HabitSproutGlyph(
-                streak: streak,
-                drooping: streak == 0 && habit.completedDays.isNotEmpty && !habit.isDoneOn(today.subtract(const Duration(days: 1))),
-                accent: c.mark,
-                ink: c.ink,
-                size: 32,
-              ),
-              const SizedBox(width: 6),
+              // With craft animations on, the streak shows as a potted plant that
+              // droops (never dies) after a missed day.
+              if (EditorialMode.craftFlourishes) ...[
+                HabitSproutGlyph(
+                  streak: streak,
+                  drooping: streak == 0 && habit.completedDays.isNotEmpty && !habit.isDoneOn(today.subtract(const Duration(days: 1))),
+                  accent: c.mark,
+                  ink: c.ink,
+                  size: 32,
+                ),
+                const SizedBox(width: 6),
+              ],
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [

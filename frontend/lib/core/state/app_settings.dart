@@ -953,6 +953,10 @@ class UiPrefs {
   /// scan beams, coin drops, hangtags) are enabled across Cards and Editorial views.
   bool get tactileCeremonies => _m['tactileCeremonies'] as bool? ?? true;
 
+  /// Whether the craft animations (ink ticks, crumpled paper, growing plants, desk
+  /// scenes and the rest) play on everyday actions. Off by default.
+  bool get craftFlourishes => _m['craftFlourishes'] as bool? ?? false;
+
   /// Preferred visual finish for ceremonies: 'adaptive' (matches Cards vs Editorial),
   /// 'editorial' (paper press impressions), or 'cards' (dimensional sculpted pods).
   String get ceremonyFinish {

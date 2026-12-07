@@ -398,9 +398,10 @@ Future<void> _presentAutoCeremony(
     Color muted,
     Color crimson,
   ) builder,
+  bool force = false,
 }) async {
   haptic?.call();
-  if (!EditorialMode.ceremoniesEnabled) return;
+  if (!force && !EditorialMode.ceremoniesEnabled) return;
   soundFx();
   if (!context.mounted || Motion.reduced(context)) return;
 
@@ -423,6 +424,19 @@ Future<void> _presentAutoCeremony(
     ),
   );
 }
+
+/// The shared ceremony frame (a sculpted pod in Cards, ink on paper in Editorial) for
+/// other ceremonies, such as the craft animations. [force] plays it even when tactile
+/// ceremonies are off; the caller has its own switch.
+Future<void> showCeremonyFrame(
+  BuildContext context, {
+  required Duration duration,
+  required VoidCallback soundFx,
+  VoidCallback? haptic,
+  bool force = false,
+  required Widget Function(BuildContext context, double t, bool isEditorial, Ed ed, Color ink, Color muted, Color crimson) builder,
+}) =>
+    _presentAutoCeremony(context, duration: duration, soundFx: soundFx, haptic: haptic, builder: builder, force: force);
 
 /// 3D Flipping Coin & Ledger Slot Ceremony (Cards) or Engraved Mint Impression (Editorial).
 Future<void> showVaultCoinCeremony(

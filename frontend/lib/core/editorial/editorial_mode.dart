@@ -29,6 +29,7 @@ abstract final class EditorialMode {
   static bool confirmDeletes = false;
   static bool celebrate = true;
   static bool tactileCeremonies = true;
+  static bool craftFlourishes = false;
   static String ceremonyFinish = 'adaptive';
 
   /// Whether tactile ceremony overlays (paper bills, stamps, seals, dispatches) run.
@@ -50,6 +51,7 @@ abstract final class EditorialMode {
     confirmDeletes = p.confirmDeletes;
     celebrate = p.celebrate;
     tactileCeremonies = p.tactileCeremonies;
+    craftFlourishes = p.craftFlourishes;
     ceremonyFinish = p.ceremonyFinish;
   }
 }

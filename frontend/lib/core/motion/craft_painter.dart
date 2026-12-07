@@ -71,10 +71,16 @@ class CraftPainter extends CustomPainter {
   /// Fills in Cards; paper-filled hairline in Editorial.
   void _shape(Path p, Color fill, {Color? edge}) {
     _cv.drawPath(p, _fill(c.editorial ? c.paper : fill));
-    _cv.drawPath(p, _stroke(edge ?? (c.editorial ? c.ink : fill.withValues(alpha: 1)).withValues(alpha: c.editorial ? 0.85 : 0.0)));
+    _cv.drawPath(p, _stroke((edge ?? c.ink).withValues(alpha: c.editorial ? 0.85 : 0.6), c.editorial ? c.stroke : 1.3));
   }
 
-  void _shadow(Path p, {double blur = 8, double dy = 4, double alpha = 0.25}) {
+  /// Paper with a breath of accent, for cards, pages and tags.
+  Color get _tintPaper => Color.lerp(c.paper, c.accent, 0.06)!;
+
+  /// Near-ink, for machine bodies and punched holes.
+  Color get _dark => Color.lerp(c.paper, c.ink, 0.88)!;
+
+  void _shadow(Path p, {double blur = 8, double dy = 4, double alpha = 0.12}) {
     if (c.editorial) return;
     _cv.drawPath(
       p.shift(Offset(0, dy)),
@@ -270,7 +276,7 @@ class CraftPainter extends CustomPainter {
   void _stickyPeel() {
     final peel = _iv(t, 0.05, 0.45, Curves.easeInOut);
     final fly = _iv(t, 0.45, 1.0, Curves.easeInCubic);
-    final note = Color.lerp(c.accent, const Color(0xFFF6E7A1), c.editorial ? 0 : 0.78)!;
+    final note = Color.lerp(c.accent, _tintPaper, c.editorial ? 0 : 0.78)!;
     _cv.save();
     _cv.translate(60 + fly * 70, 60 - fly * 80);
     _cv.rotate(fly * 0.9 + math.sin(fly * math.pi * 4) * 0.08 * fly);
@@ -308,7 +314,7 @@ class CraftPainter extends CustomPainter {
     // Binding and the page beneath.
     final under = RRect.fromRectAndRadius(page, const Radius.circular(4));
     _shadow(Path()..addRRect(under));
-    _cv.drawRRect(under, _fill(c.editorial ? c.paper : Colors.white));
+    _cv.drawRRect(under, _fill(c.editorial ? c.paper : c.paper));
     _cv.drawRRect(under, _stroke(c.ink.withValues(alpha: 0.5), 1));
     _text(next, const Offset(60, 70), 30, family: 'Bodoni Moda', weight: FontWeight.w800);
     // The torn page.
@@ -318,7 +324,7 @@ class CraftPainter extends CustomPainter {
     _cv.rotate(-lift * 0.06 + fall * 0.7);
     _cv.scale(1, 1 - fall * 0.5);
     final top = RRect.fromRectAndRadius(const Rect.fromLTWH(-36, 0, 72, 70), const Radius.circular(4));
-    _cv.drawRRect(top, _fill(c.editorial ? c.paper : const Color(0xFFFBFAF7)));
+    _cv.drawRRect(top, _fill(c.editorial ? c.paper : _tintPaper));
     _cv.drawRRect(top, _stroke(c.ink.withValues(alpha: 0.6), 1));
     _cv.drawRect(const Rect.fromLTWH(-36, 0, 72, 14), _fill(c.accent.withValues(alpha: (1 - fall) * (c.editorial ? 0.25 : 0.9))));
     _text('$day', const Offset(0, 42), 30, family: 'Bodoni Moda', weight: FontWeight.w800, color: c.ink.withValues(alpha: 1 - fall * 0.6));
@@ -342,7 +348,6 @@ class CraftPainter extends CustomPainter {
     // Target day slot.
     final slot = RRect.fromRectAndRadius(const Rect.fromLTWH(70, 62, 40, 40), const Radius.circular(6));
     _cv.drawRRect(slot, _stroke(c.ink.withValues(alpha: 0.35 + land * 0.4), 1.2));
-    _text(event.label ?? 'Later', const Offset(90, 56), 8.5, color: c.muted, maxWidth: 60);
     // Dashed flight trail.
     final trail = Path()
       ..moveTo(18, 92)
@@ -357,7 +362,7 @@ class CraftPainter extends CustomPainter {
     _cv.scale(1 / squash, squash);
     final card = RRect.fromRectAndRadius(const Rect.fromLTWH(-16, -12, 32, 24), const Radius.circular(4));
     _shadow(Path()..addRRect(card), blur: 4, dy: 3);
-    _cv.drawRRect(card, _fill(c.editorial ? c.paper : Colors.white));
+    _cv.drawRRect(card, _fill(c.editorial ? c.paper : c.paper));
     _cv.drawRRect(card, _stroke(c.accent, 1.4));
     _cv.drawLine(const Offset(-10, -3), const Offset(10, -3), _stroke(c.ink.withValues(alpha: 0.6), 1.4));
     _cv.drawLine(const Offset(-10, 4), const Offset(4, 4), _stroke(c.ink.withValues(alpha: 0.35), 1.2));
@@ -376,7 +381,7 @@ class CraftPainter extends CustomPainter {
     // Paper.
     final paper = RRect.fromRectAndRadius(Rect.fromLTWH(26 + carriage, 14, 68, 64), const Radius.circular(2));
     _shadow(Path()..addRRect(paper), blur: 4, dy: 2);
-    _cv.drawRRect(paper, _fill(c.editorial ? c.paper : const Color(0xFFFDFCF8)));
+    _cv.drawRRect(paper, _fill(c.editorial ? c.paper : _tintPaper));
     _cv.drawRRect(paper, _stroke(c.ink.withValues(alpha: 0.4), 1));
     final typed = title.substring(0, shown.clamp(0, title.length));
     final tp = TextPainter(
@@ -390,15 +395,15 @@ class CraftPainter extends CustomPainter {
     // Machine body.
     final body = Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(14, 70, 92, 34), const Radius.circular(8)));
     _shadow(body);
-    _shape(body, c.editorial ? c.paper : const Color(0xFF26262E));
-    _cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(18, 66, 84, 8), const Radius.circular(4)), _fill(c.editorial ? c.ink : const Color(0xFF3A3A44)));
+    _shape(body, c.editorial ? c.paper : _dark);
+    _cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(18, 66, 84, 8), const Radius.circular(4)), _fill(c.editorial ? c.ink : _dark));
     for (var row = 0; row < 2; row++) {
       for (var k = 0; k < 7; k++) {
         final pressed = ding <= 0 && (shown + k + row) % 5 == 0;
         _cv.drawCircle(
           Offset(26 + k * 11.3 + row * 5, 84 + row * 10 + (pressed ? 1.2 : 0)),
           3.6,
-          c.editorial ? _stroke(c.ink.withValues(alpha: 0.7), 1) : _fill(pressed ? c.accent : const Color(0xFFE9E6DD)),
+          c.editorial ? _stroke(c.ink.withValues(alpha: 0.7), 1) : _fill(pressed ? c.accent : _tintPaper),
         );
       }
     }
@@ -427,7 +432,7 @@ class CraftPainter extends CustomPainter {
       ..lineTo(104, 104)
       ..lineTo(16, 104)
       ..close();
-    const manila = Color(0xFFD9B26A);
+    final manila = c.accent;
     _shadow(back);
     _shape(back, c.editorial ? c.paper : Color.lerp(manila, c.accent, 0.15)!);
     // Sheet: folds in half, then drops into the pocket.
@@ -435,7 +440,7 @@ class CraftPainter extends CustomPainter {
     _cv.translate(60, 26 + slide * 52);
     final h = 40 * (1 - fold * 0.5);
     final sheet = Rect.fromLTWH(-24, -h / 2, 48, h);
-    _cv.drawRect(sheet, _fill(c.editorial ? c.paper : Colors.white));
+    _cv.drawRect(sheet, _fill(c.editorial ? c.paper : c.paper));
     _cv.drawRect(sheet, _stroke(c.ink.withValues(alpha: 0.55), 1));
     if (fold > 0) _cv.drawLine(Offset(-24, sheet.bottom - 1), Offset(24, sheet.bottom - 1), _stroke(c.ink.withValues(alpha: 0.3 * fold), 0.8));
     for (var i = 0; i < 3; i++) {
@@ -453,7 +458,7 @@ class CraftPainter extends CustomPainter {
     _shape(front, c.editorial ? c.paper : manila);
     if (c.editorial) _cv.drawPath(front, _stroke(c.ink, 1.2));
     _text((event.label ?? 'Folder').toUpperCase(), const Offset(60, 86), 8.5,
-        color: c.editorial ? c.accent : const Color(0xFF4A3510), weight: FontWeight.w800, spacing: 1.6, maxWidth: 84);
+        color: c.editorial ? c.accent : _dark, weight: FontWeight.w800, spacing: 1.6, maxWidth: 84);
   }
 
   void _pushPin() {
@@ -465,7 +470,7 @@ class CraftPainter extends CustomPainter {
     _cv.rotate(angle);
     final card = RRect.fromRectAndRadius(const Rect.fromLTWH(-34, -6, 68, 62), Radius.circular(c.editorial ? 1 : 6));
     _shadow(Path()..addRRect(card));
-    _cv.drawRRect(card, _fill(c.editorial ? c.paper : Colors.white));
+    _cv.drawRRect(card, _fill(c.editorial ? c.paper : c.paper));
     _cv.drawRRect(card, _stroke(c.ink.withValues(alpha: 0.45), 1));
     for (var i = 0; i < 4; i++) {
       _cv.drawLine(Offset(-24, 14 + i * 10.0), Offset(i == 3 ? 6 : 24, 14 + i * 10.0), _stroke(c.ink.withValues(alpha: 0.28), 1.2));
@@ -477,7 +482,7 @@ class CraftPainter extends CustomPainter {
     final head = Offset(60, y - 2);
     if (!c.editorial) {
       _cv.drawCircle(head + const Offset(1, 3), 8, Paint()..color = Colors.black.withValues(alpha: 0.2)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
-      _cv.drawCircle(head, 8, Paint()..shader = RadialGradient(colors: [Color.lerp(c.accent, Colors.white, 0.45)!, c.accent], center: const Alignment(-0.4, -0.4)).createShader(Rect.fromCircle(center: head, radius: 8)));
+      _cv.drawCircle(head, 8, Paint()..shader = RadialGradient(colors: [Color.lerp(c.accent, c.paper, 0.45)!, c.accent], center: const Alignment(-0.4, -0.4)).createShader(Rect.fromCircle(center: head, radius: 8)));
     } else {
       _cv.drawCircle(head, 7, _fill(c.paper));
       _cv.drawCircle(head, 7, _stroke(c.accent, 1.6));
@@ -492,7 +497,7 @@ class CraftPainter extends CustomPainter {
   void paintSprout(Canvas canvas, int stage, double grow, {double bloom = 0, double droop = 0}) {
     final s = stage.clamp(0, 7);
     final h = _lerp(math.max(0, s - 1) * 7.0, s * 7.0, grow);
-    final leafColor = c.editorial ? c.ink : Color.lerp(c.accent, const Color(0xFF7C9CC4), 0.35)!;
+    final leafColor = c.editorial ? c.ink : Color.lerp(c.accent, c.accent, 0.35)!;
     // Pot.
     final pot = Path()
       ..moveTo(40, 86)
@@ -541,7 +546,7 @@ class CraftPainter extends CustomPainter {
     // Bud, then the bloom.
     if (s >= 6 || bloom > 0) {
       final open = bloom;
-      final bud = c.editorial ? c.accent : const Color(0xFFE0A030);
+      final bud = c.editorial ? c.accent : c.accent;
       if (open <= 0) {
         canvas.drawOval(Rect.fromCenter(center: top, width: 6, height: 8), _fill(c.accent));
       } else {
@@ -568,14 +573,14 @@ class CraftPainter extends CustomPainter {
     final chad = _iv(t, 0.3, 1.0, Curves.easeInQuad);
     final card = RRect.fromRectAndRadius(const Rect.fromLTWH(14, 34, 92, 56), Radius.circular(c.editorial ? 2 : 8));
     _shadow(Path()..addRRect(card));
-    _cv.drawRRect(card, _fill(c.editorial ? c.paper : const Color(0xFFFBF8F2)));
+    _cv.drawRRect(card, _fill(c.editorial ? c.paper : _tintPaper));
     _cv.drawRRect(card, _stroke(c.ink.withValues(alpha: 0.55), 1.1));
     _text('DAILY CARD', const Offset(60, 42), 7, color: c.muted, spacing: 2);
     for (var i = 0; i < 10; i++) {
       final o = Offset(26 + (i % 5) * 17.0, 58 + (i ~/ 5) * 18.0);
       final done = i < n - 1 || (i == n - 1 && punch >= 1);
       _cv.drawCircle(o, 5.5, _stroke(c.ink.withValues(alpha: 0.35), 1));
-      if (done) _cv.drawCircle(o, 4.4, _fill(c.editorial ? c.ink : const Color(0xFF15151B)));
+      if (done) _cv.drawCircle(o, 4.4, _fill(c.editorial ? c.ink : _dark));
     }
     final target = Offset(26 + ((n - 1) % 5) * 17.0, 58 + ((n - 1) ~/ 5) * 18.0);
     // Punch head comes down onto the slot.
@@ -592,7 +597,7 @@ class CraftPainter extends CustomPainter {
     final count = event.stage.clamp(1, 10);
     final slide = _iv(t, 0.05, 0.55, Curves.easeOutBack);
     final frame = RRect.fromRectAndRadius(const Rect.fromLTWH(10, 28, 100, 64), const Radius.circular(6));
-    _cv.drawRRect(frame, _stroke(c.editorial ? c.ink : const Color(0xFF7A5230), c.editorial ? 1.4 : 4));
+    _cv.drawRRect(frame, _stroke(c.editorial ? c.ink : c.muted, c.editorial ? 1.4 : 4));
     for (var row = 0; row < 3; row++) {
       final y = 42.0 + row * 18;
       _cv.drawLine(Offset(14, y), Offset(106, y), _stroke(c.muted.withValues(alpha: 0.7), 1));
@@ -614,8 +619,8 @@ class CraftPainter extends CustomPainter {
           _cv.drawOval(r, _fill(c.paper));
           _cv.drawOval(r, _stroke(active && b < count ? c.accent : c.ink, 1.2));
         } else {
-          _cv.drawOval(r, _fill(active && b < count ? c.accent : const Color(0xFFB58A5A)));
-          _cv.drawOval(r.deflate(2.5).shift(const Offset(-1, -1.5)), _fill(Colors.white.withValues(alpha: 0.25)));
+          _cv.drawOval(r, _fill(active && b < count ? c.accent : c.muted));
+          _cv.drawOval(r.deflate(2.5).shift(const Offset(-1, -1.5)), _fill(c.paper.withValues(alpha: 0.25)));
         }
       }
     }
@@ -633,20 +638,20 @@ class CraftPainter extends CustomPainter {
     _cv.rotate(tape ? -0.05 : 0.04);
     final frame = RRect.fromRectAndRadius(const Rect.fromLTWH(-36, -42, 72, 84), const Radius.circular(2));
     _shadow(Path()..addRRect(frame), blur: 8, dy: 5);
-    _cv.drawRRect(frame, _fill(c.editorial ? c.paper : Colors.white));
+    _cv.drawRRect(frame, _fill(c.editorial ? c.paper : c.paper));
     _cv.drawRRect(frame, _stroke(c.ink.withValues(alpha: c.editorial ? 0.7 : 0.12), 1));
     const photo = Rect.fromLTWH(-30, -36, 60, 58);
     _cv.save();
     _cv.clipRect(photo);
-    _cv.drawRect(photo, _fill(const Color(0xFF5E5E66)));
+    _cv.drawRect(photo, _fill(_dark));
     if (develop > 0) {
       final scene = Paint()
         ..shader = ui.Gradient.linear(photo.topCenter, photo.bottomCenter, [
-          Color.lerp(c.tint, const Color(0xFF9CC4E8), 0.5)!.withValues(alpha: develop),
-          Color.lerp(c.tint, const Color(0xFFF4C27A), 0.4)!.withValues(alpha: develop),
+          Color.lerp(c.tint, c.accent, 0.5)!.withValues(alpha: develop),
+          Color.lerp(c.tint, c.accent, 0.4)!.withValues(alpha: develop),
         ]);
       _cv.drawRect(photo, scene);
-      _cv.drawCircle(const Offset(10, -16), 7, _fill(const Color(0xFFFFF1C9).withValues(alpha: develop)));
+      _cv.drawCircle(const Offset(10, -16), 7, _fill(_tintPaper.withValues(alpha: develop)));
       final hills = Path()
         ..moveTo(-30, 10)
         ..quadraticBezierTo(-12, -6, 4, 8)
@@ -678,7 +683,7 @@ class CraftPainter extends CustomPainter {
       _cv.drawPath(zig, _fill(washi));
       if (c.editorial) _cv.drawPath(zig, _stroke(c.accent, 0.8));
       for (var x = strip.left + 4; x < strip.right - 2; x += 7) {
-        _cv.drawLine(Offset(x, strip.top + 2), Offset(x + 3, strip.bottom - 2), _stroke(Colors.white.withValues(alpha: c.editorial ? 0 : 0.35), 1.4));
+        _cv.drawLine(Offset(x, strip.top + 2), Offset(x + 3, strip.bottom - 2), _stroke(c.paper.withValues(alpha: c.editorial ? 0 : 0.35), 1.4));
       }
       _cv.restore();
     }
@@ -687,7 +692,7 @@ class CraftPainter extends CustomPainter {
   void _pressedFlower() {
     final drop = _iv(t, 0.0, 0.38, Curves.easeOutCubic);
     final close = _iv(t, 0.45, 0.85, Curves.easeInOutCubic);
-    final pageColor = c.editorial ? c.paper : const Color(0xFFFBF8F1);
+    final pageColor = c.editorial ? c.paper : _tintPaper;
     final right = Path()
       ..moveTo(60, 38)
       ..quadraticBezierTo(84, 32, 106, 38)
@@ -706,11 +711,11 @@ class CraftPainter extends CustomPainter {
       ..quadraticBezierTo(10, 0, 0, -14)
       ..quadraticBezierTo(-10, 0, 0, 12);
     _cv.drawPath(leaf, c.editorial ? _stroke(c.tint, 1.2) : _fill(c.tint.withValues(alpha: 0.85)));
-    _cv.drawLine(const Offset(0, 12), const Offset(0, -12), _stroke(c.editorial ? c.tint : Colors.white.withValues(alpha: 0.6), 0.8));
+    _cv.drawLine(const Offset(0, 12), const Offset(0, -12), _stroke(c.editorial ? c.tint : c.paper.withValues(alpha: 0.6), 0.8));
     for (var i = 0; i < 3; i++) {
       final y = 6.0 - i * 6;
-      _cv.drawLine(Offset(0, y), Offset(4, y - 4), _stroke(c.editorial ? c.tint : Colors.white.withValues(alpha: 0.45), 0.6));
-      _cv.drawLine(Offset(0, y), Offset(-4, y - 4), _stroke(c.editorial ? c.tint : Colors.white.withValues(alpha: 0.45), 0.6));
+      _cv.drawLine(Offset(0, y), Offset(4, y - 4), _stroke(c.editorial ? c.tint : c.paper.withValues(alpha: 0.45), 0.6));
+      _cv.drawLine(Offset(0, y), Offset(-4, y - 4), _stroke(c.editorial ? c.tint : c.paper.withValues(alpha: 0.45), 0.6));
     }
     _cv.restore();
     // Left page swings over the spine to close the book.
@@ -732,9 +737,6 @@ class CraftPainter extends CustomPainter {
       }
     }
     _cv.restore();
-    if (event.label != null && close >= 1) {
-      _text(event.label!.toUpperCase(), const Offset(60, 108), 8, color: c.tint, spacing: 1.6, maxWidth: 100);
-    }
   }
 
   void _inkBlot() {
@@ -755,8 +757,6 @@ class CraftPainter extends CustomPainter {
     }
     // Pigment collecting at the edge, the way watercolour dries.
     _cv.drawCircle(const Offset(60, 56), 30 * grow, _stroke(color.withValues(alpha: 0.35 * grow), 1.2));
-    _text((event.label ?? event.mood ?? 'Mood').toUpperCase(), const Offset(60, 104), 9,
-        color: Color.lerp(color, c.ink, 0.35)!.withValues(alpha: _iv(t, 0.4, 0.8)), spacing: 2.4, maxWidth: 100);
   }
 
   // ---------------------------------------------------------------- expenses
@@ -779,19 +779,19 @@ class CraftPainter extends CustomPainter {
     _cv.save();
     _cv.clipPath(jar);
     final top = 106 - lvl * 62;
-    _cv.drawRect(Rect.fromLTRB(28, top, 92, 108), _fill(c.editorial ? c.accent.withValues(alpha: 0.18) : const Color(0xFFE2B048)));
+    _cv.drawRect(Rect.fromLTRB(28, top, 92, 108), _fill(c.editorial ? c.accent.withValues(alpha: 0.18) : c.accent));
     if (!c.editorial) {
       for (var y = top + 6; y < 108; y += 6) {
         for (var x = 32.0 + (y ~/ 6 % 2) * 4; x < 90; x += 8) {
-          _cv.drawOval(Rect.fromCenter(center: Offset(x, y), width: 8, height: 3), _stroke(const Color(0xFFB8862A), 0.8));
+          _cv.drawOval(Rect.fromCenter(center: Offset(x, y), width: 8, height: 3), _stroke(c.accent, 0.8));
         }
       }
     }
     _cv.restore();
-    if (!c.editorial) _cv.drawPath(jar, _fill(Colors.white.withValues(alpha: 0.08)));
+    if (!c.editorial) _cv.drawPath(jar, _fill(c.paper.withValues(alpha: 0.08)));
     _cv.drawPath(jar, _stroke(c.ink.withValues(alpha: 0.6), 1.4));
     _cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(32, 32, 56, 9), const Radius.circular(2)), c.editorial ? _stroke(c.ink, 1.2) : _fill(c.muted));
-    if (!c.editorial) _cv.drawLine(const Offset(34, 60), const Offset(34, 96), _stroke(Colors.white.withValues(alpha: 0.4), 2));
+    if (!c.editorial) _cv.drawLine(const Offset(34, 60), const Offset(34, 96), _stroke(c.paper.withValues(alpha: 0.4), 2));
     // Three coins drop in one after another.
     for (var i = 0; i < 3; i++) {
       final p = _iv(t, 0.05 + i * 0.12, 0.35 + i * 0.12, Curves.easeInQuad);
@@ -799,11 +799,11 @@ class CraftPainter extends CustomPainter {
       final o = Offset(52.0 + i * 8, _lerp(-6, top - 4, p));
       final squash = (math.cos(p * math.pi * 6)).abs();
       final r = Rect.fromCenter(center: o, width: 14 * math.max(0.2, squash), height: 14);
-      _cv.drawOval(r, c.editorial ? _fill(c.paper) : _fill(const Color(0xFFF2C14E)));
-      _cv.drawOval(r, _stroke(c.editorial ? c.accent : const Color(0xFFB8862A), 1.2));
+      _cv.drawOval(r, c.editorial ? _fill(c.paper) : _fill(c.accent));
+      _cv.drawOval(r, _stroke(c.editorial ? c.accent : c.accent, 1.2));
     }
     _text('${(level * 100).round()}%', const Offset(60, 74), 13, family: 'Bodoni Moda', weight: FontWeight.w800,
-        color: (c.editorial ? c.ink : const Color(0xFF3A2A08)).withValues(alpha: fill));
+        color: (c.editorial ? c.ink : _dark).withValues(alpha: fill));
   }
 
   void _gauge() {
@@ -814,7 +814,7 @@ class CraftPainter extends CustomPainter {
     const r = 46.0;
     final rect = Rect.fromCircle(center: o, radius: r);
     _cv.drawArc(rect, math.pi, math.pi * 0.75, false, _stroke(c.ink.withValues(alpha: 0.3), 7));
-    _cv.drawArc(rect, math.pi * 1.75, math.pi * 0.25, false, _stroke(c.editorial ? c.accent : const Color(0xFFD0485A), 7));
+    _cv.drawArc(rect, math.pi * 1.75, math.pi * 0.25, false, _stroke(c.editorial ? c.accent : c.accent, 7));
     for (var i = 0; i <= 10; i++) {
       final a = math.pi + i / 10 * math.pi;
       _cv.drawLine(o + Offset(math.cos(a), math.sin(a)) * (r - 12), o + Offset(math.cos(a), math.sin(a)) * (r - (i.isEven ? 18 : 15)), _stroke(c.ink.withValues(alpha: 0.5), 1));
@@ -823,7 +823,6 @@ class CraftPainter extends CustomPainter {
     final tip = o + Offset(math.cos(a), math.sin(a)) * (r - 8);
     _cv.drawLine(o, tip, _stroke(c.accent, 2.4));
     _cv.drawCircle(o, 5, _fill(c.ink));
-    _text(event.label ?? 'OVER BUDGET', const Offset(60, 100), 9, color: c.accent, weight: FontWeight.w900, spacing: 2.2, maxWidth: 110);
   }
 
   void _shredder() {
@@ -834,7 +833,7 @@ class CraftPainter extends CustomPainter {
     _cv.clipRect(const Rect.fromLTRB(0, 0, 120, slot));
     final top = _lerp(8, slot + 2, feed);
     final receipt = Rect.fromLTWH(38, top, 44, 48);
-    _cv.drawRect(receipt, _fill(c.editorial ? c.paper : Colors.white));
+    _cv.drawRect(receipt, _fill(c.editorial ? c.paper : c.paper));
     _cv.drawRect(receipt, _stroke(c.ink.withValues(alpha: 0.5), 1));
     for (var i = 0; i < 4; i++) {
       _cv.drawLine(Offset(43, top + 10 + i * 8), Offset(i.isEven ? 76 : 66, top + 10 + i * 8), _stroke(c.ink.withValues(alpha: 0.3), 1));
@@ -849,13 +848,13 @@ class CraftPainter extends CustomPainter {
       for (var y = 0.0; y < len; y += 4) {
         strip.lineTo(x + math.sin((y + i * 3) * 0.4) * 1.6, slot + 14 + y);
       }
-      _cv.drawPath(strip, _stroke(c.editorial ? c.ink.withValues(alpha: 0.6) : Colors.white, 3.4));
+      _cv.drawPath(strip, _stroke(c.editorial ? c.ink.withValues(alpha: 0.6) : c.paper, 3.4));
       if (!c.editorial) _cv.drawPath(strip, _stroke(c.ink.withValues(alpha: 0.18), 0.6));
     }
     // Machine.
     final body = Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(24, slot - 4, 72, 20), const Radius.circular(6)));
     _shadow(body);
-    _shape(body, c.editorial ? c.paper : const Color(0xFF2A2A32));
+    _shape(body, c.editorial ? c.paper : _dark);
     if (c.editorial) _cv.drawPath(body, _stroke(c.ink, 1.2));
     _cv.drawLine(const Offset(34, slot), const Offset(86, slot), _stroke(c.editorial ? c.ink : Colors.black, 2.4));
     _cv.drawCircle(const Offset(88, slot + 8), 2, _fill(feed < 1 ? c.accent : c.muted));
@@ -867,13 +866,13 @@ class CraftPainter extends CustomPainter {
     final drop = _iv(t, 0.0, 0.45, Curves.easeInQuad);
     final settle = _iv(t, 0.45, 0.9, Curves.elasticOut);
     final sag = (event.stage.clamp(1, 12)) * 0.6 + settle * 2;
-    final canvasColor = c.editorial ? c.paper : const Color(0xFFEFE6D6);
+    final canvasColor = c.editorial ? c.paper : _tintPaper;
     // Handles.
     for (final x in [44.0, 76.0]) {
       final handle = Path()
         ..moveTo(x - 6, 54)
         ..quadraticBezierTo(x, 22, x + 6, 54);
-      _cv.drawPath(handle, _stroke(c.editorial ? c.ink : const Color(0xFF8A7B63), 3));
+      _cv.drawPath(handle, _stroke(c.editorial ? c.ink : c.muted, 3));
     }
     // The item arcs in over the rim.
     if (drop < 1) {
@@ -895,7 +894,7 @@ class CraftPainter extends CustomPainter {
     _shape(bag, canvasColor);
     if (c.editorial) _cv.drawPath(bag, _stroke(c.ink, 1.3));
     if (!c.editorial) {
-      _cv.drawPath(bag, _stroke(const Color(0xFFCFC2A8), 1));
+      _cv.drawPath(bag, _stroke(c.muted, 1));
     }
     _text('${event.stage}', Offset(60, 80 + sag * 0.3), 16, family: 'Bodoni Moda', weight: FontWeight.w800, color: c.accent);
   }
@@ -919,7 +918,7 @@ class CraftPainter extends CustomPainter {
       ..lineTo(-30, 30)
       ..lineTo(30, 30)
       ..close();
-    _cv.drawPath(bar, _stroke(c.editorial ? c.ink : const Color(0xFF8A6A48), 2.4));
+    _cv.drawPath(bar, _stroke(c.editorial ? c.ink : c.muted, 2.4));
     // Garment.
     final shirt = Path()
       ..moveTo(-26, 30)
@@ -938,7 +937,7 @@ class CraftPainter extends CustomPainter {
     _shape(shirt, c.accent);
     if (c.editorial) _cv.drawPath(shirt, _stroke(c.accent, 1.3));
     if (event.label != null) {
-      _text(event.label!, const Offset(0, 66), 7.5, color: c.editorial ? c.ink : Colors.white, maxWidth: 40);
+      _text(event.label!, const Offset(0, 66), 7.5, color: c.editorial ? c.ink : c.paper, maxWidth: 40);
     }
     _cv.restore();
   }
@@ -961,7 +960,7 @@ class CraftPainter extends CustomPainter {
       ..lineTo(-24, 12)
       ..close();
     _shadow(tag, blur: 5, dy: 3, alpha: 0.2);
-    _shape(tag, c.editorial ? c.paper : const Color(0xFFF6F1E7));
+    _shape(tag, c.editorial ? c.paper : _tintPaper);
     if (!c.editorial) _cv.drawPath(tag, _stroke(c.ink.withValues(alpha: 0.25), 1));
     _cv.drawCircle(const Offset(0, 8), 3, _stroke(c.ink.withValues(alpha: 0.6), 1));
     _text('WORN', const Offset(0, 24), 8, color: c.muted, spacing: 2);
@@ -969,7 +968,7 @@ class CraftPainter extends CustomPainter {
     for (var i = 0; i < 8; i++) {
       final o = Offset(-10 + (i % 2) * 20.0, 38 + (i ~/ 2) * 11.0);
       final done = i < n - 1 || (i == n - 1 && punch >= 1);
-      _cv.drawCircle(o, 3.6, done ? _fill(c.editorial ? c.ink : const Color(0xFF15151B)) : _stroke(c.ink.withValues(alpha: 0.25), 0.8));
+      _cv.drawCircle(o, 3.6, done ? _fill(c.editorial ? c.ink : _dark) : _stroke(c.ink.withValues(alpha: 0.25), 0.8));
     }
     _cv.restore();
     _text('×${event.stage}', const Offset(96, 100), 14, family: 'Bodoni Moda', weight: FontWeight.w800, color: c.accent);
@@ -991,7 +990,7 @@ class CraftPainter extends CustomPainter {
         ..lineTo(x + w, 100 + (i.isOdd ? 0 : 3))
         ..lineTo(x, 100 + (i.isOdd ? 3 : 0))
         ..close();
-      _cv.drawPath(panel, _fill(c.editorial ? c.paper : (i.isOdd ? const Color(0xFFE8EEF4) : const Color(0xFFF4F1EA))));
+      _cv.drawPath(panel, _fill(c.editorial ? c.paper : (i.isOdd ? _tintPaper : _tintPaper)));
       _cv.drawPath(panel, _stroke(c.ink.withValues(alpha: 0.35), 0.9));
     }
     if (!c.editorial) {
@@ -1000,7 +999,7 @@ class CraftPainter extends CustomPainter {
           ..moveTo(20, 70)
           ..quadraticBezierTo(40, 60, 54, 74)
           ..quadraticBezierTo(70, 88, 100, 76),
-        _stroke(const Color(0xFF9CC4E8), 3),
+        _stroke(c.accent, 3),
       );
     }
     final path = Path()
@@ -1017,24 +1016,21 @@ class CraftPainter extends CustomPainter {
         ..quadraticBezierTo(tip.dx + 11, tip.dy - 14, tip.dx, tip.dy);
       _cv.drawPath(drop, c.editorial ? _fill(c.paper) : _fill(c.accent));
       _cv.drawPath(drop, _stroke(c.accent, 1.4));
-      _cv.drawCircle(tip - const Offset(0, 14), 3, _fill(c.editorial ? c.accent : Colors.white));
-    }
-    if (event.label != null) {
-      _text(event.label!.toUpperCase(), const Offset(60, 112), 8.5, color: c.ink, spacing: 1.8, maxWidth: 110);
+      _cv.drawCircle(tip - const Offset(0, 14), 3, _fill(c.editorial ? c.accent : c.paper));
     }
   }
 
   void _boardingPass() {
     final tear = _iv(t, 0.35, 0.85, Curves.easeInCubic);
     const stubX = 82.0;
-    final passColor = c.editorial ? c.paper : Colors.white;
+    final passColor = c.editorial ? c.paper : c.paper;
     final main = RRect.fromRectAndRadius(const Rect.fromLTWH(10, 38, 72, 48), const Radius.circular(6));
     _shadow(Path()..addRRect(main));
     _cv.drawRRect(main, _fill(passColor));
     _cv.drawRRect(main, _stroke(c.ink.withValues(alpha: c.editorial ? 0.7 : 0.15), 1));
     _cv.drawRRect(RRect.fromRectAndCorners(const Rect.fromLTWH(10, 38, 72, 12), topLeft: const Radius.circular(6)),
         _fill(c.editorial ? c.accent.withValues(alpha: 0.12) : c.accent));
-    _text('BOARDING PASS', const Offset(46, 44), 6.5, color: c.editorial ? c.accent : Colors.white, spacing: 1.8);
+    _text('BOARDING PASS', const Offset(46, 44), 6.5, color: c.editorial ? c.accent : c.paper, spacing: 1.8);
     _text((event.label ?? 'Departure').toUpperCase(), const Offset(46, 62), 10, family: 'Bodoni Moda', weight: FontWeight.w800, maxWidth: 66);
     _text('CHECKED IN', const Offset(46, 76), 6.5, color: c.muted, spacing: 1.6);
     // Stub tears off along the perforation.
@@ -1092,7 +1088,7 @@ class CraftPainter extends CustomPainter {
     }
     final sheet = Path()..addPolygon(pts, true);
     _shadow(sheet, blur: 4, dy: 3, alpha: 0.2);
-    _cv.drawPath(sheet, _fill(c.editorial ? c.paper : Colors.white));
+    _cv.drawPath(sheet, _fill(c.editorial ? c.paper : c.paper));
     _cv.drawPath(sheet, _stroke(c.ink.withValues(alpha: 0.55), 1));
     // Creases.
     if (ball > 0.1) {
@@ -1122,7 +1118,7 @@ class CraftPainter extends CustomPainter {
     _cv.save();
     _cv.clipRect(const Rect.fromLTRB(0, 0, 47, 120));
     final env = Rect.fromLTWH(_lerp(-6, 46, slide), 38, 32, 20);
-    _cv.drawRect(env, _fill(c.editorial ? c.paper : Colors.white));
+    _cv.drawRect(env, _fill(c.editorial ? c.paper : c.paper));
     _cv.drawRect(env, _stroke(c.ink.withValues(alpha: 0.6), 1));
     _cv.drawPath(Path()..moveTo(env.left, env.top)..lineTo(env.center.dx, env.center.dy + 2)..lineTo(env.right, env.top), _stroke(c.ink.withValues(alpha: 0.5), 1));
     _cv.restore();
@@ -1137,21 +1133,21 @@ class CraftPainter extends CustomPainter {
     _shape(box, c.accent);
     if (c.editorial) _cv.drawPath(box, _stroke(c.accent, 1.4));
     _cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(52, 44, 36, 5), const Radius.circular(2)), _fill(c.editorial ? c.ink : Colors.black.withValues(alpha: 0.55)));
-    _text('POST', const Offset(70, 70), 8, color: c.editorial ? c.accent : Colors.white, spacing: 2.4);
+    _text('POST', const Offset(70, 70), 8, color: c.editorial ? c.accent : c.paper, spacing: 2.4);
     _cv.drawLine(const Offset(70, 108), const Offset(70, 116), _stroke(c.ink, 3));
     // Flag on the side flips up.
     _cv.save();
     _cv.translate(94, 74);
     _cv.rotate(-math.pi / 2 * flag);
     _cv.drawLine(Offset.zero, const Offset(0, 20), _stroke(c.ink, 2));
-    _cv.drawRect(const Rect.fromLTWH(0, 14, 10, 7), _fill(c.editorial ? c.accent : const Color(0xFFF2C14E)));
+    _cv.drawRect(const Rect.fromLTWH(0, 14, 10, 7), _fill(c.editorial ? c.accent : c.accent));
     _cv.restore();
   }
 
   void _padlock() {
     final open = _iv(t, 0.3, 0.6, Curves.easeOutBack);
     final shine = _iv(t, 0.55, 0.95);
-    final brass = c.editorial ? c.paper : const Color(0xFFD2A24C);
+    final brass = c.editorial ? c.paper : c.accent;
     // Shackle lifts and swings.
     _cv.save();
     _cv.translate(76, 56 - open * 10);
@@ -1162,7 +1158,7 @@ class CraftPainter extends CustomPainter {
       ..lineTo(44, 40)
       ..arcToPoint(const Offset(76, 40), radius: const Radius.circular(16))
       ..lineTo(76, 58);
-    _cv.drawPath(shackle, _stroke(c.editorial ? c.ink : const Color(0xFF9DA0A8), c.editorial ? 2 : 6));
+    _cv.drawPath(shackle, _stroke(c.editorial ? c.ink : c.muted, c.editorial ? 2 : 6));
     _cv.restore();
     final body = Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(34, 56, 52, 44), const Radius.circular(8)));
     _shadow(body);
@@ -1170,18 +1166,17 @@ class CraftPainter extends CustomPainter {
       _cv.drawPath(body, _fill(c.paper));
       _cv.drawPath(body, _stroke(c.ink, 1.4));
     } else {
-      _cv.drawPath(body, Paint()..shader = ui.Gradient.linear(const Offset(34, 56), const Offset(86, 100), [Color.lerp(brass, Colors.white, 0.3)!, Color.lerp(brass, Colors.black, 0.25)!]));
+      _cv.drawPath(body, Paint()..shader = ui.Gradient.linear(const Offset(34, 56), const Offset(86, 100), [Color.lerp(brass, c.paper, 0.3)!, Color.lerp(brass, Colors.black, 0.25)!]));
       if (shine > 0 && shine < 1) {
         _cv.save();
         _cv.clipPath(body);
         final x = _lerp(20, 100, shine);
-        _cv.drawPath(Path()..moveTo(x, 56)..lineTo(x + 10, 56)..lineTo(x - 4, 100)..lineTo(x - 14, 100)..close(), _fill(Colors.white.withValues(alpha: 0.4)));
+        _cv.drawPath(Path()..moveTo(x, 56)..lineTo(x + 10, 56)..lineTo(x - 4, 100)..lineTo(x - 14, 100)..close(), _fill(c.paper.withValues(alpha: 0.4)));
         _cv.restore();
       }
     }
-    _cv.drawCircle(const Offset(60, 74), 5, _fill(c.editorial ? c.ink : const Color(0xFF3A2A08)));
-    _cv.drawRect(const Rect.fromLTWH(58.5, 76, 3, 10), _fill(c.editorial ? c.ink : const Color(0xFF3A2A08)));
-    _text(open >= 1 ? 'UNLOCKED' : 'LOCKED', const Offset(60, 112), 8.5, color: open >= 1 ? c.accent : c.muted, spacing: 2.4);
+    _cv.drawCircle(const Offset(60, 74), 5, _fill(c.editorial ? c.ink : _dark));
+    _cv.drawRect(const Rect.fromLTWH(58.5, 76, 3, 10), _fill(c.editorial ? c.ink : _dark));
   }
 
   void _safeDial() {
@@ -1199,9 +1194,9 @@ class CraftPainter extends CustomPainter {
     const o = Offset(52, 60);
     final door = RRect.fromRectAndRadius(const Rect.fromLTWH(10, 14, 100, 92), const Radius.circular(10));
     _shadow(Path()..addRRect(door));
-    _cv.drawRRect(door, _fill(c.editorial ? c.paper : const Color(0xFF2E2F36)));
-    _cv.drawRRect(door, _stroke(c.editorial ? c.ink : const Color(0xFF4A4B55), 1.4));
-    _cv.drawCircle(o, 30, _fill(c.editorial ? c.paper : const Color(0xFF9DA0A8)));
+    _cv.drawRRect(door, _fill(c.editorial ? c.paper : _dark));
+    _cv.drawRRect(door, _stroke(c.editorial ? c.ink : _dark, 1.4));
+    _cv.drawCircle(o, 30, _fill(c.editorial ? c.paper : c.muted));
     _cv.drawCircle(o, 30, _stroke(c.ink.withValues(alpha: 0.6), 1.2));
     _cv.save();
     _cv.translate(o.dx, o.dy);
@@ -1209,9 +1204,9 @@ class CraftPainter extends CustomPainter {
     for (var i = 0; i < 24; i++) {
       final a = i / 24 * math.pi * 2;
       _cv.drawLine(Offset(math.cos(a), math.sin(a)) * 24, Offset(math.cos(a), math.sin(a)) * (i % 6 == 0 ? 17 : 21),
-          _stroke(c.editorial ? c.ink : const Color(0xFF2E2F36), i % 6 == 0 ? 1.6 : 0.8));
+          _stroke(c.editorial ? c.ink : _dark, i % 6 == 0 ? 1.6 : 0.8));
     }
-    _cv.drawCircle(Offset.zero, 9, _fill(c.editorial ? c.paper : const Color(0xFF5A5C66)));
+    _cv.drawCircle(Offset.zero, 9, _fill(c.editorial ? c.paper : _dark));
     _cv.drawCircle(Offset.zero, 9, _stroke(c.ink.withValues(alpha: 0.6), 1));
     _cv.restore();
     _cv.drawPath(Path()..moveTo(o.dx - 4, o.dy - 34)..lineTo(o.dx + 4, o.dy - 34)..lineTo(o.dx, o.dy - 28)..close(), _fill(c.accent));
@@ -1219,7 +1214,7 @@ class CraftPainter extends CustomPainter {
     _cv.save();
     _cv.translate(94, 60);
     _cv.rotate(handle * math.pi / 2);
-    _cv.drawLine(const Offset(0, -12), const Offset(0, 12), _stroke(c.editorial ? c.ink : const Color(0xFFC9CBD2), 4));
+    _cv.drawLine(const Offset(0, -12), const Offset(0, 12), _stroke(c.editorial ? c.ink : c.muted, 4));
     _cv.drawCircle(Offset.zero, 4, _fill(c.accent));
     _cv.restore();
     if (glow > 0) {
@@ -1232,7 +1227,7 @@ class CraftPainter extends CustomPainter {
     final stamp = _iv(t, 0.45, 0.62, Curves.easeInCubic);
     final card = RRect.fromRectAndRadius(const Rect.fromLTWH(8, 24, 104, 72), Radius.circular(c.editorial ? 1 : 4));
     _shadow(Path()..addRRect(card));
-    _cv.drawRRect(card, _fill(c.editorial ? c.paper : const Color(0xFFF8F2E2)));
+    _cv.drawRRect(card, _fill(c.editorial ? c.paper : _tintPaper));
     _cv.drawRRect(card, _stroke(c.ink.withValues(alpha: 0.5), 1));
     _text('NOTtEodo LIBRARY', const Offset(60, 33), 7, color: c.accent, spacing: 2, weight: FontWeight.w900);
     _cv.drawLine(const Offset(12, 40), const Offset(108, 40), _stroke(c.accent.withValues(alpha: 0.6), 1));
@@ -1270,7 +1265,7 @@ class CraftPainter extends CustomPainter {
     final i = f.floor().clamp(0, flips - 1);
     final p = Curves.easeInOut.transform(f - f.floor());
     const spine = 30.0;
-    final pageColor = c.editorial ? c.paper : Colors.white;
+    final pageColor = c.editorial ? c.paper : c.paper;
     void page(double sx, int frame) {
       _cv.save();
       _cv.translate(spine, 0);

@@ -5,8 +5,8 @@ import '../../app/theme/app_colors.dart';
 import '../motion/motion.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
 
-/// Standard empty state: a quiet desk (the module's icon on a notepad, a desk clock
-/// ticking, a pencil and a steaming mug), a serif headline and one line of guidance. Use one per empty list across modules.
+/// Standard empty state: a softly breathing icon with paper slips drifting around it,
+/// a serif headline and one line of guidance. Use one per empty list across modules.
 class EmptyState extends StatefulWidget {
   final IconData icon;
   final String title;
@@ -26,8 +26,7 @@ class EmptyState extends StatefulWidget {
 }
 
 class _EmptyStateState extends State<EmptyState> with SingleTickerProviderStateMixin {
-  /// One lap is a minute on the desk clock.
-  late final AnimationController _drift = AnimationController(vsync: this, duration: const Duration(seconds: 60))
+  late final AnimationController _drift = AnimationController(vsync: this, duration: const Duration(seconds: 7))
     ..repeat();
 
   @override
@@ -56,31 +55,56 @@ class _EmptyStateState extends State<EmptyState> with SingleTickerProviderStateM
             height: 118,
             child: AnimatedBuilder(
               animation: _drift,
-              builder: (context, _) => CustomPaint(
-                painter: _DeskPainter(
-                  t: Motion.reduced(context) ? 0 : _drift.value,
-                  paper: paper,
-                  ink: ink,
-                  edge: ink.withValues(alpha: isDark ? 0.22 : 0.16),
-                  accent: accent,
-                ),
-                child: Align(
-                  alignment: const Alignment(-0.42, 0.05),
-                  child: Transform.rotate(
-                    angle: -0.06,
-                    child: Container(
-                      width: 46,
-                      height: 46,
-                      decoration: edBox(
-                        shape: BoxShape.circle,
-                        color: accent.withValues(alpha: 0.12),
-                        border: Border.all(color: accent.withValues(alpha: 0.35)),
+              builder: (context, _) => EditorialMode.craftFlourishes
+                  ? CustomPaint(
+                      // Craft animations on: a quiet desk with a ticking clock.
+                      painter: _DeskPainter(
+                        t: Motion.reduced(context) ? 0 : _drift.value,
+                        paper: paper,
+                        ink: ink,
+                        edge: ink.withValues(alpha: isDark ? 0.22 : 0.16),
+                        accent: accent,
                       ),
-                      child: Icon(widget.icon, size: 20, color: accent),
+                      child: Align(
+                        alignment: const Alignment(-0.42, 0.05),
+                        child: Transform.rotate(
+                          angle: -0.06,
+                          child: Container(
+                            width: 46,
+                            height: 46,
+                            decoration: edBox(
+                              shape: BoxShape.circle,
+                              color: accent.withValues(alpha: 0.12),
+                              border: Border.all(color: accent.withValues(alpha: 0.35)),
+                            ),
+                            child: Icon(widget.icon, size: 20, color: accent),
+                          ),
+                        ),
+                      ),
+                    )
+                  : CustomPaint(
+                      painter: _SlipsPainter(
+                        t: Motion.reduced(context) ? 0 : _drift.value,
+                        paper: paper,
+                        edge: ink.withValues(alpha: isDark ? 0.18 : 0.12),
+                        accent: accent,
+                      ),
+                      child: Center(
+                        child: Transform.translate(
+                          offset: Offset(0, math.sin(_drift.value * math.pi * 2) * 3),
+                          child: Container(
+                            width: 64,
+                            height: 64,
+                            decoration: edBox(
+                              shape: BoxShape.circle,
+                              color: accent.withValues(alpha: 0.12),
+                              border: Border.all(color: accent.withValues(alpha: 0.35)),
+                            ),
+                            child: Icon(widget.icon, size: 26, color: accent),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              ),
             ),
           ),
           const SizedBox(height: 18),
@@ -107,6 +131,50 @@ class _EmptyStateState extends State<EmptyState> with SingleTickerProviderStateM
     ),
   );
   }
+}
+
+/// Four paper slips circling symmetrically behind the icon, balanced across quadrants.
+class _SlipsPainter extends CustomPainter {
+  final double t;
+  final Color paper;
+  final Color edge;
+  final Color accent;
+
+  _SlipsPainter({required this.t, required this.paper, required this.edge, required this.accent});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    for (var i = 0; i < 4; i++) {
+      final phase = t * math.pi * 2 + i * math.pi / 2;
+      final pos = c + Offset(math.cos(phase) * 54, math.sin(phase) * 22);
+      canvas.save();
+      canvas.translate(pos.dx, pos.dy);
+      canvas.rotate(math.sin(phase) * 0.28 + (i.isEven ? 0.15 : -0.15));
+      final rect = RRect.fromRectAndRadius(const Rect.fromLTWH(-14, -18, 28, 36), const Radius.circular(4));
+      canvas.drawRRect(rect.shift(const Offset(0, 3)), Paint()..color = Colors.black.withValues(alpha: 0.06));
+      canvas.drawRRect(rect, Paint()..color = paper);
+      canvas.drawRRect(
+        rect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = edge,
+      );
+      final rule = Paint()
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round;
+      rule.color = accent.withValues(alpha: 0.55);
+      canvas.drawLine(const Offset(-8, -8), const Offset(6, -8), rule);
+      rule.color = edge;
+      canvas.drawLine(const Offset(-8, -2), const Offset(8, -2), rule);
+      canvas.drawLine(const Offset(-8, 4), const Offset(4, 4), rule);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SlipsPainter old) => old.t != t || old.paper != paper;
 }
 
 /// A small desk: a notepad (the icon sits on it), a clock whose second hand ticks,
@@ -170,7 +238,7 @@ class _DeskPainter extends CustomPainter {
     final now = DateTime.now();
     final hourA = ((now.hour % 12) + now.minute / 60) / 12 * math.pi * 2 - math.pi / 2;
     final minA = now.minute / 60 * math.pi * 2 - math.pi / 2;
-    final sec = (t * 60).floor();
+    final sec = now.second;
     final secA = sec / 60 * math.pi * 2 - math.pi / 2;
     canvas.drawLine(clock, clock + Offset(math.cos(hourA), math.sin(hourA)) * 9, _line(ink, 2));
     canvas.drawLine(clock, clock + Offset(math.cos(minA), math.sin(minA)) * 13, _line(ink, 1.4));
@@ -188,7 +256,7 @@ class _DeskPainter extends CustomPainter {
     canvas.drawRRect(body, _line(ink.withValues(alpha: 0.5), 1.2));
     canvas.drawArc(Rect.fromCenter(center: mug + const Offset(10, 0), width: 10, height: 11), -math.pi / 2, math.pi, false, _line(ink.withValues(alpha: 0.5), 1.2));
     for (var i = 0; i < 2; i++) {
-      final phase = (t * 8 + i * 0.5) % 1.0;
+      final phase = (t + i * 0.5) % 1.0;
       final steam = Path();
       final x0 = mug.dx - 3 + i * 6;
       final y0 = mug.dy - 14;

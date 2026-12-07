@@ -793,6 +793,14 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           badge: 'VERIFIED · LOGGED',
           subtitle: '$_choice · $_paymentMethod',
         );
+      } else if (widget.kind == EntryKind.trip && !EditorialMode.craftFlourishes) {
+        // With craft animations on, the new trip drops a map pin instead.
+        await showPassportStampCeremony(
+          context,
+          destination: _a.text.trim().isNotEmpty ? _a.text.trim() : title,
+          badge: 'BOARDING PASS',
+          subtitle: 'Trip itinerary stamped & ready',
+        );
       } else if (widget.kind == EntryKind.memoir && _private) {
         await showVaultSealCeremony(
           context,

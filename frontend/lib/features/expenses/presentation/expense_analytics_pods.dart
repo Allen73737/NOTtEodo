@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../../core/editorial/editorial_mode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -580,13 +581,16 @@ class SavingsGoalsPod extends ConsumerWidget {
                 ref.read(savingsGoalsProvider.notifier).contribute(goal.id, val);
                 final goalHit = (goal.saved + val) >= goal.target;
                 Navigator.pop(ctx);
-                if (goalHit) {
+                // With craft animations on, a deposit fills the coin jar instead.
+                if (goalHit || !EditorialMode.craftFlourishes) {
                   await showVaultCoinCeremony(
                     context,
                     title: goal.title,
                     amountText: '+${_money(val)}',
-                    badge: 'GOAL COMPLETE',
-                    subtitle: 'Target reached! Full reserve funded.',
+                    badge: goalHit ? 'GOAL COMPLETE' : 'SAVED',
+                    subtitle: goalHit
+                        ? 'Target reached! Full reserve funded.'
+                        : 'Added ${_money(val)} toward ${_money(goal.target)}.',
                   );
                 }
               }
