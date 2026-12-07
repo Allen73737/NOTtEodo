@@ -291,7 +291,12 @@ class CardTabs extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onSelected;
 
-  const CardTabs({super.key, required this.options, required this.selected, required this.onSelected});
+  /// Optional text to show for an option (options stay unique keys), and an icon
+  /// before it (e.g. a folder for a group).
+  final String Function(String option)? labelOf;
+  final IconData? Function(String option)? iconOf;
+
+  const CardTabs({super.key, required this.options, required this.selected, required this.onSelected, this.labelOf, this.iconOf});
 
   @override
   Widget build(BuildContext context) {
@@ -305,7 +310,7 @@ class CardTabs extends StatelessWidget {
             Semantics(
               button: true,
               selected: o == selected,
-              label: o,
+              label: labelOf?.call(o) ?? o,
               excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -325,7 +330,16 @@ class CardTabs extends StatelessWidget {
                           fontWeight: o == selected ? FontWeight.w700 : FontWeight.w500,
                           color: o == selected ? c.ink : c.muted,
                         ),
-                        child: Text(o),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (iconOf?.call(o) case final icon?) ...[
+                              Icon(icon, size: 13.5, color: o == selected ? c.mark : c.muted),
+                              const SizedBox(width: 5),
+                            ],
+                            Text(labelOf?.call(o) ?? o),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 4),
                       AnimatedScale(

@@ -46,6 +46,8 @@ class NotesScreen extends ConsumerStatefulWidget {
 }
 
 class _NotesScreenState extends ConsumerState<NotesScreen> {
+  static const _groupKey = '\u0000group:';
+
   bool _showDualCanvas = false;
   bool _showInkCanvas = false;
   String _selectedSpace = 'All Spaces';
@@ -58,6 +60,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
   /// The note being dragged onto another to group them, if any.
   String? _draggingId;
+
+  /// The group opened from its folder or its tab; null shows everything.
+  String? _openGroup;
 
   /// The page scroll, nudged while a dragged note is held near the top or bottom edge
   /// so a note can reach a group anywhere on the page.
@@ -243,7 +248,10 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     switch (action) {
       case 'rename':
         final name = await _askGroupName(group, title: 'Rename group');
-        if (name != null) notifier.renameGroup(group, name);
+        if (name != null) {
+          notifier.renameGroup(group, name);
+          if (_openGroup == group && mounted) setState(() => _openGroup = name);
+        }
       case 'ask':
         showNotesRagModal(context, notes: members);
       case 'select':
@@ -254,6 +262,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
             ..addAll(members.map((n) => n.id));
         });
       case 'ungroup':
+        if (_openGroup == group) setState(() => _openGroup = null);
         notifier.ungroup(group);
         AppToastEngine().notify(
           title: 'Group removed',
@@ -282,6 +291,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     final spacesList = spacesSet.toList();
     // A space that lost its last note falls back to every note.
     if (!spacesSet.contains(_selectedSpace)) _selectedSpace = 'All Spaces';
+    // Groups in the order they were first used; a group that was emptied closes.
+    final groups = ref.read(notesProvider.notifier).groups;
+    if (_openGroup != null && !groups.contains(_openGroup)) _openGroup = null;
 
     final filteredNotes = (_selectedSpace == 'All Spaces'
         ? [...allNotes]
@@ -386,11 +398,27 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
           // Space words (and AI groups when smart suggestions are on).
           TourTarget(id: 'notes.spaces', child: CardTabs(
-            options: [if (aiOn) 'Smart groups', ...spacesList.map((s) => s == 'All Spaces' ? 'All' : s)],
-            selected: _smartGroups && aiOn ? 'Smart groups' : (_selectedSpace == 'All Spaces' ? 'All' : _selectedSpace),
+            options: [
+              if (aiOn) 'Smart groups',
+              'All',
+              for (final g in groups) '$_groupKey$g',
+              ...spacesList.where((s) => s != 'All Spaces'),
+            ],
+            selected: _smartGroups && aiOn
+                ? 'Smart groups'
+                : _openGroup != null
+                    ? '$_groupKey$_openGroup'
+                    : (_selectedSpace == 'All Spaces' ? 'All' : _selectedSpace),
+            labelOf: (o) => o.startsWith(_groupKey) ? o.substring(_groupKey.length) : o,
+            iconOf: (o) => o.startsWith(_groupKey) ? LucideIcons.folder : null,
             onSelected: (choice) {
               SanctuaryHapticEngine.dialDetent();
+              if (choice.startsWith(_groupKey)) {
+                _openGroupView(choice.substring(_groupKey.length));
+                return;
+              }
               setState(() {
+                _openGroup = null;
                 _smartGroups = choice == 'Smart groups';
                 if (!_smartGroups) _selectedSpace = choice == 'All' ? 'All Spaces' : choice;
               });
@@ -398,7 +426,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
           )),
           const SizedBox(height: 16),
 
-          if (aiOn && _smartGroups && filteredNotes.isNotEmpty)
+          if (_openGroup != null)
+            ..._groupView(_openGroup!, filteredNotes.where((n) => n.group == _openGroup).toList(), note)
+          else if (aiOn && _smartGroups && filteredNotes.isNotEmpty)
             _smartGroupsSection(filteredNotes, note)
           // Dual Canvas Split-Screen View Mode
           else if (_showDualCanvas && filteredNotes.length >= 2)
@@ -502,7 +532,8 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         ),
       );
 
-  /// The groups made by hand come first, each under its name; the other notes follow.
+  /// "All": groups first, as folders (like a phone launcher), then the notes that are
+  /// not in a group.
   List<Widget> _groupedBoard(List<NoteItem> notes, Widget Function(NoteItem) note, Color accent) {
     final byGroup = <String, List<NoteItem>>{};
     final loose = <NoteItem>[];
@@ -514,74 +545,265 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       if (byGroup.isEmpty && notes.length > 1)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Text('Hold a note and drop it on another to group them.', style: c.meta.copyWith(fontSize: 12.5)),
+          child: Text('Hold a note and drop it on another to make a group, or use ⋯ → Add to a group.',
+              style: c.meta.copyWith(fontSize: 12.5)),
         ),
-      for (final MapEntry(key: group, value: members) in byGroup.entries) ...[
-        _groupHeader(group, members, accent),
-        _board([for (final n in members) _tile(n, note)]),
-        const SizedBox(height: 8),
+      if (byGroup.isNotEmpty) ...[
+        CardLabel('Groups', trailing: '${byGroup.length}'),
+        const SizedBox(height: 10),
+        _folderGrid(byGroup),
+        const SizedBox(height: 22),
       ],
       if (loose.isNotEmpty) ...[
-        if (byGroup.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 4, bottom: 10), child: CardLabel('Other notes · ${loose.length}')),
+        if (byGroup.isNotEmpty) ...[
+          CardLabel('Notes', trailing: '${loose.length}'),
+          const SizedBox(height: 10),
+        ],
         _board([for (final n in loose) _tile(n, note)]),
       ],
     ];
   }
 
-  Widget _groupHeader(String group, List<NoteItem> members, Color accent) {
+  Widget _folderGrid(Map<String, List<NoteItem>> byGroup) {
+    return LayoutBuilder(builder: (context, box) {
+      final columns = box.maxWidth >= 720 ? 5 : (box.maxWidth >= 480 ? 4 : 3);
+      const gap = 14.0;
+      final width = (box.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: 18,
+        children: [
+          for (final MapEntry(key: group, value: members) in byGroup.entries)
+            SizedBox(width: width, child: _folderTile(group, members)),
+        ],
+      );
+    });
+  }
+
+  /// A group shown as a folder: a rounded tile with up to four tiny note previews,
+  /// its name and count beneath. Tap opens it; hold for options; drop a note on it to
+  /// add the note.
+  Widget _folderTile(String group, List<NoteItem> members) {
     final c = CardInk.of(context);
+    final shown = members.take(4).toList();
+    final extra = members.length - 3;
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) => !members.any((n) => n.id == d.data),
       onAcceptWithDetails: (d) => _applyGroup([d.data], group),
-      builder: (context, candidates, _) => AnimatedContainer(
-        duration: Motion.standard,
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.fromLTRB(12, 4, 0, 4),
-        decoration: edBox(
-          color: candidates.isNotEmpty ? accent.withValues(alpha: 0.14) : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: candidates.isNotEmpty ? accent : Colors.transparent, width: 1.2),
-        ),
-        child: Row(
-          children: [
-            Icon(LucideIcons.folder, size: 16, color: accent),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                candidates.isNotEmpty ? 'Drop to add to $group' : group,
-                style: GoogleFonts.bodoniModa(fontSize: 19, fontWeight: FontWeight.bold, color: c.ink),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Text('${members.length}', style: c.meta.copyWith(fontSize: 13)),
-            PopupMenuButton<String>(
-              tooltip: 'Group options',
-              icon: Icon(LucideIcons.ellipsis, size: 17, color: c.muted),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              onSelected: (a) => _groupMenu(group, members, a),
-              itemBuilder: (_) => [
-                for (final (value, label, icon) in [
-                  ('rename', 'Rename group', LucideIcons.pencil),
-                  ('ask', 'Ask AI about this group', LucideIcons.brain),
-                  ('select', 'Select these notes', LucideIcons.checkSquare),
-                  ('ungroup', 'Ungroup', LucideIcons.folderMinus),
-                ])
-                  PopupMenuItem(
-                    value: value,
-                    child: Row(children: [
-                      Icon(icon, size: 16, color: c.muted),
-                      const SizedBox(width: 12),
-                      Text(label, style: c.body.copyWith(fontSize: 14, color: c.ink)),
-                    ]),
+      builder: (context, candidates, _) {
+        final over = candidates.isNotEmpty;
+        return Semantics(
+          button: true,
+          label: 'Group $group, ${members.length} ${members.length == 1 ? 'note' : 'notes'}',
+          excludeSemantics: true,
+          child: Pressable(
+            pressedScale: 0.93,
+            hoverLift: 0,
+            onTap: () => _openGroupView(group),
+            onLongPress: () => _groupOptions(group, members),
+            child: Column(
+              children: [
+                AspectRatio(
+                  aspectRatio: 1,
+                  child: AnimatedContainer(
+                    duration: Motion.standard,
+                    curve: Motion.settle,
+                    transform: Matrix4.diagonal3Values(over ? 1.06 : 1, over ? 1.06 : 1, 1),
+                    transformAlignment: Alignment.center,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: over ? c.mark.withValues(alpha: 0.14) : (c.dark ? const Color(0xFF1C1617) : const Color(0xFFEFE8E1)),
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: over ? c.mark : c.hairline, width: over ? 1.6 : 1),
+                    ),
+                    child: GridView.count(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 6,
+                      crossAxisSpacing: 6,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      children: [
+                        for (var i = 0; i < 4; i++)
+                          if (i == 3 && members.length > 4)
+                            _folderMore(extra)
+                          else if (i < shown.length)
+                            _folderMini(shown[i])
+                          else
+                            const SizedBox.shrink(),
+                      ],
+                    ),
                   ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  over ? 'Drop to add' : group,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w700, color: over ? c.mark : c.ink),
+                ),
+                Text('${members.length} ${members.length == 1 ? 'note' : 'notes'}', style: c.meta.copyWith(fontSize: 11.5)),
               ],
             ),
-          ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// One note inside a folder tile: its title (or first words) on a little card.
+  Widget _folderMini(NoteItem n) {
+    final c = CardInk.of(context);
+    final text = n.title.trim().isNotEmpty ? n.title.trim() : n.excerpt.trim();
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: c.dark ? const Color(0xFF0E0B0B) : Colors.white,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        text.isEmpty ? 'Untitled' : text,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: GoogleFonts.dmSans(fontSize: 8.5, height: 1.2, fontWeight: FontWeight.w600, color: c.ink.withValues(alpha: 0.8)),
+      ),
+    );
+  }
+
+  Widget _folderMore(int extra) {
+    final c = CardInk.of(context);
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.dark ? const Color(0xFF0E0B0B) : Colors.white,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text('+$extra', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.w800, color: c.mark)),
+    );
+  }
+
+  void _openGroupView(String group) {
+    SanctuaryHapticEngine.dialDetent();
+    setState(() {
+      _openGroup = group;
+      _smartGroups = false;
+      _selectedSpace = 'All Spaces';
+    });
+    if (_scroll.hasClients) _scroll.animateTo(0, duration: Motion.standard, curve: Motion.silk);
+  }
+
+  /// Rename, ask, select or ungroup, from a held folder.
+  Future<void> _groupOptions(String group, List<NoteItem> members) async {
+    final c = CardInk.of(context);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: c.dark ? const Color(0xFF0E0C0C) : const Color(0xFFFFFDF8),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(group, style: c.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              for (final (value, label, icon) in [
+                ('open', 'Open', LucideIcons.folderOpen),
+                ('rename', 'Rename group', LucideIcons.pencil),
+                ('ask', 'Ask AI about this group', LucideIcons.brain),
+                ('select', 'Select these notes', LucideIcons.checkSquare),
+                ('ungroup', 'Ungroup', LucideIcons.folderMinus),
+              ])
+                ListTile(
+                  leading: Icon(icon, size: 19, color: value == 'ungroup' ? c.mark : c.muted),
+                  title: Text(label, style: c.body.copyWith(color: value == 'ungroup' ? c.mark : c.ink)),
+                  onTap: () => Navigator.pop(ctx, value),
+                ),
+            ],
+          ),
         ),
       ),
     );
+    if (action == null || !mounted) return;
+    if (action == 'open') {
+      _openGroupView(group);
+    } else {
+      await _groupMenu(group, members, action);
+    }
+  }
+
+  /// An opened group: its name, what you can do with it, then its notes.
+  List<Widget> _groupView(String group, List<NoteItem> members, Widget Function(NoteItem) note) {
+    final c = CardInk.of(context);
+    Widget action(String label, IconData icon, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(right: 8, top: 8),
+          child: Pressable(
+            pressedScale: 0.94,
+            hoverLift: 0,
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: c.hairline),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 14, color: c.muted),
+                const SizedBox(width: 6),
+                Text(label, style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.ink)),
+              ]),
+            ),
+          ),
+        );
+    return [
+      DragTarget<String>(
+        onWillAcceptWithDetails: (d) => !members.any((n) => n.id == d.data),
+        onAcceptWithDetails: (d) => _applyGroup([d.data], group),
+        builder: (context, candidates, _) => AnimatedContainer(
+          duration: Motion.standard,
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          decoration: BoxDecoration(
+            color: candidates.isNotEmpty ? c.mark.withValues(alpha: 0.12) : (c.dark ? const Color(0xFF1C1617) : const Color(0xFFEFE8E1)),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: candidates.isNotEmpty ? c.mark : c.hairline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(LucideIcons.folderOpen, size: 20, color: c.mark),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(group, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.bodoniModa(fontSize: 24, fontWeight: FontWeight.bold, color: c.ink)),
+                  ),
+                  Text('${members.length} ${members.length == 1 ? 'note' : 'notes'}', style: c.meta),
+                ],
+              ),
+              Wrap(
+                children: [
+                  action('All notes', LucideIcons.arrowLeft, () => setState(() => _openGroup = null)),
+                  action('Rename', LucideIcons.pencil, () => _groupMenu(group, members, 'rename')),
+                  action('Ask AI', LucideIcons.brain, () => _groupMenu(group, members, 'ask')),
+                  action('Select', LucideIcons.checkSquare, () => _groupMenu(group, members, 'select')),
+                  action('Ungroup', LucideIcons.folderMinus, () => _groupMenu(group, members, 'ungroup')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      if (members.isEmpty)
+        Text('This group is empty.', style: c.meta)
+      else
+        _board([for (final n in members) _tile(n, note)]),
+    ];
   }
 
   /// A note card that can be held and dropped on another note (or a group) to group them.

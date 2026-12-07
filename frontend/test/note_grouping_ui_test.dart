@@ -77,7 +77,8 @@ void main() {
     await tester.pumpWidget(_wrap(c));
     await _pumpFrames(tester);
 
-    await openGroupSheet(tester, index: 1);
+    // Grouped notes sit inside their folder, so the loose note is the first card.
+    await openGroupSheet(tester);
     expect(find.text('Add to an existing group'), findsOneWidget);
     await tester.tap(find.text('Travel').last);
     await _pumpFrames(tester, 12);
@@ -119,5 +120,43 @@ void main() {
     await _pumpFrames(tester, 10);
 
     expect(scrolled, lessThan(start - 50), reason: 'holding a dragged note at the top edge should scroll the page up');
+  });
+
+  testWidgets('groups show as folders and as tabs next to All, and open on tap', (tester) async {
+    setPhoneSize(tester);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final a = add(c, 'Flights');
+    final b = add(c, 'Hotel booking');
+    add(c, 'Groceries');
+    c.read(notesProvider.notifier).setGroup([a.id, b.id], 'Travel');
+
+    await tester.pumpWidget(_wrap(c));
+    await _pumpFrames(tester);
+
+    // On All: a Travel folder with its count, the loose note as a card.
+    expect(find.bySemanticsLabel('Group Travel, 2 notes'), findsOneWidget);
+    expect(find.text('2 notes'), findsOneWidget);
+    expect(find.text('Groceries'), findsOneWidget);
+    // The group is also a tab beside All.
+    expect(find.text('Travel'), findsWidgets);
+
+    // Tapping the folder opens the group: only its notes, with actions.
+    await tester.tap(find.bySemanticsLabel('Group Travel, 2 notes'));
+    await _pumpFrames(tester, 12);
+    expect(find.text('Ungroup'), findsOneWidget);
+    expect(find.text('Groceries'), findsNothing);
+    expect(find.text('Flights'), findsWidgets);
+
+    // Back to everything.
+    await tester.tap(find.text('All notes'));
+    await _pumpFrames(tester, 12);
+    expect(find.text('Groceries'), findsOneWidget);
+    expect(find.text('Ungroup'), findsNothing);
+
+    // And the tab opens it too.
+    await tester.tap(find.text('Travel').first);
+    await _pumpFrames(tester, 12);
+    expect(find.text('Ungroup'), findsOneWidget);
   });
 }
