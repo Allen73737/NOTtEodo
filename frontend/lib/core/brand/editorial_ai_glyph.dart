@@ -70,7 +70,8 @@ class _EditorialAiGlyphState extends State<EditorialAiGlyph>
       );
     }
 
-    return AnimatedBuilder(
+    // Loops forever, so it paints on its own layer rather than repainting its surroundings.
+    return RepaintBoundary(child: AnimatedBuilder(
       animation: _controller!,
       builder: (context, _) {
         return CustomPaint(
@@ -81,7 +82,7 @@ class _EditorialAiGlyphState extends State<EditorialAiGlyph>
           ),
         );
       },
-    );
+    ));
   }
 }
 

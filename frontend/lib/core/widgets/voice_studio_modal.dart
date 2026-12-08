@@ -17,6 +17,7 @@ import '../state/sanctuary_state.dart';
 import '../utils/date_labels.dart';
 import 'app_toast_engine.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 enum VoiceDestination { notes, tasks, habits, journal, plan }
 
@@ -473,7 +474,7 @@ class _VoiceStudioModalState extends ConsumerState<VoiceStudioModal> with Single
                 // Live Soundwave Bars
                 SizedBox(
                   height: 64,
-                  child: AnimatedBuilder(
+                  child: LoopingAnimatedBuilder(
                     animation: _pulseCtrl,
                     builder: (context, _) {
                       return Row(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Brand colour set used by the monogram and every Sanctuary loader.
 /// Drawn from the app palette so all loading states read as one family.
@@ -323,7 +324,7 @@ class _NotteodoMonogramState extends State<NotteodoMonogram>
       image: true,
       child: SizedBox.square(
         dimension: widget.size,
-        child: AnimatedBuilder(
+        child: LoopingAnimatedBuilder(
           animation: _controller,
           builder: (context, _) {
             final t = _controller.value;

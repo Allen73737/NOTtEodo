@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Tourbillon Cage Kinetic Inertia Floating Fabrique
 /// Multi-axis wireframe tourbillon cage rotating continuously to symbolize
@@ -41,7 +42,7 @@ class _TourbillonCageFabriqueState extends State<TourbillonCageFabrique>
     return SizedBox(
       width: widget.size,
       height: widget.size,
-      child: AnimatedBuilder(
+      child: LoopingAnimatedBuilder(
         animation: _tourbillonController,
         builder: (context, child) {
           return CustomPaint(

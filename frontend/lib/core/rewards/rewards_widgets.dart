@@ -14,6 +14,7 @@ import '../widgets/bento_pod.dart';
 import 'cards_ceremony.dart';
 import 'reward_ceremony.dart';
 import 'rewards_ledger.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Replays today's streak screen on demand.
 void showTodaysStreak(BuildContext context, AppSettings s) {
@@ -90,7 +91,7 @@ class _DailyGoalOrbState extends ConsumerState<DailyGoalOrb> with SingleTickerPr
                     tween: Tween(end: (count / goal).clamp(0.0, 1.0)),
                     duration: const Duration(milliseconds: 900),
                     curve: Motion.settle,
-                    builder: (context, fill, _) => AnimatedBuilder(
+                    builder: (context, fill, _) => LoopingAnimatedBuilder(
                       animation: _loop,
                       builder: (context, _) => SizedBox.square(
                         dimension: 40,

@@ -66,7 +66,7 @@ class _NodoAvatarWidgetState extends State<NodoAvatarWidget> with SingleTickerPr
     final bodyColor = isDark ? const Color(0xFF141414) : const Color(0xFFF7F5F0);
     final borderColor = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFDDD8CE);
 
-    final avatar = AnimatedBuilder(
+    final avatar = RepaintBoundary(child: AnimatedBuilder(
       animation: _animCtrl,
       builder: (context, child) {
         return Transform.translate(
@@ -108,7 +108,7 @@ class _NodoAvatarWidgetState extends State<NodoAvatarWidget> with SingleTickerPr
           ),
         ),
       ),
-    );
+    ));
 
     if (widget.onTap != null || widget.isInteractive) {
       return GestureDetector(

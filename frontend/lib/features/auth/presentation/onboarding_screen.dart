@@ -8,6 +8,7 @@ import '../../../core/widgets/fluid_ui_effects.dart';
 import '../../../core/widgets/stitch_logo_widget.dart';
 import '../../../core/performance/sanctuary_motion_engine.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final VoidCallback onFinishOnboarding;
@@ -85,7 +86,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         children: [
           // 1. Ambient Celestial Blueprint Canvas
           Positioned.fill(
-            child: AnimatedBuilder(
+            child: LoopingAnimatedBuilder(
               animation: _pulseController,
               builder: (context, child) {
                 final pulse = _pulseController.value;

@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../performance/sanctuary_motion_engine.dart';
 import 'app_toast_engine.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Ultra-modern, lively, Duolingo-inspired graphical notification card.
 /// Styled with Tuscan warmth (terracotta, obsidian — strictly zero cyan/blue/green/gold/yellow).
@@ -358,7 +359,7 @@ class _SanctuaryAnimatedNotificationCardState
             setState(() => _dragOffsetY = 0.0);
           }
         },
-        child: AnimatedBuilder(
+        child: LoopingAnimatedBuilder(
           animation: Listenable.merge([widget.entranceController, _pulseController, _shimmerController, _confettiController]),
           builder: (context, child) {
             final t = widget.entranceController.value;
@@ -439,7 +440,7 @@ class _SanctuaryAnimatedNotificationCardState
                           children: [
                             // Shimmer sweep overlay
                             Positioned.fill(
-                              child: AnimatedBuilder(
+                              child: LoopingAnimatedBuilder(
                                 animation: _shimmerController,
                                 builder: (context, _) {
                                   return ShaderMask(
@@ -506,7 +507,7 @@ class _SanctuaryAnimatedNotificationCardState
                                       crossAxisAlignment: CrossAxisAlignment.center,
                                       children: [
                                         // Animated Graphical Mascot Avatar (Duolingo style)
-                                        _enter(0.18, 0.8, pop: true, child: AnimatedBuilder(
+                                        _enter(0.18, 0.8, pop: true, child: LoopingAnimatedBuilder(
                                           animation: _pulseController,
                                           builder: (context, _) {
                                             final pulse = _pulseController.value;
@@ -696,7 +697,7 @@ class _SanctuaryAnimatedNotificationCardState
                                   ),
 
                                   // Depleting Duolingo-style Animated Progress Bar
-                                  AnimatedBuilder(
+                                  LoopingAnimatedBuilder(
                                     animation: Listenable.merge([widget.lifeController, _pulseController]),
                                     builder: (context, _) {
                                       final remainingFactor =

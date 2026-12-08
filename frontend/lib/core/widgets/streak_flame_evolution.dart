@@ -7,6 +7,7 @@ import '../../app/theme/app_colors.dart';
 import '../performance/sanctuary_motion_engine.dart';
 import 'bento_pod.dart';
 import '../editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// The 5 visual evolutionary tiers for user daily streaks in NOTtEodo.
 enum StreakFlameTier {
@@ -140,7 +141,7 @@ class _StreakFlameTierBadgeState extends State<StreakFlameTierBadge>
         SanctuaryHapticEngine.selection();
         StreakFlameEvolutionSheet.show(context, widget.days);
       },
-      child: AnimatedBuilder(
+      child: LoopingAnimatedBuilder(
         animation: _pulseCtrl,
         builder: (context, child) {
           final pulseVal = _pulseCtrl.value;

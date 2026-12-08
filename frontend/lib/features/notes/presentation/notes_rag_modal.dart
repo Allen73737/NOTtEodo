@@ -227,9 +227,9 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF101216) : Colors.white;
-    final cardBg = isDark ? const Color(0xFF171A22) : const Color(0xFFF8FAFC);
-    final border = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8);
+    final bg = isDark ? AppColors.darkSurface : Colors.white;
+    final cardBg = isDark ? AppColors.darkCard : const Color(0xFFF8FAFC);
+    final border = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFE8E3D8);
     final textPrimary = isDark ? const Color(0xFFF5F2EB) : const Color(0xFF1C1917);
     final textSub = isDark ? const Color(0xFFA6A096) : const Color(0xFF635F59);
     final accent = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
@@ -781,7 +781,7 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: edBox(
-                  color: isDark ? const Color(0xFF101216) : Colors.white,
+                  color: isDark ? AppColors.darkSurface : Colors.white,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: border),
                 ),

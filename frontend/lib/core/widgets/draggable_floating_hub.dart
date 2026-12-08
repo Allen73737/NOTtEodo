@@ -120,6 +120,18 @@ class _DraggableFloatingHubState extends ConsumerState<DraggableFloatingHub>
     _startSuggestionCycle();
   }
 
+  void _syncLoopsWithMotionSetting() {
+    // With reduced motion on, the orb rests instead of pulsing and orbiting every frame.
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    for (final c in [_orbitController, _pulseController]) {
+      if (still && c.isAnimating) {
+        c.stop();
+      } else if (!still && !c.isAnimating) {
+        c == _pulseController ? c.repeat(reverse: true) : c.repeat();
+      }
+    }
+  }
+
   @override
   void dispose() {
     _roamingTimer?.cancel();
@@ -154,6 +166,7 @@ class _DraggableFloatingHubState extends ConsumerState<DraggableFloatingHub>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _syncLoopsWithMotionSetting();
     final size = MediaQuery.of(context).size;
     final padding = MediaQuery.of(context).padding;
 
@@ -329,7 +342,8 @@ class _DraggableFloatingHubState extends ConsumerState<DraggableFloatingHub>
                 widget.onOpenAi();
               }
             },
-            child: AnimatedBuilder(
+            // The orb animates nonstop; its own layer keeps that from repainting the screen behind it.
+            child: RepaintBoundary(child: AnimatedBuilder(
               animation: Listenable.merge([_pulseController, _orbitController, _walkBobController]),
               builder: (context, child) {
                 final pulse = 0.96 + 0.08 * _pulseController.value;
@@ -439,7 +453,7 @@ class _DraggableFloatingHubState extends ConsumerState<DraggableFloatingHub>
                         ],
                       ),
                     ),
-                ),
+                )),
               ),
           )),
 

@@ -86,7 +86,7 @@ class _WorkflowEvolutionDialogState extends ConsumerState<WorkflowEvolutionDialo
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF101216) : Colors.white;
+    final bg = isDark ? const Color(0xFF000000) : Colors.white;
     final cardBg = isDark ? const Color(0xFF161920) : const Color(0xFFF8FAFC);
     final border = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE8E3D8);
     final textPrimary = isDark ? const Color(0xFFF5F2EB) : const Color(0xFF1C1917);

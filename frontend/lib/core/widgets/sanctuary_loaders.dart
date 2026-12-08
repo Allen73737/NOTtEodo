@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../brand/notteodo_monogram.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Signature brand loader: the NOTtEodo monogram inks itself with two ink pens,
 /// catches a sheen of light, then lifts away, while a comet orbits the seal.
@@ -42,7 +43,7 @@ class _MonogramLoaderState extends State<MonogramLoader> with SingleTickerProvid
 
     final loader = SizedBox.square(
       dimension: widget.size,
-      child: AnimatedBuilder(
+      child: LoopingAnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
           final t = _controller.value;
@@ -136,7 +137,7 @@ class _BreathingLabelState extends State<_BreathingLabel> with SingleTickerProvi
       color: widget.color.withValues(alpha: 0.62),
     );
 
-    return AnimatedBuilder(
+    return LoopingAnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
         return Row(
@@ -198,7 +199,7 @@ class _OrbitLoaderState extends State<OrbitLoader> with SingleTickerProviderStat
       label: 'Loading',
       child: SizedBox.square(
         dimension: widget.size,
-        child: AnimatedBuilder(
+        child: LoopingAnimatedBuilder(
           animation: _controller,
           builder: (context, _) {
             final t = _controller.value;
@@ -254,7 +255,7 @@ class _InkDotsLoaderState extends State<InkDotsLoader> with SingleTickerProvider
       label: 'Thinking',
       child: SizedBox(
         height: d * 2.6,
-        child: AnimatedBuilder(
+        child: LoopingAnimatedBuilder(
           animation: _controller,
           builder: (context, _) {
             return Row(
@@ -338,7 +339,7 @@ class _SilkProgressBarState extends State<SilkProgressBar> with SingleTickerProv
     final track = widget.trackColor ?? brand.track;
     final target = widget.value?.clamp(0.0, 1.0);
 
-    Widget bar(double? value) => AnimatedBuilder(
+    Widget bar(double? value) => LoopingAnimatedBuilder(
           animation: _shimmer,
           builder: (context, _) => CustomPaint(
             size: Size(double.infinity, widget.height),

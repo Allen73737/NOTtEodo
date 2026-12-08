@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// A subtle, high-performance shimmer gradient animation for skeleton loaders.
 class SkeletonShimmer extends StatefulWidget {
@@ -38,7 +39,7 @@ class _SkeletonShimmerState extends State<SkeletonShimmer> with SingleTickerProv
     final baseColor = isDark ? const Color(0xFF121212) : const Color(0xFFEBE6DC);
     final highlightColor = isDark ? const Color(0xFF222222) : const Color(0xFFFAF6EE);
 
-    return AnimatedBuilder(
+    return LoopingAnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
         return ShaderMask(

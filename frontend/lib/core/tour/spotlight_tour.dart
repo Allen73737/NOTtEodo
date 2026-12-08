@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../editorial/editorial_mode.dart';
 import '../motion/motion.dart';
 import '../performance/sanctuary_motion_engine.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// What the person does with a highlighted element, shown as a small hint on the callout.
 enum TourGesture { tap, longPress, swipe, drag, read }
@@ -442,7 +443,7 @@ class _SpotlightTourViewState extends State<_SpotlightTourView> with TickerProvi
                 children: [
                   // The scrim with its lit window, ring and sweep.
                   Positioned.fill(
-                    child: AnimatedBuilder(
+                    child: LoopingAnimatedBuilder(
                       animation: Listenable.merge([_hole, _pulse]),
                       builder: (context, _) => CustomPaint(
                         painter: _SpotlightPainter(
@@ -469,7 +470,7 @@ class _SpotlightTourViewState extends State<_SpotlightTourView> with TickerProvi
                       ),
                     ),
                   if (_phase == _Phase.spotlight && stop.gesture != TourGesture.read)
-                    AnimatedBuilder(
+                    LoopingAnimatedBuilder(
                       animation: Listenable.merge([_hole, _pulse, _card]),
                       builder: (context, _) => _GestureHint(
                         rect: _holeRect,
@@ -1216,7 +1217,7 @@ class _OrbitingMarkState extends State<_OrbitingMark> with SingleTickerProviderS
     return SizedBox(
       width: 68,
       height: 68,
-      child: AnimatedBuilder(
+      child: LoopingAnimatedBuilder(
         animation: Listenable.merge([_spin, widget.reveal]),
         builder: (context, _) {
           final pop = Motion.settle.transform(widget.reveal.value.clamp(0.0, 1.0));

@@ -11,6 +11,7 @@ import '../state/app_settings.dart';
 import 'app_toast_engine.dart';
 import 'media_source_sheet.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// A curated persona archetype avatar preset
 class AvatarPresetItem {
@@ -469,7 +470,7 @@ class _AnimatedAvatarCardState extends State<_AnimatedAvatarCard>
     return InkWell(
       onTap: widget.onTap,
       borderRadius: BorderRadius.circular(18),
-      child: AnimatedBuilder(
+      child: LoopingAnimatedBuilder(
         animation: _pulseCtrl,
         builder: (context, child) {
           final pulse = widget.isSelected ? _pulseCtrl.value : 0.0;
@@ -621,7 +622,7 @@ class _SanctuaryActiveAvatarViewState extends State<SanctuaryActiveAvatarView>
     final avatarContent = _buildAvatarContent();
     if (!widget.animated) return avatarContent;
 
-    return AnimatedBuilder(
+    return LoopingAnimatedBuilder(
       animation: _animCtrl,
       builder: (context, child) {
         return Transform.scale(

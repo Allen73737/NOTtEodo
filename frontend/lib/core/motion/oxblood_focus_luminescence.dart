@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../editorial/editorial_mode.dart';
 import 'motion.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Oxblood Luminescence Focus Scrubbing
 ///
@@ -66,7 +67,7 @@ class _OxbloodFocusLuminescenceState extends State<OxbloodFocusLuminescence>
     final accent = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
     final editorial = widget.isEditorial ?? EditorialMode.active;
 
-    return AnimatedBuilder(
+    return LoopingAnimatedBuilder(
       animation: _pulseController,
       builder: (context, child) {
         // Sinusoidal pulse: 0.0 to 1.0

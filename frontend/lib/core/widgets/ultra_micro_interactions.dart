@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// 1. Liquid Checkmark with Ink Splash & Confetti Burst
 class LiquidCheckmark extends StatefulWidget {
@@ -380,7 +381,7 @@ class _PulsingGlowBadgeState extends State<PulsingGlowBadge>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return LoopingAnimatedBuilder(
       animation: _pulseController,
       builder: (context, child) {
         final scale = 1.0 + (_pulseController.value * 0.08);

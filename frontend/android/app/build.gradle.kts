@@ -30,7 +30,9 @@ android {
 
     defaultConfig {
         applicationId = "com.notteodo.notteodo"
-        minSdk = flutter.minSdkVersion
+        // Android 7.0 (API 24) and newer, which covers Android 10+ with room to spare.
+        // Pinned so a Flutter upgrade can't silently raise it and drop older phones.
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -43,6 +45,14 @@ android {
             storeFile = keystoreProperties["storeFile"]?.let { file(it) }
             storePassword = keystoreProperties["storePassword"] as String?
         }
+    }
+
+    androidResources {
+        // lucide_icons_flutter ships six weighted variable fonts (~3 MB) next to the regular
+        // icon font. The app only uses the regular `LucideIcons` set, so keep the extra
+        // weights out of the APK (the default ignore list is kept as well).
+        ignoreAssetsPattern =
+            "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!LucideVariable-w*.ttf"
     }
 
     lint {

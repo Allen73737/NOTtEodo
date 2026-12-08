@@ -5,6 +5,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/brand/notteodo_monogram.dart';
 import '../../../core/performance/sanctuary_motion_engine.dart';
 import '../../../core/widgets/sanctuary_loaders.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Cinematic boot sequence: two ink pens ink the NOTtEodo monogram, the seal
 /// catches the light, and the wordmark rises letter by letter.
@@ -97,7 +98,7 @@ class _LogoRevealScreenState extends State<LogoRevealScreen> with TickerProvider
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _finishReveal,
-        child: AnimatedBuilder(
+        child: LoopingAnimatedBuilder(
           animation: Listenable.merge([_timeline, _ambient]),
           builder: (context, _) {
             final t = _timeline.value;

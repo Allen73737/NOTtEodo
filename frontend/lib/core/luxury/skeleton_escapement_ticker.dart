@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Skeletonized Escapement Heartbeat Ticker
 /// High-horology openworked escapement balance wheel oscillating at 4Hz (28,800 vph)
@@ -43,7 +44,7 @@ class _SkeletonEscapementTickerState extends State<SkeletonEscapementTicker>
     return SizedBox(
       width: widget.size,
       height: widget.size,
-      child: AnimatedBuilder(
+      child: LoopingAnimatedBuilder(
         animation: _oscillator,
         builder: (context, child) {
           final oscillationAngle = math.sin(_oscillator.value * math.pi) * 0.45;

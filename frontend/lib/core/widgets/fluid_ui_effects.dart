@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// 1. Tactile Bouncy Touch / Click Feedback Effect
 class BouncyTouchEffect extends StatefulWidget {
@@ -221,7 +222,7 @@ class _GlowGlassCardState extends State<GlowGlassCard>
       child: MouseRegion(
         onEnter: (_) => setState(() => _isHovered = true),
         onExit: (_) => setState(() => _isHovered = false),
-        child: AnimatedBuilder(
+        child: LoopingAnimatedBuilder(
           animation: _glowController,
           builder: (context, child) {
             final glowOpacity = 0.15 + (_glowController.value * 0.15);

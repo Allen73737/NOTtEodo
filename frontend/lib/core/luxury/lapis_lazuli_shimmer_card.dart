@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Lapis Lazuli & Pyrite Gold Dust Shimmer Card
 /// Polished Afghan ultramarine lapis lazuli stone plate speckled with glittering
@@ -66,7 +67,7 @@ class _LapisLazuliShimmerCardState extends State<LapisLazuliShimmerCard>
       child: Stack(
         children: [
           Positioned.fill(
-            child: AnimatedBuilder(
+            child: LoopingAnimatedBuilder(
               animation: _sparkleController,
               builder: (context, child) {
                 return CustomPaint(

@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/theme/app_colors.dart';
 import '../systems/aesthetic_audio_service.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// A vintage-luxury analogue cassette tape & waveform audio player widget.
 /// Built for interactive audio playback in Notes, Journal Reflections, and Editor views.
@@ -258,7 +259,7 @@ class _AudioCassettePlayerState extends State<AudioCassettePlayer> with TickerPr
                       const SizedBox(height: 6),
 
                       // Animated Waveform Bars
-                      AnimatedBuilder(
+                      LoopingAnimatedBuilder(
                         animation: _waveController,
                         builder: (context, _) {
                           return SizedBox(
@@ -465,7 +466,7 @@ class _AudioCassettePlayerState extends State<AudioCassettePlayer> with TickerPr
     required bool isDark,
     required Color terracotta,
   }) {
-    return AnimatedBuilder(
+    return LoopingAnimatedBuilder(
       animation: _spoolController,
       builder: (context, _) {
         final rotation = _spoolController.value * 2 * math.pi;

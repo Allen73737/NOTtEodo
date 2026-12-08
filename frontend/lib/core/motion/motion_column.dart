@@ -206,7 +206,10 @@ class _EntryTransition extends StatelessWidget {
     );
     return AnimatedBuilder(
       animation: controller,
-      child: Padding(padding: EdgeInsets.only(bottom: spacing), child: child),
+      // Each row paints into its own layer, like a ListView item: scrolling the board,
+      // or one card animating, then reuses every other card's picture instead of
+      // repainting the whole list each frame.
+      child: Padding(padding: EdgeInsets.only(bottom: spacing), child: RepaintBoundary(child: child)),
       builder: (context, child) {
         final v = controller.value;
         // Leaving rows drift aside as they fade; arriving rows rise into the gap.

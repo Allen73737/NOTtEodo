@@ -7,6 +7,7 @@ import '../performance/sanctuary_motion_engine.dart';
 import '../state/sanctuary_state.dart';
 import 'bento_pod.dart';
 import 'card_kit.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// The day as a set of time blocks. Collapsed, it names the block you are in now; open,
 /// it lays the day down a thin rail, with the current block marked by a breathing dot.
@@ -250,7 +251,7 @@ class _BreathingDotState extends State<_BreathingDot> with SingleTickerProviderS
       child: OverflowBox(
         maxWidth: 24,
         maxHeight: 24,
-        child: AnimatedBuilder(
+        child: LoopingAnimatedBuilder(
           animation: _c,
           builder: (context, _) {
             final t = Curves.easeOut.transform(_c.value);

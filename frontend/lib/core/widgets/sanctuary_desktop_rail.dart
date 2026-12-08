@@ -10,6 +10,7 @@ import '../performance/sanctuary_motion_engine.dart';
 import '../motion/motion.dart';
 import 'stitch_logo_widget.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 
 /// Haute Horlogerie Sovereign Navigation Rail for Desktop & Workstations
@@ -86,7 +87,7 @@ class _SanctuaryDesktopRailState extends ConsumerState<SanctuaryDesktopRail> wit
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
               child: Row(
                 children: [
-                  AnimatedBuilder(
+                  LoopingAnimatedBuilder(
                     animation: _gyroController,
                     builder: (context, child) {
                       return Transform.rotate(

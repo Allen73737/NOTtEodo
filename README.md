@@ -992,6 +992,20 @@ Without these values the app falls back to the browser sign-in through Supabase.
 flutter run --dart-define=GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com             --dart-define=GOOGLE_IOS_CLIENT_ID=yyyy.apps.googleusercontent.com
 ```
 
+### Building a release for Android
+The app runs on **Android 7.0 (API 24) and newer**, including every Android 10+ phone.
+
+```bash
+# Google Play: an app bundle. Play delivers only the parts each phone needs.
+flutter build appbundle --release
+
+# Direct install (sideloading): one smaller APK per CPU type instead of one large universal APK.
+flutter build apk --release --split-per-abi
+# → app-arm64-v8a-release.apk    almost every phone from the last ~8 years
+# → app-armeabi-v7a-release.apk  older 32-bit phones
+# → app-x86_64-release.apk       emulators and Chromebooks
+```
+
 ### 3. Verification & Testing
 ```bash
 # Run strict static code analysis (0 errors, 0 warnings, 0 infos)

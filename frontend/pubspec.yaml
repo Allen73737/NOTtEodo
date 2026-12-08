@@ -23,7 +23,6 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   local_auth: ^3.0.2
   qr_flutter: ^4.1.0
-  cupertino_icons: ^1.0.9
   http: ^1.6.0
   image_picker: ^1.2.4
   file_picker: ^13.3.2
@@ -40,7 +39,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/
+    # Only the logo the app draws. The other brand PNGs in assets/images (store art,
+    # 1024px masters) stay in the repo but are not bundled into the app.
+    - assets/images/notteodo_logo_horizontal.png
     - assets/nodo/
     # DM Sans, Space Grotesk and Bodoni Moda ship with the app, so the first launch
     # (and every offline launch) uses the right type. google_fonts finds them by name.

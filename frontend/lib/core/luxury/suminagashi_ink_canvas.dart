@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Suminagashi Floating Ink Fluid Canvas
 /// 12th-century Japanese marbled ink craft: gentle hydrodynamic fluid displacement
@@ -47,7 +48,7 @@ class _SuminagashiInkCanvasState extends State<SuminagashiInkCanvas>
       child: Stack(
         children: [
           Positioned.fill(
-            child: AnimatedBuilder(
+            child: LoopingAnimatedBuilder(
               animation: _waveController,
               builder: (context, child) {
                 return CustomPaint(

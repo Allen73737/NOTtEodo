@@ -23,6 +23,7 @@ import '../../settings/presentation/terms_conditions_subpage.dart';
 import '../../settings/presentation/privacy_safety_subpage.dart';
 import 'account_recovery_dialog.dart';
 import 'emergency_kit_dialog.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   final VoidCallback onAuthenticated;
@@ -350,7 +351,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with TickerProvider
           if (!isEditorial)
             Positioned.fill(
               child: IgnorePointer(
-                child: AnimatedBuilder(
+                child: LoopingAnimatedBuilder(
                   animation: _auraController,
                   builder: (context, _) => DecoratedBox(
                     decoration: BoxDecoration(

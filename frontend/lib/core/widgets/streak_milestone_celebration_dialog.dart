@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../systems/aesthetic_audio_service.dart';
 import 'sparkle_explosion.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import 'package:notteodo/core/motion/looping_builder.dart';
 
 /// Full-screen celebratory Duolingo-style milestone achievement dialog.
 /// Triggered when the user hits major streak milestones (Day 3, 7, 14, 30, 100).
@@ -154,7 +155,7 @@ class _StreakMilestoneCelebrationDialogState extends State<StreakMilestoneCelebr
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Animated Glowing Flame Crest
-                  AnimatedBuilder(
+                  LoopingAnimatedBuilder(
                     animation: _glowController,
                     builder: (context, child) {
                       final glow = _glowController.value;
