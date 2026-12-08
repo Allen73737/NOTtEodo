@@ -47,14 +47,6 @@ android {
         }
     }
 
-    androidResources {
-        // lucide_icons_flutter ships six weighted variable fonts (~3 MB) next to the regular
-        // icon font. The app only uses the regular `LucideIcons` set, so keep the extra
-        // weights out of the APK (the default ignore list is kept as well).
-        ignoreAssetsPattern =
-            "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!LucideVariable-w*.ttf"
-    }
-
     lint {
         checkReleaseBuilds = false
         abortOnError = false
