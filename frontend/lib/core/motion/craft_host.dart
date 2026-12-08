@@ -148,7 +148,7 @@ Future<void> playCraft(BuildContext context, CraftEvent event, {bool force = fal
       final scene = (t * total / spec.ms).clamp(0.0, 1.0);
       final accent = isEditorial ? ed.accent : crimson;
       final craftInk = CraftInk(
-        paper: isEditorial ? ed.paper : (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF0C0C10) : Colors.white),
+        paper: isEditorial ? ed.paper : (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF000000) : Colors.white),
         ink: isEditorial ? ed.ink : ink,
         muted: isEditorial ? ed.muted : muted,
         accent: accent,

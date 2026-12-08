@@ -214,7 +214,7 @@ class _OpticalScanDialogState extends State<_OpticalScanDialog>
     }
 
     final bg = isDark ? const Color(0xFF0B0B0F) : Colors.white;
-    final border = isDark ? const Color(0xFF25252E) : const Color(0xFFE4E4EA);
+    final border = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E4EA);
     final ink = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141418);
     final muted = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
     const crimson = Color(0xFFD0485A);
@@ -1056,8 +1056,8 @@ class _CeremonyAutoDialogState extends State<_CeremonyAutoDialog>
   Widget build(BuildContext context) {
     final ed = Ed.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF0C0C10) : Colors.white;
-    final border = isDark ? const Color(0xFF25252E) : const Color(0xFFE4E4EA);
+    final bg = isDark ? const Color(0xFF000000) : Colors.white;
+    final border = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFE4E4EA);
     final ink = isDark ? const Color(0xFFF4F4F5) : const Color(0xFF141418);
     final muted = isDark ? const Color(0xFFA1A1AA) : const Color(0xFF64646E);
     final crimson = isDark ? const Color(0xFFD0485A) : AppColors.secondary;
