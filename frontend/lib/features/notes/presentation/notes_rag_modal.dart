@@ -241,7 +241,13 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
         ? 'NOTE RAG · ${_activeNotes.first.title}'
         : 'GROUP RAG · ${_activeNotes.length} NOTES INDEXED';
 
-    return Center(
+    // A general dialog doesn't make room for the keyboard by itself: lift the panel by
+    // the keyboard's height so the chat shrinks and the input bar stays visible.
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720, maxHeight: 820),
         child: Material(
@@ -534,6 +540,9 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
                       Expanded(
                         child: TextField(
                           controller: _queryCtrl,
+                          // The keyboard shrinks the chat; keep the latest answer in view once it's up.
+                          onTap: () => Future.delayed(const Duration(milliseconds: 350), () { if (mounted) _scrollToBottom(); }),
+                          scrollPadding: EdgeInsets.zero,
                           style: GoogleFonts.dmSans(fontSize: 13.5, color: textPrimary),
                           decoration: InputDecoration(
                             hintText: isSingleNote
@@ -583,7 +592,7 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
           ),
         ),
       ),
-    );
+    )));
   }
 
   Widget _buildEmptyState(Color textPrimary, Color textSub, Color purple, Color cardBg, Color border) {
