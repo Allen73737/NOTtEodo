@@ -9,6 +9,9 @@ import '../../../core/services/sanctuary_supabase_service.dart';
 import '../../../core/state/app_settings.dart';
 import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/widgets/homescreen/homescreen_widget_studio_screen.dart';
+import '../../automation/presentation/automations_page.dart';
+import '../../places/presentation/places_page.dart';
+import '../../../core/places/places.dart';
 import 'about_notteodo_subpage.dart';
 import 'account_deletion.dart';
 import 'help_support_subpage.dart';
@@ -80,6 +83,16 @@ class SettingsEditorialView extends ConsumerWidget {
               s.dailyEngagementNotifications ? '${s.notificationCadenceLabel}${s.quietHoursEnabled ? ' · quiet ${s.quietHoursStart}–${s.quietHoursEnd}' : ''}' : 'Nudges off · reminders ${s.remindersEnabled ? 'on' : 'off'}',
               const NotificationsSettingsSubpage(),
             ),
+            line(
+              'Places & automations',
+              () {
+                final places = ref.watch(savedPlacesProvider).length;
+                final rules = ref.watch(placeRulesProvider).where((r) => r.enabled).length;
+                return places == 0 ? 'Reminders and check-offs when you reach a place' : '$places ${places == 1 ? 'place' : 'places'} · $rules active';
+              }(),
+              const PlacesPage(),
+            ),
+            line('Automations', 'Carry-over, tasks from notes, restock, packing, your own rules', const AutomationsPage()),
             line('Money', '${s.currencySymbol} · ${s.monthlyBudget == null ? 'no budget' : 'budget ${s.monthlyBudget!.toStringAsFixed(0)}'}', const FinancialSettingsSubpage()),
             line('Assistant', s.cloudAi ? 'Cloud AI on · ${s.aiPersona}' : 'Cloud AI off · on-device only', const AiSettingsSubpage()),
 

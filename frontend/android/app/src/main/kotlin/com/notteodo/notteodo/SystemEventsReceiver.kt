@@ -15,7 +15,11 @@ class SystemEventsReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_TIME_CHANGED -> ReminderScheduler.restoreAll(context)
+            Intent.ACTION_TIME_CHANGED -> {
+                ReminderScheduler.restoreAll(context)
+                // Geofences do not survive a reboot or an app update.
+                PlaceTriggers.registerAll(context)
+            }
         }
     }
 }

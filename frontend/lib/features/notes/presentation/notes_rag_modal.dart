@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/automation/note_actions.dart';
 import '../../../core/services/device_media_service.dart';
 import '../../../core/services/note_rag_service.dart';
 import '../../../core/state/sanctuary_state.dart';
@@ -124,10 +125,64 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
     }
   }
 
+  static const _makeTasksPrompt = 'Make tasks from these notes';
+  static const _summaryNotePrompt = 'Summarize into a new note';
+
+  /// Turns the notes' to-dos into tasks, on the phone.
+  void _makeTasks(String text) {
+    final made = NoteActions.makeTasks(ref, _activeNotes);
+    setState(() {
+      _messages.add(_RagChatMessage(isUser: true, text: text));
+      _messages.add(_RagChatMessage(
+        isUser: false,
+        text: made.isEmpty
+            ? 'I could not find anything to do in these notes (or those tasks already exist). Write lines like "- [ ] call the bank Friday" and ask again.'
+            : 'Added ${made.length} ${made.length == 1 ? 'task' : 'tasks'} to Tasks:\n${made.map((m) => '• $m').join('\n')}',
+      ));
+      _queryCtrl.clear();
+    });
+    _scrollToBottom();
+    HapticFeedback.mediumImpact();
+  }
+
+  /// Asks for a summary, then keeps it as a new note.
+  Future<void> _summaryToNote() async {
+    if (_isLoading) return;
+    setState(() {
+      _messages.add(_RagChatMessage(isUser: true, text: _summaryNotePrompt));
+      _queryCtrl.clear();
+      _isLoading = true;
+    });
+    _scrollToBottom();
+    try {
+      final res = await NoteRagService().queryNotes(query: 'Summarize the key points and action items as a short, well-organised note.', notes: _activeNotes);
+      if (!mounted) return;
+      final title = _activeNotes.length == 1 ? 'Summary: ${_activeNotes.first.title}' : 'Summary of ${_activeNotes.length} notes';
+      NoteActions.saveAsNote(ref, title: title, text: res.answer, sources: _activeNotes);
+      setState(() {
+        _messages.add(_RagChatMessage(isUser: false, text: 'Saved as a new note, "$title":\n\n${res.answer}'));
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _messages.add(_RagChatMessage(isUser: false, text: 'Could not make the summary: $e'));
+        _isLoading = false;
+      });
+    }
+    _scrollToBottom();
+  }
+
   Future<void> _sendQuery([String? predefinedText]) async {
     final text = (predefinedText ?? _queryCtrl.text).trim();
     if (text.isEmpty && _attachedMedia == null) return;
     if (_isLoading) return;
+
+    if (_attachedMedia == null && NoteActions.wantsTasks(text)) {
+      _makeTasks(text);
+      return;
+    }
+    if (_attachedMedia == null && text == _summaryNotePrompt) return _summaryToNote();
 
     final mediaToSend = _attachedMedia;
 
@@ -597,6 +652,8 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
 
   Widget _buildEmptyState(Color textPrimary, Color textSub, Color purple, Color cardBg, Color border) {
     final suggested = [
+      _makeTasksPrompt,
+      _summaryNotePrompt,
       'Summarize key takeaways & action items',
       'What are the core risks or blind spots mentioned?',
       'Extract all financial numbers or deadlines',

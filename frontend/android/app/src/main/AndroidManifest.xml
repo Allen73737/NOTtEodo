@@ -12,6 +12,10 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Place reminders: where you are, also while the app is closed (asked for separately). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
     <!-- Battery optimization exemption for OEM background alarm delivery (Samsung, Xiaomi, OnePlus, Nothing) -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
 
@@ -122,6 +126,11 @@
              PendingIntents reach it, so no other app can post a notification as NOTtEodo. -->
         <receiver
             android:name=".NotificationReceiver"
+            android:exported="false" />
+
+        <!-- Place reminders from geofencing, and their "Mark done" button. Not exported. -->
+        <receiver
+            android:name=".PlaceTriggerReceiver"
             android:exported="false" />
 
         <!-- Re-arms saved reminders after a reboot, app update, or clock/timezone change. -->

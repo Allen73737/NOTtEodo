@@ -92,4 +92,6 @@ dependencies {
     // On-device receipt OCR for bill scanning and Android PrintHelper for paper bill printing / PDF export.
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("androidx.print:print:1.1.0")
+    // Geofencing and current location for place reminders.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }

@@ -1,0 +1,935 @@
+import 'dart:math' as math;
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/editorial/editorial_kit.dart';
+import '../../../core/places/places.dart';
+import '../../../core/state/sanctuary_state.dart';
+import '../../../core/systems/aesthetic_audio_service.dart';
+import '../../../core/widgets/app_toast_engine.dart';
+
+/// Places & automations: saved spots, and what happens when you arrive, leave or stay.
+class PlacesPage extends ConsumerStatefulWidget {
+  const PlacesPage({super.key});
+
+  @override
+  ConsumerState<PlacesPage> createState() => _PlacesPageState();
+}
+
+class _PlacesPageState extends ConsumerState<PlacesPage> with WidgetsBindingObserver {
+  PlacePermissions _perm = const PlacePermissions();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshPermissions();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Coming back from the system's permission page.
+    if (state == AppLifecycleState.resumed) _refreshPermissions();
+  }
+
+  Future<void> _refreshPermissions() async {
+    final p = await PlacesBridge.permissions();
+    if (mounted) setState(() => _perm = p);
+  }
+
+  Future<void> _askPermission() async {
+    if (!_perm.location) {
+      await PlacesBridge.requestLocation();
+    } else if (!_perm.background) {
+      await PlacesBridge.requestBackground();
+    }
+    await Future.delayed(const Duration(milliseconds: 600));
+    _refreshPermissions();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ed = Ed.of(context);
+    final places = ref.watch(savedPlacesProvider);
+    final rules = ref.watch(placeRulesProvider);
+    final voice = ref.watch(placeVoiceProvider);
+    final active = rules.where((r) => r.enabled).length;
+
+    return _PlainScaffold(
+      child: EditorialPage(
+        kicker: 'Automations',
+        title: 'Places',
+        standfirst: PlacesBridge.supported
+            ? 'Get reminded, spoken to, and have things ticked off when you reach a place, even with the app closed.'
+            : 'Place reminders work on the Android app.',
+        actionLabel: 'Add a place',
+        onAction: () => _addPlace(context),
+        slivers: [
+          SliverList.list(children: [
+            if (PlacesBridge.supported && !_perm.ready) _PermissionCard(perm: _perm, onAsk: _askPermission, onSettings: PlacesBridge.openAppSettings),
+            EditorialSectionLabel('Your places', count: places.length),
+            if (places.isEmpty)
+              const EditorialEmpty(
+                title: 'No places yet',
+                message: 'Save home, the gym, church or the market in town, then add what should happen there.',
+              ),
+            for (final p in places)
+              EditorialEntry(
+                id: 'place-${p.id}',
+                leading: p.emoji,
+                title: p.name,
+                meta: '${_radiusLabel(p.radius)} · ${_count(rules.where((r) => r.placeId == p.id).length, 'reminder')}'
+                    '${p.address.isEmpty ? '' : '\n${p.address}'}',
+                trailing: '→',
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceDetailPage(placeId: p.id))),
+              ),
+            const EditorialSectionLabel('Voice'),
+            EditorialEntry(
+              id: 'place-voice',
+              leading: '🗣',
+              title: 'Spoken reminders',
+              meta: '${voice.name.isEmpty ? 'Phone’s default voice' : voice.name} · speed ${voice.rate.toStringAsFixed(1)} · pitch ${voice.pitch.toStringAsFixed(1)}',
+              trailing: '→',
+              onTap: () => showVoiceSheet(context),
+            ),
+            const EditorialSectionLabel('How it works'),
+            Text(
+              '$active ${active == 1 ? 'rule is' : 'rules are'} watching. Android checks your location in the background '
+              'without draining the battery, usually within a minute of arriving. On silent or vibrate, sound and voice stay '
+              'quiet unless a rule says otherwise. Places are kept on this phone and backed up encrypted with your data.',
+              style: ed.meta,
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addPlace(BuildContext context) async {
+    final place = await showPlaceSheet(context);
+    if (place == null || !context.mounted) return;
+    ref.read(savedPlacesProvider.notifier).add(place);
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceDetailPage(placeId: place.id)));
+  }
+}
+
+String _radiusLabel(double m) => m >= 1000 ? '${(m / 1000).toStringAsFixed(m % 1000 == 0 ? 0 : 1)} km around' : '${m.round()} m around';
+String _count(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
+
+/// Plain page chrome with a back arrow, matching Settings.
+class _PlainScaffold extends StatelessWidget {
+  final Widget child;
+  const _PlainScaffold({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final ed = Ed.of(context);
+    return Scaffold(
+      backgroundColor: ed.paper,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                tooltip: 'Back',
+                icon: Icon(Icons.arrow_back, color: ed.ink),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            Expanded(child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PermissionCard extends StatelessWidget {
+  final PlacePermissions perm;
+  final VoidCallback onAsk;
+  final VoidCallback onSettings;
+  const _PermissionCard({required this.perm, required this.onAsk, required this.onSettings});
+
+  @override
+  Widget build(BuildContext context) {
+    final ed = Ed.of(context);
+    final step = !perm.location ? 'Step 1 of 2: allow location' : 'Step 2 of 2: choose “Allow all the time”';
+    final why = !perm.location
+        ? 'NOTtEodo needs your location to know when you reach a saved place.'
+        : 'So reminders work while the app is closed, Android asks you to pick “Allow all the time” on the next screen. '
+            'Your location never leaves the phone.';
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(border: Border.all(color: ed.accent.withValues(alpha: 0.6)), borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(step, style: ed.entry),
+          const SizedBox(height: 6),
+          Text(why, style: ed.meta),
+          const SizedBox(height: 10),
+          Row(children: [
+            EditorialAction(label: perm.location ? 'Allow all the time' : 'Allow location', onTap: onAsk),
+            const SizedBox(width: 18),
+            EditorialAction(label: 'Open settings', muted: true, onTap: onSettings),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+// --- Add / edit a place --------------------------------------------------------
+
+const _placeEmojis = ['📍', '🏠', '🏢', '🏋️', '⛪', '🛒', '🏪', '🏫', '🏥', '☕', '🍽️', '🌳', '🚉', '✈️', '👪', '🕌', '🛕'];
+
+/// Sheet to create or edit a place: where I am now, or an address search; then a radius.
+Future<SavedPlace?> showPlaceSheet(BuildContext context, {SavedPlace? editing}) {
+  final ed = Ed.of(context);
+  return showModalBottomSheet<SavedPlace>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: ed.paper,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    builder: (_) => _PlaceSheet(editing: editing),
+  );
+}
+
+class _PlaceSheet extends StatefulWidget {
+  final SavedPlace? editing;
+  const _PlaceSheet({this.editing});
+
+  @override
+  State<_PlaceSheet> createState() => _PlaceSheetState();
+}
+
+class _PlaceSheetState extends State<_PlaceSheet> {
+  late final _name = TextEditingController(text: widget.editing?.name ?? '');
+  final _query = TextEditingController();
+  late String _emoji = widget.editing?.emoji ?? '📍';
+  late double? _lat = widget.editing?.lat;
+  late double? _lng = widget.editing?.lng;
+  late String _address = widget.editing?.address ?? '';
+  late double _radius = widget.editing?.radius ?? 150;
+  List<PlaceHit> _hits = const [];
+  bool _busy = false;
+  String? _note;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _here() async {
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    final perm = await PlacesBridge.permissions();
+    if (!perm.location) {
+      await PlacesBridge.requestLocation();
+      await Future.delayed(const Duration(milliseconds: 800));
+    }
+    final loc = await PlacesBridge.currentLocation();
+    if (!mounted) return;
+    if (loc == null) {
+      setState(() {
+        _busy = false;
+        _note = 'Could not get your location. Check that location is on and allowed.';
+      });
+      return;
+    }
+    final label = await PlacesBridge.reverse(loc.lat, loc.lng);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _lat = loc.lat;
+      _lng = loc.lng;
+      _address = label ?? '';
+      _hits = const [];
+      _note = 'Using where you are now (accurate to about ${loc.accuracy.round()} m).';
+    });
+  }
+
+  Future<void> _search() async {
+    final q = _query.text.trim();
+    if (q.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    final hits = await PlacesBridge.search(q);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _hits = hits;
+      if (hits.isEmpty) _note = 'Nothing found. Try adding the town or city.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ed = Ed.of(context);
+    final ready = _lat != null && _lng != null && _name.text.trim().isNotEmpty;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.editing == null ? 'Add a place' : 'Edit place', style: ed.title),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                style: ed.entry,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(labelText: 'Name', hintText: 'Gym, Church, Town market…'),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final e in _placeEmojis)
+                    ChoiceChip(label: Text(e, style: const TextStyle(fontSize: 18)), selected: _emoji == e, onSelected: (_) => setState(() => _emoji = e)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('WHERE', style: ed.label),
+              const SizedBox(height: 6),
+              Row(children: [
+                EditorialAction(label: 'Use where I am now', onTap: _busy ? null : _here),
+                if (_busy) ...[const SizedBox(width: 12), const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))],
+              ]),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _query,
+                style: ed.body,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _search(),
+                decoration: InputDecoration(
+                  hintText: 'Or search an address or place',
+                  suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: _search),
+                ),
+              ),
+              for (final h in _hits)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(h.name, style: ed.entry),
+                  subtitle: Text(h.label, style: ed.meta),
+                  onTap: () => setState(() {
+                    _lat = h.lat;
+                    _lng = h.lng;
+                    _address = h.label;
+                    _hits = const [];
+                    if (_name.text.trim().isEmpty) _name.text = h.name;
+                    _note = null;
+                  }),
+                ),
+              if (_note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_note!, style: ed.meta)),
+              if (_lat != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('📍 ${_address.isEmpty ? '${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}' : _address}', style: ed.meta),
+                ),
+              const SizedBox(height: 16),
+              Text('HOW CLOSE · ${_radiusLabel(_radius).toUpperCase()}', style: ed.label),
+              Slider(
+                value: _radiusToSlider(_radius),
+                onChanged: (v) => setState(() => _radius = _sliderToRadius(v)),
+              ),
+              Text('Small for a building (100–200 m), large for a whole town or market area (1–5 km).', style: ed.meta),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  EditorialAction(label: 'Cancel', muted: true, onTap: () => Navigator.pop(context)),
+                  const Spacer(),
+                  EditorialAction(
+                    label: 'Save place',
+                    onTap: !ready
+                        ? null
+                        : () => Navigator.pop(
+                              context,
+                              SavedPlace(
+                                id: widget.editing?.id ?? newId(),
+                                name: _name.text.trim(),
+                                emoji: _emoji,
+                                lat: _lat!,
+                                lng: _lng!,
+                                radius: _radius,
+                                address: _address,
+                              ),
+                            ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // The slider runs 80 m … 5 km on a curve, so small radii get fine control.
+  static double _radiusToSlider(double r) => math.sqrt(((r - 80) / 4920).clamp(0.0, 1.0));
+  static double _sliderToRadius(double v) {
+    final r = 80 + 4920 * v * v;
+    if (r < 1000) return (r / 10).round() * 10.0;
+    return (r / 100).round() * 100.0;
+  }
+}
+
+// --- One place: its rules -------------------------------------------------------
+
+class PlaceDetailPage extends ConsumerWidget {
+  final String placeId;
+  const PlaceDetailPage({super.key, required this.placeId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ed = Ed.of(context);
+    final place = ref.watch(savedPlacesProvider).where((p) => p.id == placeId).firstOrNull;
+    if (place == null) return const _PlainScaffold(child: SizedBox.shrink());
+    final rules = ref.watch(placeRulesProvider).where((r) => r.placeId == placeId).toList();
+    final c = PlaceRuleCompiler(
+      places: [place],
+      tasks: ref.watch(tasksProvider),
+      habits: ref.watch(habitsProvider),
+      shopping: ref.watch(shoppingProvider),
+      notes: ref.watch(notesProvider),
+    );
+
+    return _PlainScaffold(
+      child: EditorialPage(
+        kicker: '${place.emoji} Place',
+        title: place.name,
+        standfirst: '${_radiusLabel(place.radius)}${place.address.isEmpty ? '' : ' · ${place.address}'}',
+        actionLabel: 'Add a reminder',
+        onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceRuleEditor(placeId: placeId))),
+        slivers: [
+          SliverList.list(children: [
+            EditorialSectionLabel('What happens here', count: rules.length),
+            if (rules.isEmpty)
+              EditorialEmpty(
+                title: 'Nothing yet',
+                message: 'Remind yourself of a task, tick off a habit like a workout or prayer, or read out your shopping list here.',
+                actionLabel: 'Add a reminder',
+                onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceRuleEditor(placeId: placeId))),
+              ),
+            for (final r in rules)
+              EditorialEntry(
+                id: 'rule-${r.id}',
+                leading: r.autoComplete ? '✓' : (r.speak ? '🗣' : '🔔'),
+                title: c.words(r)?.title ?? '${r.link.label} (nothing to remind about right now)',
+                meta: '${r.trigger.label}${r.trigger == PlaceTrigger.stay ? ' (${r.dwellMinutes} min)' : ''} · '
+                    '${r.autoComplete ? 'ticks it off' : 'reminds'}${r.enabled ? '' : ' · paused'}',
+                done: !r.enabled,
+                trailingWidget: Switch(
+                  value: r.enabled,
+                  onChanged: (v) => ref.read(placeRulesProvider.notifier).setEnabled(r.id, v),
+                ),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlaceRuleEditor(placeId: placeId, editing: r))),
+              ),
+            const EditorialSectionLabel('Place'),
+            Row(children: [
+              EditorialAction(
+                label: 'Edit place',
+                onTap: () async {
+                  final p = await showPlaceSheet(context, editing: place);
+                  if (p != null) ref.read(savedPlacesProvider.notifier).update(p);
+                },
+              ),
+              const SizedBox(width: 18),
+              EditorialAction(
+                label: 'Delete',
+                muted: true,
+                onTap: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text('Delete ${place.name}?'),
+                      content: Text('Its ${_count(rules.length, 'reminder')} will stop too.'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+                        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+                      ],
+                    ),
+                  );
+                  if (ok == true && context.mounted) {
+                    ref.read(placeRulesProvider.notifier).removeForPlace(place.id);
+                    ref.read(savedPlacesProvider.notifier).remove(place.id);
+                    Navigator.of(context).pop();
+                  }
+                },
+              ),
+            ]),
+            const SizedBox(height: 8),
+            Text('Tip: a rule pauses on its own once its task is done or its shopping list is empty.', style: ed.meta),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+// --- Rule editor ----------------------------------------------------------------
+
+class PlaceRuleEditor extends ConsumerStatefulWidget {
+  final String placeId;
+  final PlaceRule? editing;
+  const PlaceRuleEditor({super.key, required this.placeId, this.editing});
+
+  @override
+  ConsumerState<PlaceRuleEditor> createState() => _PlaceRuleEditorState();
+}
+
+class _PlaceRuleEditorState extends ConsumerState<PlaceRuleEditor> {
+  late PlaceRule _r = widget.editing ?? PlaceRule(id: newId(), placeId: widget.placeId);
+  late final _message = TextEditingController(text: _r.message);
+  late final _speech = TextEditingController(text: _r.speech);
+  late final _store = TextEditingController(text: _r.link == PlaceLink.shopping ? _r.linkId : '');
+
+  @override
+  void dispose() {
+    _message.dispose();
+    _speech.dispose();
+    _store.dispose();
+    super.dispose();
+  }
+
+  PlaceRule get _current => _r.copyWith(
+        message: _message.text.trim(),
+        speech: _speech.text.trim(),
+        linkId: _r.link == PlaceLink.shopping ? _store.text.trim() : _r.linkId,
+      );
+
+  void _set(PlaceRule r) => setState(() => _r = r);
+
+  bool get _valid => switch (_r.link) {
+        PlaceLink.task || PlaceLink.habit || PlaceLink.note => _r.linkId.isNotEmpty,
+        PlaceLink.custom => _message.text.trim().isNotEmpty,
+        PlaceLink.shopping => true,
+      };
+
+  PlaceRuleCompiler _compiler() => PlaceRuleCompiler(
+        places: ref.read(savedPlacesProvider),
+        tasks: ref.read(tasksProvider),
+        habits: ref.read(habitsProvider),
+        shopping: ref.read(shoppingProvider),
+        notes: ref.read(notesProvider),
+      );
+
+  String _linkName() {
+    switch (_r.link) {
+      case PlaceLink.task:
+        return ref.read(tasksProvider).where((t) => t.id == _r.linkId).firstOrNull?.title ?? 'Choose a task';
+      case PlaceLink.habit:
+        return ref.read(habitsProvider).where((h) => h.id == _r.linkId).firstOrNull?.title ?? 'Choose a habit';
+      case PlaceLink.note:
+        return ref.read(notesProvider).where((n) => n.id == _r.linkId).firstOrNull?.title ?? 'Choose a note';
+      default:
+        return '';
+    }
+  }
+
+  Future<void> _pickItem() async {
+    final ed = Ed.of(context);
+    final items = switch (_r.link) {
+      PlaceLink.task => [for (final t in ref.read(tasksProvider)) if (!t.completed) (t.id, t.title)],
+      PlaceLink.habit => [for (final h in ref.read(habitsProvider)) (h.id, h.title)],
+      PlaceLink.note => [for (final n in ref.read(notesProvider)) (n.id, n.title.isEmpty ? 'Untitled note' : n.title)],
+      _ => <(String, String)>[],
+    };
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: ed.paper,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.7),
+          child: items.isEmpty
+              ? Padding(padding: const EdgeInsets.all(28), child: Text('Nothing to choose yet. Add one first.', style: ed.body))
+              : ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  children: [for (final (id, title) in items) ListTile(title: Text(title, style: ed.entry), onTap: () => Navigator.pop(ctx, id))],
+                ),
+        ),
+      ),
+    );
+    if (picked != null) _set(_r.copyWith(linkId: picked));
+  }
+
+  Future<void> _pickSound() async {
+    final ed = Ed.of(context);
+    final presets = [...AestheticAudioService.notificationPresets, ...AestheticAudioService.alarmPresets];
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: ed.paper,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.75),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            children: [
+              ListTile(title: Text('App notification sound', style: ed.entry), subtitle: Text('The one chosen in Settings · Sounds', style: ed.meta), onTap: () => Navigator.pop(ctx, '')),
+              ListTile(title: Text('No sound', style: ed.entry), subtitle: Text('Vibrate and voice only', style: ed.meta), onTap: () => Navigator.pop(ctx, 'none')),
+              for (final s in presets)
+                ListTile(
+                  leading: Icon(s.icon, color: s.accentColor),
+                  title: Text(s.name, style: ed.entry),
+                  subtitle: Text(s.subtitle, style: ed.meta),
+                  trailing: IconButton(
+                    tooltip: 'Play',
+                    icon: const Icon(Icons.play_arrow),
+                    onPressed: () => AestheticAudioService().previewSound(soundId: s.id, isAlarm: s.isAlarm),
+                  ),
+                  onTap: () => Navigator.pop(ctx, s.id),
+                ),
+              ListTile(
+                leading: const Icon(Icons.library_music_outlined),
+                title: Text('My own sound…', style: ed.entry),
+                subtitle: Text('MP3, WAV, M4A, OGG from your phone', style: ed.meta),
+                onTap: () => Navigator.pop(ctx, 'custom'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (choice == null) return;
+    if (choice != 'custom') {
+      _set(_r.copyWith(sound: choice, soundPath: '', soundName: ''));
+      return;
+    }
+    try {
+      final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg']);
+      final f = files.isEmpty ? null : files.first;
+      if (f?.path == null) return;
+      final kept = await PlacesBridge.importSound(f!.path!);
+      _set(_r.copyWith(sound: 'custom', soundPath: kept ?? f.path!, soundName: f.name));
+    } catch (_) {
+      AppToastEngine().notify(title: 'Could not use that file', message: 'Pick an audio file saved on the phone.', type: ToastType.alert);
+    }
+  }
+
+  String _soundLabel() {
+    if (_r.sound.isEmpty) return 'App notification sound';
+    if (_r.sound == 'none') return 'No sound';
+    if (_r.sound == 'custom') return _r.soundName.isEmpty ? 'My own sound' : _r.soundName;
+    final all = [...AestheticAudioService.notificationPresets, ...AestheticAudioService.alarmPresets];
+    return all.where((s) => s.id == _r.sound).firstOrNull?.name ?? _r.sound;
+  }
+
+  Map<String, dynamic>? _compiledForTest() {
+    final c = _compiler();
+    final r = _current.copyWith(enabled: true);
+    return c.compile(r);
+  }
+
+  void _test() {
+    final m = _compiledForTest();
+    if (m == null) {
+      AppToastEngine().notify(title: 'Nothing to remind about', message: 'The task is done, the list is empty, or nothing is chosen yet.', type: ToastType.info);
+      return;
+    }
+    PlacesBridge.test(m);
+  }
+
+  void _save() {
+    ref.read(placeRulesProvider.notifier).upsert(_current);
+    Navigator.of(context).pop();
+    AppToastEngine().notify(title: 'Reminder saved', message: 'It works in the background, even with the app closed.', type: ToastType.success);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ed = Ed.of(context);
+    final place = ref.watch(savedPlacesProvider).where((p) => p.id == widget.placeId).firstOrNull;
+    final r = _r;
+    final allDay = r.startMinute < 0 || r.endMinute < 0;
+    final preview = _compiledForTest();
+
+    Widget label(String t) => Padding(padding: const EdgeInsets.only(top: 22, bottom: 6), child: Text(t.toUpperCase(), style: ed.label));
+    Widget chips<T>(List<T> values, T selected, String Function(T) name, void Function(T) onPick) => Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [for (final v in values) ChoiceChip(label: Text(name(v)), selected: v == selected, onSelected: (_) => onPick(v))],
+        );
+
+    return _PlainScaffold(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 120),
+        children: [
+          Text(widget.editing == null ? 'New reminder' : 'Edit reminder', style: ed.title),
+          Text('${place?.emoji ?? '📍'} ${place?.name ?? ''}', style: ed.meta),
+
+          label('When'),
+          chips(PlaceTrigger.values, r.trigger, (t) => t.label, (t) => _set(r.copyWith(trigger: t))),
+          if (r.trigger == PlaceTrigger.stay) ...[
+            const SizedBox(height: 8),
+            Text('After ${r.dwellMinutes} minutes there', style: ed.meta),
+            Slider(min: 1, max: 60, divisions: 59, value: r.dwellMinutes.toDouble().clamp(1, 60), onChanged: (v) => _set(r.copyWith(dwellMinutes: v.round()))),
+            Text('“Stay” avoids ticking things off when you just drive past.', style: ed.meta),
+          ],
+
+          label('About'),
+          chips(PlaceLink.values, r.link, (l) => l.label, (l) => _set(r.copyWith(link: l, linkId: '', autoComplete: false))),
+          if (r.link == PlaceLink.task || r.link == PlaceLink.habit || r.link == PlaceLink.note)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(_linkName(), style: ed.entry),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _pickItem,
+            ),
+          if (r.link == PlaceLink.shopping) ...[
+            TextField(
+              controller: _store,
+              style: ed.body,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(labelText: 'Only items for this store (optional)', hintText: 'Leave empty for the whole list'),
+            ),
+          ],
+          if (r.link == PlaceLink.task || r.link == PlaceLink.habit)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(r.link == PlaceLink.task ? 'Mark the task done when this happens' : 'Tick the habit off for today', style: ed.entry),
+              subtitle: Text('Great for gym, church or a class: being there counts. Otherwise the notification has a “Mark done” button.', style: ed.meta),
+              value: r.autoComplete,
+              onChanged: (v) => _set(r.copyWith(autoComplete: v, trigger: v && r.trigger == PlaceTrigger.arrive ? PlaceTrigger.stay : null)),
+            ),
+
+          label('Message'),
+          TextField(
+            controller: _message,
+            style: ed.body,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(hintText: r.link == PlaceLink.custom ? 'What should I remind you?' : 'Optional: your own words instead'),
+          ),
+
+          label('Sound'),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.music_note_outlined),
+            title: Text(_soundLabel(), style: ed.entry),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _pickSound,
+          ),
+
+          label('Voice'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Say it out loud', style: ed.entry),
+            subtitle: Text('Spoken by your phone, even with the app closed', style: ed.meta),
+            value: r.speak,
+            onChanged: (v) => _set(r.copyWith(speak: v)),
+          ),
+          if (r.speak) ...[
+            TextField(
+              controller: _speech,
+              style: ed.body,
+              maxLines: 2,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: preview == null ? 'What to say' : 'Default: “${preview['speech']}”',
+                hintMaxLines: 3,
+              ),
+            ),
+            Row(children: [
+              EditorialAction(
+                label: 'Hear it',
+                onTap: () {
+                  final text = _speech.text.trim().isNotEmpty ? _speech.text.trim() : (preview?['speech'] as String? ?? 'This is how your reminder sounds.');
+                  PlacesBridge.speak(text, ref.read(placeVoiceProvider));
+                },
+              ),
+              const SizedBox(width: 18),
+              EditorialAction(label: 'Change voice', muted: true, onTap: () => showVoiceSheet(context)),
+            ]),
+          ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Play even on silent', style: ed.entry),
+            subtitle: Text('Off keeps a silent phone quiet, e.g. in church or a meeting', style: ed.meta),
+            value: r.ignoreSilent,
+            onChanged: (v) => _set(r.copyWith(ignoreSilent: v)),
+          ),
+
+          label('Days'),
+          Wrap(spacing: 6, children: [
+            for (var d = 1; d <= 7; d++)
+              FilterChip(
+                label: Text(const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][d - 1]),
+                selected: r.days.isEmpty || r.days.contains(d),
+                onSelected: (on) {
+                  final set = r.days.isEmpty ? {1, 2, 3, 4, 5, 6, 7} : r.days.toSet();
+                  on ? set.add(d) : set.remove(d);
+                  _set(r.copyWith(days: set.length == 7 ? const [] : (set.toList()..sort())));
+                },
+              ),
+          ]),
+
+          label('Hours'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Any time of day', style: ed.entry),
+            value: allDay,
+            onChanged: (v) => _set(v ? r.copyWith(startMinute: -1, endMinute: -1) : r.copyWith(startMinute: 6 * 60, endMinute: 22 * 60)),
+          ),
+          if (!allDay)
+            Row(children: [
+              EditorialAction(label: 'From ${_hm(r.startMinute)}', onTap: () => _pickTime(true)),
+              const SizedBox(width: 18),
+              EditorialAction(label: 'Until ${_hm(r.endMinute)}', onTap: () => _pickTime(false)),
+            ]),
+
+          label('Not more often than'),
+          chips(const [30, 60, 120, 360, 720, 1440], r.cooldownMinutes, (m) => m < 60 ? '$m min' : (m == 1440 ? 'once a day' : '${m ~/ 60} h'),
+              (m) => _set(r.copyWith(cooldownMinutes: m))),
+
+          const SizedBox(height: 28),
+          Row(children: [
+            EditorialAction(label: 'Test now', muted: true, onTap: _test),
+            if (widget.editing != null) ...[
+              const SizedBox(width: 18),
+              EditorialAction(
+                label: 'Delete',
+                muted: true,
+                onTap: () {
+                  ref.read(placeRulesProvider.notifier).remove(r.id);
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
+            const Spacer(),
+            EditorialAction(label: 'Save', onTap: _valid ? _save : null),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  static String _hm(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+
+  Future<void> _pickTime(bool start) async {
+    final m = start ? _r.startMinute : _r.endMinute;
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60));
+    if (t == null) return;
+    final v = t.hour * 60 + t.minute;
+    _set(start ? _r.copyWith(startMinute: v) : _r.copyWith(endMinute: v));
+  }
+}
+
+// --- Voice settings ---------------------------------------------------------------
+
+Future<void> showVoiceSheet(BuildContext context) {
+  final ed = Ed.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: ed.paper,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    builder: (_) => const _VoiceSheet(),
+  );
+}
+
+class _VoiceSheet extends ConsumerStatefulWidget {
+  const _VoiceSheet();
+
+  @override
+  ConsumerState<_VoiceSheet> createState() => _VoiceSheetState();
+}
+
+class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
+  List<PhoneVoice>? _voices;
+  bool _allLanguages = false;
+
+  @override
+  void initState() {
+    super.initState();
+    PlacesBridge.voices().then((v) {
+      if (mounted) setState(() => _voices = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ed = Ed.of(context);
+    final v = ref.watch(placeVoiceProvider);
+    final n = ref.read(placeVoiceProvider.notifier);
+    final lang = Localizations.localeOf(context).languageCode;
+    final shown = (_voices ?? const <PhoneVoice>[]).where((x) => _allLanguages || x.locale.startsWith(lang)).toList();
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          children: [
+            Text('Reminder voice', style: ed.title),
+            const SizedBox(height: 4),
+            Text('Uses your phone’s own voices, so it works offline and with the app closed. Natural-sounding voices are marked ★.', style: ed.meta),
+            const SizedBox(height: 12),
+            Text('SPEED · ${v.rate.toStringAsFixed(1)}', style: ed.label),
+            Slider(min: 0.5, max: 1.8, divisions: 13, value: v.rate.clamp(0.5, 1.8), onChanged: (x) => n.set(PlaceVoice(name: v.name, rate: x, pitch: v.pitch))),
+            Text('PITCH · ${v.pitch.toStringAsFixed(1)}', style: ed.label),
+            Slider(min: 0.5, max: 1.8, divisions: 13, value: v.pitch.clamp(0.5, 1.8), onChanged: (x) => n.set(PlaceVoice(name: v.name, rate: v.rate, pitch: x))),
+            Row(children: [
+              EditorialAction(label: 'Hear it', onTap: () => PlacesBridge.speak('You’re at the gym. Your workout is ticked off for today. Nice work!', v)),
+              const SizedBox(width: 18),
+              EditorialAction(label: 'Get more voices', muted: true, onTap: PlacesBridge.installVoices),
+            ]),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Show every language', style: ed.entry),
+              value: _allLanguages,
+              onChanged: (x) => setState(() => _allLanguages = x),
+            ),
+            RadioListTile<String>(
+              contentPadding: EdgeInsets.zero,
+              value: '',
+              groupValue: v.name,
+              title: Text('Phone’s default voice', style: ed.entry),
+              onChanged: (_) => n.set(PlaceVoice(rate: v.rate, pitch: v.pitch)),
+            ),
+            if (_voices == null) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+            for (final x in shown)
+              RadioListTile<String>(
+                contentPadding: EdgeInsets.zero,
+                value: x.name,
+                groupValue: v.name,
+                title: Text('${x.quality >= 400 ? '★ ' : ''}${x.language}', style: ed.entry),
+                subtitle: Text('${x.name}${x.network ? ' · needs internet' : ''}', style: ed.meta),
+                secondary: IconButton(
+                  tooltip: 'Hear it',
+                  icon: const Icon(Icons.play_arrow),
+                  onPressed: () => PlacesBridge.speak('Hi, I will remind you when you get there.', PlaceVoice(name: x.name, rate: v.rate, pitch: v.pitch)),
+                ),
+                onChanged: (_) => n.set(PlaceVoice(name: x.name, rate: v.rate, pitch: v.pitch)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

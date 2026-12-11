@@ -175,6 +175,9 @@ class MainActivity : FlutterFragmentActivity() {
         // Focus Actions Channel for notifications
         focusActionChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "notteodo/focus_actions")
 
+        // Place reminders: location, address search, voices, and arrivals from the background.
+        PlacesChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
+
         // 1. Privacy Window Manager Channel
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "notteodo/privacy")
             .setMethodCallHandler { call, result ->
