@@ -896,7 +896,7 @@ class _VoiceSheetState extends ConsumerState<_VoiceSheet> {
             Row(children: [
               EditorialAction(label: 'Hear it', onTap: () => PlacesBridge.speak('You’re at the gym. Your workout is ticked off for today. Nice work!', v)),
               const SizedBox(width: 18),
-              EditorialAction(label: 'Get more voices', muted: true, onTap: PlacesBridge.installVoices),
+              const EditorialAction(label: 'Get more voices', muted: true, onTap: PlacesBridge.installVoices),
             ]),
             const SizedBox(height: 12),
             SwitchListTile(
