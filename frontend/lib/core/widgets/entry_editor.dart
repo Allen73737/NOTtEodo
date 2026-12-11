@@ -41,6 +41,7 @@ import 'stitch_logo_widget.dart';
 import 'audio_cassette_player.dart';
 import 'sanctuary_clock_picker.dart';
 import 'rich_note_text.dart';
+import 'package:notteodo/core/services/editor_drafts.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
 import 'package:notteodo/core/editorial/editorial_kit.dart' show copyToClipboard;
 
@@ -436,6 +437,115 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with WidgetsBindingOb
     });
     _wireSuggestions();
     _saved = _snapshot();
+    for (final c in [_title, _body, _a, _b, _c, _amount, _buyingLink]) {
+      c.addListener(_scheduleDraft);
+    }
+    _restoreDraft();
+  }
+
+  // --- Autosave drafts ---------------------------------------------------------
+
+  /// Where this editor's unsaved typing is kept: per item, or per kind for a new one.
+  late final String _draftKey = EditorDrafts.key(widget.kind.name, _editingId);
+
+  String? get _editingId {
+    final e = widget.editing;
+    if (e == null) return null;
+    try {
+      return (e as dynamic).id as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Timer? _draftTimer;
+
+  Map<String, Object?> _draftFields() => {
+        'title': _title.text,
+        'body': _body.text,
+        'a': _a.text,
+        'b': _b.text,
+        'c': _c.text,
+        'amount': _amount.text,
+        'buyingLink': _buyingLink.text,
+        'choice': _choice,
+        'choice2': _choice2,
+        'date': _date?.toIso8601String(),
+        'endDate': _endDate?.toIso8601String(),
+        'repeat': _repeat.name,
+        'duration': _duration,
+        'private': _private,
+        'recurring': _recurring,
+      };
+
+  void _applyDraft(Map<String, Object?> d) {
+    String? str(String k) => d[k] is String ? d[k] as String : null;
+    _title.text = str('title') ?? _title.text;
+    _body.text = str('body') ?? _body.text;
+    _a.text = str('a') ?? _a.text;
+    _b.text = str('b') ?? _b.text;
+    _c.text = str('c') ?? _c.text;
+    _amount.text = str('amount') ?? _amount.text;
+    _buyingLink.text = str('buyingLink') ?? _buyingLink.text;
+    if (str('choice')?.isNotEmpty ?? false) _choice = str('choice')!;
+    if (str('choice2')?.isNotEmpty ?? false) _choice2 = str('choice2')!;
+    if (d.containsKey('date')) _date = DateTime.tryParse(str('date') ?? '');
+    if (d.containsKey('endDate')) _endDate = DateTime.tryParse(str('endDate') ?? '');
+    _repeat = TaskRepeat.values.firstWhere((r) => r.name == str('repeat'), orElse: () => _repeat);
+    if (d['duration'] is int) _duration = d['duration'] as int;
+    if (d['private'] is bool) _private = d['private'] as bool;
+    if (d['recurring'] is bool) _recurring = d['recurring'] as bool;
+    _touched.addAll(['choice', 'choice2']);
+  }
+
+  /// Brings back typing from an editor that was closed or killed before saving.
+  Future<void> _restoreDraft() async {
+    // Quick capture hands over its own title; that wins over an old draft.
+    if (widget.editing == null && (widget.initialTitle?.isNotEmpty ?? false)) return;
+    final draft = await EditorDrafts.load(_draftKey);
+    if (draft == null || !mounted || _done) return;
+    final before = _snapshot();
+    setState(() {
+      final wasReading = _reading;
+      _applyDraft(draft);
+      // A draft with real changes opens straight into the form to carry on typing.
+      _reading = _snapshot() == before ? wasReading : false;
+    });
+    if (_snapshot() == before) return;
+    AppToastEngine().notify(
+      title: 'Draft restored',
+      message: 'Picked up where you left off.',
+      type: ToastType.info,
+    );
+  }
+
+  /// Saves the draft shortly after typing stops.
+  void _scheduleDraft() {
+    if (_done) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 600), _flushDraft);
+  }
+
+  /// Writes the draft now (or removes it when nothing differs from the saved item).
+  void _flushDraft() {
+    _draftTimer?.cancel();
+    if (_done) return;
+    if (_snapshot() == _saved) {
+      EditorDrafts.clear(_draftKey);
+    } else {
+      EditorDrafts.save(_draftKey, _draftFields());
+    }
+  }
+
+  void _dropDraft() {
+    _draftTimer?.cancel();
+    EditorDrafts.clear(_draftKey);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Leaving the app may be the last chance before it is killed.
+    if (state != AppLifecycleState.resumed) _flushDraft();
   }
 
   /// Fills the fields from the item being edited (or the defaults for a new one).
@@ -560,18 +670,26 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with WidgetsBindingOb
   /// Close, Escape and Back all come here: unsaved typing is never thrown away silently.
   Future<void> _requestClose() async {
     if (!_hasUnsavedChanges) return widget.onClose();
-    final discard = await showDialog<bool>(
+    final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: Text(_isEdit ? 'Your edits to this ${widget.kind.label.toLowerCase()} have not been saved.' : 'This ${widget.kind.label.toLowerCase()} has not been saved.'),
+        title: const Text('Close without saving?'),
+        content: Text('${_isEdit ? 'Your edits to this ${widget.kind.label.toLowerCase()} have' : 'This ${widget.kind.label.toLowerCase()} has'} not been saved. '
+            'Close it and your typing is kept as a draft for next time.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep editing')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Discard')),
+          TextButton(onPressed: () => Navigator.pop(ctx, 'discard'), child: const Text('Discard')),
+          TextButton(onPressed: () => Navigator.pop(ctx, 'keep'), child: const Text('Keep editing')),
+          TextButton(onPressed: () => Navigator.pop(ctx, 'close'), child: const Text('Close')),
         ],
       ),
     );
-    if (discard == true && mounted) {
+    if (!mounted) return;
+    if (choice == 'discard') {
+      _done = true;
+      _dropDraft();
+      widget.onClose();
+    } else if (choice == 'close') {
+      _flushDraft();
       _done = true;
       widget.onClose();
     }
@@ -593,6 +711,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with WidgetsBindingOb
 
   @override
   void dispose() {
+    _flushDraft();
     for (final c in [_title, _body, _a, _b, _c, _amount, _when, _buyingLink]) {
       c.dispose();
     }
@@ -857,6 +976,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with WidgetsBindingOb
 
     HapticFeedback.lightImpact();
     _done = true;
+    _dropDraft();
 
     if (e == null && mounted) {
       if (widget.kind == EntryKind.expense) {
@@ -935,6 +1055,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with WidgetsBindingOb
         ref.read(shoppingProvider.notifier).deleteItem(s.id);
     }
     _done = true;
+    _dropDraft();
     widget.onClose();
   }
 

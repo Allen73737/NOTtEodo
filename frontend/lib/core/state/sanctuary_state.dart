@@ -209,6 +209,14 @@ class TaskItem {
 
   bool isDueOn(DateTime day) => dueAt != null && DateLabels.isSameDay(dueAt!, day);
 
+  /// How long a finished task stays on the home page before it drops off.
+  static const homeDoneWindow = Duration(days: 1);
+
+  /// Open tasks always show on home; finished ones only for [homeDoneWindow]
+  /// after they were ticked off. They stay in the Tasks page and history.
+  bool showsOnHome(DateTime now) =>
+      !completed || (completedAt != null && now.difference(completedAt!) < homeDoneWindow);
+
   TaskItem copyWith({
     String? id,
     String? title,

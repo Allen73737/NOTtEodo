@@ -794,9 +794,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final outfits = ref.watch(wardrobeProvider);
     final expensesState = ref.watch(expensesProvider);
 
+    final homeNow = DateTime.now();
+    final homeTasks = tasks.where((t) => t.showsOnHome(homeNow)).toList();
     final filteredTasks = _selectedTaskFilter == 'All'
-        ? tasks
-        : tasks.where((t) => t.timeSlot.toLowerCase() == _selectedTaskFilter.toLowerCase()).toList();
+        ? homeTasks
+        : homeTasks.where((t) => t.timeSlot.toLowerCase() == _selectedTaskFilter.toLowerCase()).toList();
 
     final currentOutfit = outfits.isNotEmpty
         ? outfits[_curatedOutfitIndex % outfits.length]
