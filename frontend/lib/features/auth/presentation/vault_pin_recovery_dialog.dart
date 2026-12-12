@@ -10,6 +10,7 @@ import '../../../core/services/cloud_sync_service.dart';
 import '../../../core/services/local_store.dart';
 import '../../../core/services/sanctuary_supabase_service.dart';
 import '../../../core/state/app_settings.dart';
+import '../../../core/services/friendly_error.dart';
 
 /// Interactive modal for recovering from a forgotten App Lock PIN:
 /// 1. Cloud Account Sign-In (Verifies cloud credentials, wipes local PIN, restores data via pull)
@@ -133,7 +134,7 @@ class _VaultPinRecoveryDialogState extends ConsumerState<VaultPinRecoveryDialog>
         widget.onUnlocked();
       }
     } catch (e) {
-      _setStatus(e.toString().replaceFirst('Bad state: ', ''));
+      _setStatus(friendlyError(e, source: 'pin_recovery'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -173,7 +174,7 @@ class _VaultPinRecoveryDialogState extends ConsumerState<VaultPinRecoveryDialog>
         widget.onUnlocked();
       }
     } catch (e) {
-      _setStatus(e.toString().replaceFirst('Bad state: ', ''));
+      _setStatus(friendlyError(e, source: 'pin_recovery'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

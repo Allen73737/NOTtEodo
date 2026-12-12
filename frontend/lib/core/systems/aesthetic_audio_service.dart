@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../performance/sanctuary_motion_engine.dart';
 import '../state/app_settings.dart';
 import '../widgets/app_toast_engine.dart';
+import '../services/friendly_error.dart';
 
 /// A definition of an aesthetic audio cue
 class AestheticSound {
@@ -288,7 +289,7 @@ class AestheticAudioService {
         AppToastEngine().showToast(
           context,
           title: 'Upload Audio',
-          message: 'Could not select audio file: $e',
+          message: friendlyError(e, source: 'audio_pick', fallback: 'That sound file could not be opened. Try a different one.'),
         );
       }
     }
@@ -357,7 +358,7 @@ class AestheticAudioService {
         AppToastEngine().showToast(
           context,
           title: 'Upload Focus Audio',
-          message: 'Could not select audio file: $e',
+          message: friendlyError(e, source: 'audio_pick', fallback: 'That sound file could not be opened. Try a different one.'),
         );
       }
     }

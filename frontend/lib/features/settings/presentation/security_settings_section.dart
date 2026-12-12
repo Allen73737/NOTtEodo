@@ -18,6 +18,7 @@ import '../../../core/state/app_settings.dart';
 import '../../../core/widgets/bento_pod.dart';
 import '../../auth/presentation/mfa_dialogs.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import '../../../core/services/friendly_error.dart';
 
 void _toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -79,7 +80,7 @@ class _SecuritySettingsPodState extends ConsumerState<SecuritySettingsPod> {
       await task();
       if (mounted) _toast(context, done);
     } catch (e) {
-      if (mounted) _toast(context, e.toString().replaceFirst('Bad state: ', ''));
+      if (mounted) _toast(context, friendlyError(e, source: 'security_settings'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -270,7 +271,7 @@ class _SecuritySettingsPodState extends ConsumerState<SecuritySettingsPod> {
       Clipboard.setData(ClipboardData(text: jsonDump));
       _toast(context, 'Full backup copied to the clipboard (JSON).');
     } catch (e) {
-      _toast(context, 'Failed to export backup: $e');
+      _toast(context, friendlyError(e, source: 'backup_export', fallback: 'The backup could not be exported just now. Please try again.'));
     }
   }
 
@@ -557,7 +558,7 @@ class _CloudSecurityTilesState extends State<CloudSecurityTiles> {
       await task();
       if (mounted) _toast(context, done);
     } catch (e) {
-      if (mounted) _toast(context, e.toString().replaceFirst('Bad state: ', ''));
+      if (mounted) _toast(context, friendlyError(e, source: 'security_settings'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

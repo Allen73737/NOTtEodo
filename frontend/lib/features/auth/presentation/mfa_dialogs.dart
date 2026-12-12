@@ -2,15 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../../../core/services/sanctuary_supabase_service.dart';
+import '../../../core/services/friendly_error.dart';
 
-String _friendly(Object e) {
-  if (e is AuthException) return e.message;
-  final t = e.toString();
-  return t.startsWith('Bad state: ') ? t.substring(11) : t;
-}
+String _friendly(Object e) => friendlyError(e, source: 'mfa', fallback: 'That code could not be checked just now. Please try again in a moment.');
 
 /// Asks for the current authenticator code to raise this session to AAL2.
 /// Returns true once verified.

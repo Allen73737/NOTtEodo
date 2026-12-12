@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -24,6 +23,7 @@ import '../../settings/presentation/privacy_safety_subpage.dart';
 import 'account_recovery_dialog.dart';
 import 'emergency_kit_dialog.dart';
 import 'package:notteodo/core/motion/looping_builder.dart';
+import '../../../core/services/friendly_error.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   final VoidCallback onAuthenticated;
@@ -85,11 +85,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with TickerProvider
     });
   }
 
-  static String _friendly(Object e) {
-    if (e is AuthException) return e.message;
-    final text = e.toString();
-    return text.startsWith('Bad state: ') ? text.substring(11) : text;
-  }
+  static String _friendly(Object e) => friendlyError(e, source: 'sign_in', fallback: 'Signing in is taking longer than usual. Please try again in a moment.');
 
   Future<void> _handleGoogleSignIn() async {
     HapticFeedback.mediumImpact();

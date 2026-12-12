@@ -134,12 +134,12 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await _pumpFrames(tester, 4);
     expect(closed, 1);
-    expect(find.text('Discard changes?'), findsNothing);
+    expect(find.text('Close without saving?'), findsNothing);
 
     await tester.enterText(find.byType(TextFormField).first, 'Half-written task');
     await tester.tap(find.byTooltip('Close'));
     await _pumpFrames(tester, 6);
-    expect(find.text('Discard changes?'), findsOneWidget);
+    expect(find.text('Close without saving?'), findsOneWidget);
     expect(closed, 1);
 
     await tester.tap(find.text('Keep editing'));

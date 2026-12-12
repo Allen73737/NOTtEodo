@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/security/recovery_key_service.dart';
 import '../../../core/services/sanctuary_supabase_service.dart';
+import '../../../core/services/friendly_error.dart';
 
 /// Modal dialog providing 3-tier password recovery & sanctuary data rescue:
 /// 1. Standard Cloud Email Reset
@@ -101,7 +102,7 @@ class _AccountRecoveryDialogState extends State<AccountRecoveryDialog> {
       await SanctuarySupabaseService().sendPasswordReset(email);
       _setMessage('If an account exists for $email, a secure reset link has been dispatched.', success: true);
     } catch (e) {
-      _setMessage(e.toString().replaceFirst('Bad state: ', ''));
+      _setMessage(friendlyError(e, source: 'account_recovery'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -144,7 +145,7 @@ class _AccountRecoveryDialogState extends State<AccountRecoveryDialog> {
 
       widget.onCredentialsReset?.call(email, newPass);
     } catch (e) {
-      _setMessage(e.toString().replaceFirst('Bad state: ', ''));
+      _setMessage(friendlyError(e, source: 'account_recovery'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -158,7 +159,7 @@ class _AccountRecoveryDialogState extends State<AccountRecoveryDialog> {
       Clipboard.setData(ClipboardData(text: jsonDump));
       _setMessage('Backup copied to the clipboard. Paste it somewhere safe.', success: true);
     } catch (e) {
-      _setMessage('Failed to export vault: $e');
+      _setMessage(friendlyError(e, source: 'vault_export', fallback: 'The backup could not be exported just now. Please try again.'));
     }
   }
 

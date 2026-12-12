@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../platform/cross_file_reader.dart';
 import '../state/sanctuary_state.dart';
+import 'friendly_error.dart';
 
 /// Result summary of an iCalendar (.ics) import operation.
 class IcsImportResult {
@@ -244,7 +245,7 @@ class IcsImport {
 
       return parsed;
     } catch (e) {
-      return IcsImportResult(events: [], tasks: [], errorMessage: 'Import failed: $e');
+      return IcsImportResult(events: [], tasks: [], errorMessage: friendlyError(e, source: 'ics_import', fallback: 'This calendar file could not be read. Try exporting it again and importing the new copy.'));
     }
   }
 }

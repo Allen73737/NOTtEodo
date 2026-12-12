@@ -17,6 +17,7 @@ import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/widgets/fast_typewriter_text.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import '../../../core/services/friendly_error.dart';
 
 /// Opens the dedicated Note RAG AI Assistant modal.
 /// Can be invoked with a single note or a collection of grouped notes.
@@ -166,7 +167,7 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _messages.add(_RagChatMessage(isUser: false, text: 'Could not make the summary: $e'));
+        _messages.add(_RagChatMessage(isUser: false, text: friendlyError(e, source: 'rag_summary', fallback: 'I could not put the summary together just now. Please try again in a moment.')));
         _isLoading = false;
       });
     }
@@ -246,7 +247,7 @@ class _NotesRagModalState extends ConsumerState<NotesRagModal> {
       setState(() {
         _messages.add(_RagChatMessage(
           isUser: false,
-          text: 'RAG Query encountered an issue: $e',
+          text: friendlyError(e, source: 'rag_query', fallback: 'I could not look through your notes just now. Please try again in a moment.'),
         ));
         _isLoading = false;
       });

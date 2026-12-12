@@ -9,6 +9,7 @@ import '../security/sync_keyring.dart';
 import '../state/sanctuary_state.dart';
 import 'local_store.dart';
 import 'sanctuary_supabase_service.dart';
+import 'friendly_error.dart';
 
 enum SyncPhase { localOnly, idle, syncing, error, needsPassphrase, needsMfa }
 
@@ -195,7 +196,7 @@ class CloudSyncService {
       _setStatus(failed == 0 ? SyncPhase.idle : SyncPhase.error,
           message: failed == 0 ? null : '$failed collection(s) will retry.');
     } catch (e) {
-      _setStatus(SyncPhase.error, message: e.toString());
+      _setStatus(SyncPhase.error, message: friendlyError(e, source: 'cloud_sync', fallback: 'Sync is taking a short break and will pick up again on its own.'));
     }
   }
 
@@ -269,7 +270,7 @@ class CloudSyncService {
       await push();
       if (status.value.phase == SyncPhase.syncing) _setStatus(SyncPhase.idle);
     } catch (e) {
-      _setStatus(SyncPhase.error, message: e.toString());
+      _setStatus(SyncPhase.error, message: friendlyError(e, source: 'cloud_sync', fallback: 'Sync is taking a short break and will pick up again on its own.'));
     }
   }
 

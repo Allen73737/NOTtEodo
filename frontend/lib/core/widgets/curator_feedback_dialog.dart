@@ -10,6 +10,7 @@ import '../state/app_settings.dart';
 import 'app_toast_engine.dart';
 import 'fluid_ui_effects.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import '../services/friendly_error.dart';
 
 class CuratorFeedbackDialog extends ConsumerStatefulWidget {
   const CuratorFeedbackDialog({super.key});
@@ -164,7 +165,7 @@ class _CuratorFeedbackDialogState extends ConsumerState<CuratorFeedbackDialog> {
         AppToastEngine().showToast(
           context,
           title: 'Submission Notice',
-          message: 'Could not send feedback: $e',
+          message: friendlyError(e, source: 'feedback', fallback: 'Your feedback could not go out just now. Please try again in a moment.'),
         );
       }
     }

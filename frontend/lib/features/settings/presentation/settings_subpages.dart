@@ -40,6 +40,7 @@ import 'ai_settings_section.dart';
 import 'notifications_screen.dart';
 import 'security_settings_section.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
+import '../../../core/services/friendly_error.dart';
 
 /// The shell every settings page shares: a back arrow, the group it belongs to in
 /// small type, a large serif title that settles into place, then the page's cards
@@ -2781,7 +2782,7 @@ class _AutoBackupCardState extends State<_AutoBackupCard> {
       }
     } catch (e) {
       if (mounted) {
-        AppToastEngine().showToast(context, title: 'Error', message: '$e');
+        AppToastEngine().showToast(context, title: 'Not restored yet', message: friendlyError(e, source: 'backup_restore', fallback: 'The backup could not be restored just now. Your current data is untouched.'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

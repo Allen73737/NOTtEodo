@@ -61,6 +61,7 @@ import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/widgets/homescreen/homescreen_widget_studio_screen.dart';
 import 'admin_ai_assistant_sheet.dart';
 import '../../../core/rewards/reward_bus.dart';
+import '../../../core/services/friendly_error.dart';
 
 /// Sovereign Admin Dashboard & Command Center
 /// Designed for the project owner and sub-admins with full architectural control,
@@ -301,7 +302,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
       sw.stop();
       if (mounted) {
         setState(() => _isTestingSupabasePing = false);
-        _showNotice('Supabase ping check: Operating in secure local mode ($e)', isError: false);
+        _showNotice('Working in local mode for now; the server will be checked again shortly.', isError: false);
       }
     }
   }
@@ -321,7 +322,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
     } catch (e) {
       if (mounted) {
         setState(() => _isReplayingQueue = false);
-        _showNotice('Sync error: $e', isError: true);
+        _showNotice(friendlyError(e, source: 'admin_sync', fallback: 'Sync is taking a short break. Try again in a moment.'), isError: true);
       }
     }
   }
@@ -361,7 +362,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
     } catch (e) {
       if (mounted) {
         setState(() => _isSendingNotification = false);
-        _showNotice('Failed to dispatch notification: $e', isError: true);
+        _showNotice(friendlyError(e, source: 'admin_push', fallback: 'The notification could not go out just now. Try again in a moment.'), isError: true);
       }
     }
   }
@@ -399,7 +400,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
     } catch (e) {
       if (mounted) {
         setState(() => _isSchedulingNotification = false);
-        _showNotice('Scheduling error: $e', isError: true);
+        _showNotice(friendlyError(e, source: 'admin_schedule', fallback: 'The notification could not be scheduled just now. Try again in a moment.'), isError: true);
       }
     }
   }
@@ -3323,7 +3324,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
               if (snap.connectionState == ConnectionState.waiting)
                 const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
               else if (snap.hasError)
-                Text('Could not load the history: ${snap.error}', style: GoogleFonts.dmSans(fontSize: 12.5, color: alertRed))
+                Text('Past announcements will appear here shortly.', style: GoogleFonts.dmSans(fontSize: 12.5, color: alertRed))
               else if (items.isEmpty)
                 Text('Nothing sent yet.', style: GoogleFonts.dmSans(fontSize: 12.5, color: subText))
               else
@@ -3357,7 +3358,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                               await AnnouncementService().publish(a.message);
                               if (mounted) setState(() => _announcementRev++);
                             } catch (e) {
-                              if (mounted) _showNotice('Could not publish: $e');
+                              if (mounted) _showNotice(friendlyError(e, source: 'announcement', fallback: 'The announcement could not go out just now. Try again in a moment.'));
                             }
                           },
                         ),
@@ -3370,7 +3371,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                               await AnnouncementService().delete(a.id);
                               if (mounted) setState(() => _announcementRev++);
                             } catch (e) {
-                              if (mounted) _showNotice('Could not delete: $e');
+                              if (mounted) _showNotice(friendlyError(e, source: 'announcement', fallback: 'That announcement could not be removed just now. Try again in a moment.'));
                             }
                           },
                         ),
@@ -3469,7 +3470,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                       _bannerCtrl.clear();
                       _showNotice(text.isEmpty ? 'Banner cleared for everyone.' : 'Announcement sent to every user.');
                     } catch (e) {
-                      if (mounted) _showNotice('Could not publish: $e');
+                      if (mounted) _showNotice(friendlyError(e, source: 'announcement', fallback: 'The announcement could not go out just now. Try again in a moment.'));
                     }
                   },
                   child: Text('Publish', style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold)),
