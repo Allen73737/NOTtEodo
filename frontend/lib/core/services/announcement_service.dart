@@ -18,13 +18,23 @@ class Announcement {
 
   const Announcement({required this.id, required this.message, required this.createdAt, this.active = true, this.clearedAt});
 
-  factory Announcement.fromRow(Map<String, dynamic> r) => Announcement(
-        id: r['id'] as String,
-        message: (r['message'] as String? ?? '').trim(),
-        createdAt: DateTime.tryParse(r['created_at'] as String? ?? '')?.toLocal() ?? DateTime.now(),
-        active: r['active'] as bool? ?? false,
-        clearedAt: DateTime.tryParse(r['cleared_at'] as String? ?? '')?.toLocal(),
-      );
+  /// A row of `public.announcements`: short notices live in `title`, longer ones keep
+  /// the full text in `body_md`. A notice is live while active, started and not ended.
+  factory Announcement.fromRow(Map<String, dynamic> r, {DateTime? now}) {
+    final at = now ?? DateTime.now();
+    final title = (r['title'] as String? ?? '').trim();
+    final body = (r['body_md'] as String? ?? '').trim();
+    final startsAt = DateTime.tryParse(r['starts_at'] as String? ?? '')?.toLocal();
+    final endsAt = DateTime.tryParse(r['ends_at'] as String? ?? '')?.toLocal();
+    final live = (r['is_active'] as bool? ?? false) && (startsAt == null || !startsAt.isAfter(at)) && (endsAt == null || endsAt.isAfter(at));
+    return Announcement(
+      id: '${r['id']}',
+      message: body.isNotEmpty ? body : title,
+      createdAt: DateTime.tryParse(r['created_at'] as String? ?? '')?.toLocal() ?? at,
+      active: live,
+      clearedAt: live ? null : endsAt,
+    );
+  }
 }
 
 /// Admin announcements: the live banner every user sees, and the history admins keep.
@@ -41,6 +51,9 @@ class AnnouncementService {
 
   RealtimeChannel? _channel;
   static const _dismissedKey = 'announcement_dismissed';
+
+  /// Notices meant for the app (the web site has its own).
+  static const _targets = ['app', 'both'];
 
   SupabaseClient? get _client => SanctuarySupabaseService().client;
 
@@ -59,8 +72,15 @@ class AnnouncementService {
     final client = _client;
     if (client == null) return;
     try {
-      final rows = await client.from('announcements').select().eq('active', true).order('created_at', ascending: false).limit(1);
-      final a = rows.isEmpty ? null : Announcement.fromRow(rows.first);
+      final rows = await client
+          .from('announcements')
+          .select()
+          .eq('is_active', true)
+          .inFilter('target', _targets)
+          .order('created_at', ascending: false)
+          .limit(10);
+      final now = DateTime.now();
+      final a = rows.map((r) => Announcement.fromRow(r, now: now)).where((a) => a.active && a.message.isNotEmpty).firstOrNull;
       current.value = (a == null || a.id == LocalStore().readString(_dismissedKey)) ? null : a;
     } catch (e) {
       debugPrint('announcements: $e');
@@ -87,7 +107,7 @@ class AnnouncementService {
   Future<List<Announcement>> history({int limit = 100}) async {
     final client = _client;
     if (client == null) return const [];
-    final rows = await client.from('announcements').select().order('created_at', ascending: false).limit(limit);
+    final rows = await client.from('announcements').select().inFilter('target', _targets).order('created_at', ascending: false).limit(limit);
     return [for (final r in rows) Announcement.fromRow(r)];
   }
 
