@@ -433,6 +433,7 @@ class _AutomationHostState extends ConsumerState<AutomationHost> with WidgetsBin
   /// Set while automations change data, so their own changes do not set rules off again.
   bool _applying = false;
   Timer? _daily;
+  Timer? _packing;
 
   Map<String, dynamic> get _mem => LocalStore().readMap('automationState') ?? {};
   void _saveMem(Map<String, dynamic> m) => LocalStore().writeMap('automationState', m);
@@ -448,6 +449,7 @@ class _AutomationHostState extends ConsumerState<AutomationHost> with WidgetsBin
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _daily?.cancel();
+    _packing?.cancel();
     super.dispose();
   }
 
@@ -836,7 +838,8 @@ class _AutomationHostState extends ConsumerState<AutomationHost> with WidgetsBin
     final added = next.where((t) => !before.contains(t.id) && t.packingList.isEmpty).toList();
     if (added.isEmpty) return;
     // Let the editor finish saving the trip first.
-    Future.delayed(const Duration(milliseconds: 400), () {
+    _packing?.cancel();
+    _packing = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
       _apply(() {
         final n = ref.read(travelProvider.notifier);

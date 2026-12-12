@@ -517,6 +517,7 @@ class PlacesHost extends ConsumerStatefulWidget {
 
 class _PlacesHostState extends ConsumerState<PlacesHost> with WidgetsBindingObserver {
   Timer? _debounce;
+  Timer? _firstArrivals;
 
   @override
   void initState() {
@@ -524,13 +525,15 @@ class _PlacesHostState extends ConsumerState<PlacesHost> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     PlacesBridge.onArrival(_applyArrivals);
     _scheduleSync(const Duration(seconds: 3));
-    Future.delayed(const Duration(seconds: 2), _applyArrivals);
+    // A timer (not Future.delayed) so closing the app shell cancels it.
+    _firstArrivals = Timer(const Duration(seconds: 2), _applyArrivals);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _debounce?.cancel();
+    _firstArrivals?.cancel();
     super.dispose();
   }
 
