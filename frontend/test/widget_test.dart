@@ -88,12 +88,23 @@ void main() {
       await tester.pump();
 
       expect(recordedErrors.where((e) => e.contains('Directionality')), isEmpty);
-      expect(find.text('Something went wrong'), findsOneWidget);
-      expect(find.text('Try again'), findsOneWidget);
+      // A build fault is reported to admins only: nothing about it is shown to the person.
+      expect(find.text('Something went wrong'), findsNothing);
+      expect(find.text('Try again'), findsNothing);
 
       shouldThrow = false;
-      await tester.tap(find.text('Try again'));
-      await tester.pump();
+      boundaryKey.currentState?.resetError();
+      await tester.pumpWidget(
+        SanctuaryErrorBoundary(
+          key: boundaryKey,
+          child: StatefulBuilder(
+            builder: (context, setState) => const Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text('Recovered Root'),
+            ),
+          ),
+        ),
+      );
 
       expect(find.text('Recovered Root'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());

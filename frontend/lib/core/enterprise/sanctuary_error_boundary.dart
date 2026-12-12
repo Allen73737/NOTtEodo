@@ -57,16 +57,10 @@ class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
           _logOnce(details);
           return ErrorWidget(details.exception);
         }
-        if (mounted) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _errorDetails == null) {
-              setState(() {
-                _errorDetails = details;
-              });
-            }
-          });
-        }
-        return _buildEnterpriseFallback(context, details);
+        // The person is never shown a crash: the broken piece quietly drops out, the
+        // rest of the screen keeps working, and the report goes to the admins only.
+        _logOnce(details);
+        return const SizedBox.shrink();
       } catch (_) {
         return ErrorWidget(details.exception);
       } finally {
@@ -128,117 +122,6 @@ class SanctuaryErrorBoundaryState extends State<SanctuaryErrorBoundary> {
       stackTrace: details.stack,
     );
     CrashReporter().record(details.exception, details.stack, source: 'error_boundary');
-  }
-
-  Widget _buildEnterpriseFallback(BuildContext context, FlutterErrorDetails details) {
-    final isDark = (MediaQuery.maybePlatformBrightnessOf(context) ??
-            View.maybeOf(context)?.platformDispatcher.platformBrightness ??
-            WidgetsBinding.instance.platformDispatcher.platformBrightness) ==
-        Brightness.dark;
-
-    _logOnce(details);
-
-    // Self-contained widget tree with explicit Directionality and no Scaffold/Material/Overlay
-    // requirements so this fallback renders safely even when SanctuaryErrorBoundary sits above MaterialApp.
-    return Directionality(
-      textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
-      child: ColoredBox(
-        color: isDark ? const Color(0xFF000000) : const Color(0xFFFAF7F0),
-        child: Center(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 460),
-            margin: const EdgeInsets.all(24),
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF141416) : Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF8E2433), width: 1.5),
-              boxShadow: const [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 18,
-                  offset: Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.shield_outlined,
-                  size: 48,
-                  color: Color(0xFF8E2433),
-                  textDirection: TextDirection.ltr,
-                ),
-                const SizedBox(height: 16),
-                const DefaultTextStyle(
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.1,
-                    color: Color(0xFF8E2433),
-                    decoration: TextDecoration.none,
-                  ),
-                  child: Text(
-                    'Something went wrong',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                DefaultTextStyle(
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                    decoration: TextDecoration.none,
-                  ),
-                  child: const Text(
-                    'This screen ran into a problem. Your data is safe and nothing was lost.',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: resetError,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF8E2433),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.refresh,
-                            size: 16,
-                            color: Colors.white,
-                            textDirection: TextDirection.ltr,
-                          ),
-                          SizedBox(width: 8),
-                          DefaultTextStyle(
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.1,
-                              color: Colors.white,
-                              decoration: TextDecoration.none,
-                            ),
-                            child: Text('Try again'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

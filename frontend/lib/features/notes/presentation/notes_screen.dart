@@ -80,8 +80,11 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
   /// Called as a drag moves: within 90 px of the visible top or bottom, scroll that way,
   /// faster the closer the finger is to the edge.
   void _dragMoved(Offset global) {
-    final box = context.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize || !_scroll.hasClients) return;
+    if (!mounted) return;
+    // The screen's own render object is not always a box (it can be a sliver inside a
+    // scroll view): a hard cast here crashed the app mid-drag.
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || !box.attached || !_scroll.hasClients) return;
     final local = box.globalToLocal(global);
     const zone = 90.0;
     final bottomEdge = box.size.height - cardDockClearance(context);

@@ -22,6 +22,7 @@ import '../../../core/services/device_notification_service.dart';
 import '../../../core/services/feedback_service.dart';
 import 'admin_crash_reports_tab.dart';
 import '../../../core/services/groq_ai_service.dart';
+import '../../../core/services/announcement_service.dart';
 import '../../../core/services/local_store.dart';
 import '../../../core/services/sanctuary_supabase_service.dart';
 import '../../../core/state/app_settings.dart';
@@ -665,7 +666,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
       body: Column(
         children: [
           // Emergency Lockdown or Broadcast Banner
-          if (_emergencyLockdown || _maintenanceBanner.isNotEmpty)
+          if (_emergencyLockdown)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
@@ -675,16 +676,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
               child: Row(
                 children: [
                   Icon(
-                    _emergencyLockdown ? LucideIcons.shieldAlert : LucideIcons.megaphone,
+                    LucideIcons.shieldAlert,
                     size: 15,
                     color: _emergencyLockdown ? alertRed : goldAccent,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      _emergencyLockdown
-                          ? 'SYSTEM LOCKDOWN ACTIVE: Public writes paused. Admin access only.'
-                          : 'ANNOUNCEMENT: "$_maintenanceBanner"',
+                      'SYSTEM LOCKDOWN ACTIVE: Public writes paused. Admin access only.',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.dmSans(
@@ -3302,6 +3301,89 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
   // ===========================================================================
   // TAB 6: ALERTS, NOTIFICATIONS, & LOGS
   // ===========================================================================
+  /// Bumped after publishing so the history reloads.
+  int _announcementRev = 0;
+
+  /// Every announcement sent, newest first, with the live one marked.
+  Widget _buildAnnouncementHistory(Color cardBg, Color primaryText, Color subText, Color goldAccent, Color alertRed) {
+    return FutureBuilder<List<Announcement>>(
+      key: ValueKey(_announcementRev),
+      future: AnnouncementService().history(),
+      builder: (context, snap) {
+        final items = snap.data ?? const <Announcement>[];
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: edBox(color: cardBg, borderRadius: BorderRadius.circular(18), boxShadow: _cardShadow),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('PAST ANNOUNCEMENTS', style: GoogleFonts.dmSans(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: subText)),
+              const SizedBox(height: 8),
+              if (snap.connectionState == ConnectionState.waiting)
+                const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+              else if (snap.hasError)
+                Text('Could not load the history: ${snap.error}', style: GoogleFonts.dmSans(fontSize: 12.5, color: alertRed))
+              else if (items.isEmpty)
+                Text('Nothing sent yet.', style: GoogleFonts.dmSans(fontSize: 12.5, color: subText))
+              else
+                for (final a in items)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(a.active ? LucideIcons.radio : LucideIcons.history, size: 15, color: a.active ? goldAccent : subText),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(a.message, style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w600, color: primaryText)),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${DateLabels.dateTime(a.createdAt)}${a.active ? ' · live now' : (a.clearedAt != null ? ' · ended ${DateLabels.dateTime(a.clearedAt!)}' : '')}',
+                                style: GoogleFonts.dmSans(fontSize: 11.5, color: a.active ? goldAccent : subText),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Send again',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(LucideIcons.repeat, size: 15, color: subText),
+                          onPressed: () async {
+                            try {
+                              await AnnouncementService().publish(a.message);
+                              if (mounted) setState(() => _announcementRev++);
+                            } catch (e) {
+                              if (mounted) _showNotice('Could not publish: $e');
+                            }
+                          },
+                        ),
+                        IconButton(
+                          tooltip: 'Delete from history',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(LucideIcons.trash2, size: 15, color: alertRed),
+                          onPressed: () async {
+                            try {
+                              await AnnouncementService().delete(a.id);
+                              if (mounted) setState(() => _announcementRev++);
+                            } catch (e) {
+                              if (mounted) _showNotice('Could not delete: $e');
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildBroadcastAlertsTab(
     bool isDark,
     Color cardBg,
@@ -3374,18 +3456,29 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
                     foregroundColor: Colors.black,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
-                  onPressed: () {
+                  onPressed: () async {
                     SanctuaryHapticEngine.dialDetent();
                     final text = _bannerCtrl.text.trim();
-                    setState(() => _maintenanceBanner = text);
-                    LocalStore().writeString('admin_maintenance_banner', text);
-                    _showNotice(text.isEmpty ? 'Banner cleared.' : 'Banner published to users.');
+                    try {
+                      await AnnouncementService().publish(text);
+                      if (!mounted) return;
+                      setState(() {
+                        _maintenanceBanner = text;
+                        _announcementRev++;
+                      });
+                      _bannerCtrl.clear();
+                      _showNotice(text.isEmpty ? 'Banner cleared for everyone.' : 'Announcement sent to every user.');
+                    } catch (e) {
+                      if (mounted) _showNotice('Could not publish: $e');
+                    }
                   },
                   child: Text('Publish', style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          _buildAnnouncementHistory(cardBg, primaryText, subText, goldAccent, alertRed),
           const SizedBox(height: 24),
 
           // 2. Direct Push & Timed Notification Dispatcher

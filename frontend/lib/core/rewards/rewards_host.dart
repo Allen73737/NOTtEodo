@@ -10,6 +10,7 @@ import '../state/app_settings.dart';
 import '../state/sanctuary_state.dart';
 import 'reward_bus.dart';
 import '../automation/automations.dart';
+import '../services/announcement_service.dart';
 import '../places/places.dart';
 import 'reward_ceremony.dart';
 import 'rewards_ledger.dart';
@@ -231,6 +232,6 @@ class _RewardsHostState extends ConsumerState<RewardsHost> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     ref.listen<String>(appSettingsProvider.select((s) => s.lastActiveDate), (_, __) => _scheduleDaily(const Duration(milliseconds: 400)));
-    return NudgeHost(child: PlacesHost(child: AutomationHost(child: widget.child)));
+    return NudgeHost(child: PlacesHost(child: AutomationHost(child: AnnouncementHost(child: widget.child))));
   }
 }
