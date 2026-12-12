@@ -7,6 +7,7 @@ import '../../../core/services/cloud_sync_service.dart';
 import '../../../core/services/media_backup_service.dart';
 import '../../../core/services/sanctuary_supabase_service.dart';
 import '../../../core/state/app_settings.dart';
+import '../../../core/tour/spotlight_tour.dart';
 import '../../../core/widgets/app_toast_engine.dart';
 import '../../../core/widgets/homescreen/homescreen_widget_studio_screen.dart';
 import '../../automation/presentation/automations_page.dart';
@@ -83,8 +84,9 @@ class SettingsEditorialView extends ConsumerWidget {
               s.dailyEngagementNotifications ? '${s.notificationCadenceLabel}${s.quietHoursEnabled ? ' · quiet ${s.quietHoursStart}–${s.quietHoursEnd}' : ''}' : 'Nudges off · reminders ${s.remindersEnabled ? 'on' : 'off'}',
               const NotificationsSettingsSubpage(),
             ),
+            TourTarget(id: 'settings.automation', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             line(
-              'Places & automations',
+              'Places & reminders',
               () {
                 final places = ref.watch(savedPlacesProvider).length;
                 final rules = ref.watch(placeRulesProvider).where((r) => r.enabled).length;
@@ -93,6 +95,7 @@ class SettingsEditorialView extends ConsumerWidget {
               const PlacesPage(),
             ),
             line('Automations', 'Carry-over, tasks from notes, restock, packing, your own rules', const AutomationsPage()),
+            ])),
             line('Money', '${s.currencySymbol} · ${s.monthlyBudget == null ? 'no budget' : 'budget ${s.monthlyBudget!.toStringAsFixed(0)}'}', const FinancialSettingsSubpage()),
             line('Assistant', s.cloudAi ? 'Cloud AI on · ${s.aiPersona}' : 'Cloud AI off · on-device only', const AiSettingsSubpage()),
 

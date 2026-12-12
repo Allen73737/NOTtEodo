@@ -19,6 +19,9 @@ import 'privacy_safety_subpage.dart';
 import 'terms_conditions_subpage.dart';
 import 'about_notteodo_subpage.dart';
 import '../../../core/tour/spotlight_tour.dart';
+import '../../../core/places/places.dart';
+import '../../automation/presentation/automations_page.dart';
+import '../../places/presentation/places_page.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -91,6 +94,20 @@ class SettingsScreen extends ConsumerWidget {
             _SettingsRow(icon: LucideIcons.palette, title: 'Display & layout', subtitle: 'Theme, fonts and home screen', status: settings.cleanHomescreenMode ? 'Minimal' : null, onTap: () => open(const DisplaySettingsSubpage())),
             _SettingsRow(icon: LucideIcons.volume2, title: 'Sounds', subtitle: 'Notification tones, alarms and focus loops', onTap: () => open(const AudioSettingsSubpage())),
             _SettingsRow(icon: LucideIcons.bellRing, title: 'Notifications', subtitle: 'Reminders, daily nudges and quiet hours', status: unreadLogs > 0 ? '$unreadLogs new' : null, highlight: unreadLogs > 0, onTap: () => open(const NotificationsSettingsSubpage())),
+          ])),
+
+          TourTarget(id: 'settings.automation', child: _SettingsGroup(title: 'Automation', rows: [
+            _SettingsRow(
+              icon: LucideIcons.mapPin,
+              title: 'Places & reminders',
+              subtitle: 'Remind me or tick things off when I reach a place',
+              status: () {
+                final places = ref.watch(savedPlacesProvider).length;
+                return places == 0 ? null : '$places ${places == 1 ? 'place' : 'places'}';
+              }(),
+              onTap: () => open(const PlacesPage()),
+            ),
+            _SettingsRow(icon: LucideIcons.workflow, title: 'Automations', subtitle: 'Carry-over, tasks from notes, restock, packing and your own rules', onTap: () => open(const AutomationsPage())),
           ])),
 
           _SettingsGroup(title: 'Money and assistant', rows: [

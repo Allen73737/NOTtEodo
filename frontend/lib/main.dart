@@ -84,6 +84,7 @@ import 'features/shopping/presentation/shopping_editorial_view.dart';
 import 'features/settings/presentation/settings_editorial_view.dart';
 import 'features/bin/presentation/bin_editorial_view.dart';
 import 'core/tour/spotlight_tour.dart';
+import 'core/tour/app_tour_script.dart';
 
 import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart'
@@ -688,6 +689,7 @@ class _NOTtEodoAppState extends ConsumerState<NOTtEodoApp>
       case AppStage.appShell:
         return MainShellScreen(
           key: const ValueKey('appShell'),
+          autoTour: true,
           isDarkMode: _isDarkMode,
           onToggleDarkMode: _setDarkMode,
           onOpenAdminDashboard: () {
@@ -740,6 +742,10 @@ class MainShellScreen extends ConsumerStatefulWidget {
   final VoidCallback? onOpenAdminDashboard;
   final int initialIndex;
 
+  /// Starts the guided tour on its own for anyone who has not finished the current
+  /// version yet. The app turns it on; tests and previews leave it off.
+  final bool autoTour;
+
   const MainShellScreen({
     super.key,
     required this.isDarkMode,
@@ -747,6 +753,7 @@ class MainShellScreen extends ConsumerStatefulWidget {
     required this.onLogout,
     this.onOpenAdminDashboard,
     this.initialIndex = 0,
+    this.autoTour = false,
   });
 
   @override
@@ -765,10 +772,27 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   bool _quickDialOpen = false;
   StreamSubscription<String>? _deepLinkSub;
   StreamSubscription<Map<String, dynamic>>? _sharedContentSub;
+  Timer? _tourTimer;
+
+  /// The tour version this person has finished.
+  static const _tourSeenKey = 'guided_tour_version';
+
+  /// Every new person takes the tour once, and everyone takes it again when it changes.
+  /// It cannot be ended early; finishing it records the version so it does not return.
+  void _maybeStartTour() {
+    if (!widget.autoTour) return;
+    if ((LocalStore().readInt(_tourSeenKey) ?? 0) >= AppTourScript.version) return;
+    _tourTimer = Timer(const Duration(milliseconds: 1600), () async {
+      if (!mounted || SpotlightTour.running) return;
+      final done = await SpotlightTour.start(context, AppTourScript.stops, required: true);
+      if (done) LocalStore().writeInt(_tourSeenKey, AppTourScript.version);
+    });
+  }
 
   @override
   void initState() {
     super.initState();
+    _maybeStartTour();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) {
         await DeviceNotificationService().requestPermission();
@@ -808,6 +832,7 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
 
   @override
   void dispose() {
+    _tourTimer?.cancel();
     _deepLinkSub?.cancel();
     _sharedContentSub?.cancel();
     if (TourHost.navigate == _tourNavigate) {

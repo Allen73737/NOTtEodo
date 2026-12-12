@@ -146,24 +146,30 @@ abstract final class _TourRegistry {
 abstract final class SpotlightTour {
   static bool _running = false;
 
-  static Future<void> start(BuildContext context, List<TourStop> stops) async {
-    if (_running || stops.isEmpty) return;
+  static bool get running => _running;
+
+  /// Runs the tour and returns true when the person reached the last stop. A
+  /// [required] tour (the first one every new person takes) has no End tour or Skip
+  /// chapter, and Back or Escape do not close it.
+  static Future<bool> start(BuildContext context, List<TourStop> stops, {bool required = false}) async {
+    if (_running || stops.isEmpty) return false;
     _running = true;
     final nav = Navigator.of(context, rootNavigator: true);
     // Started from a settings page: come back to the app shell first.
     nav.popUntil((r) => r.isFirst);
     try {
-      await nav.push(PageRouteBuilder<void>(
+      final done = await nav.push(PageRouteBuilder<bool>(
         opaque: false,
         barrierDismissible: false,
         transitionDuration: const Duration(milliseconds: 520),
         reverseTransitionDuration: const Duration(milliseconds: 380),
-        pageBuilder: (_, __, ___) => _SpotlightTourView(stops: stops),
+        pageBuilder: (_, __, ___) => _SpotlightTourView(stops: stops, required: required),
         transitionsBuilder: (_, anim, __, child) => FadeTransition(
           opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut, reverseCurve: Curves.easeIn),
           child: child,
         ),
       ));
+      return done ?? false;
     } finally {
       _running = false;
     }
@@ -174,8 +180,9 @@ enum _Phase { travelling, chapter, spotlight }
 
 class _SpotlightTourView extends StatefulWidget {
   final List<TourStop> stops;
+  final bool required;
 
-  const _SpotlightTourView({required this.stops});
+  const _SpotlightTourView({required this.stops, this.required = false});
 
   @override
   State<_SpotlightTourView> createState() => _SpotlightTourViewState();
@@ -290,7 +297,7 @@ class _SpotlightTourViewState extends State<_SpotlightTourView> with TickerProvi
 
   Future<void> _go(int index, int direction) async {
     if (index < 0) return;
-    if (index >= _stops.length) return _finish();
+    if (index >= _stops.length) return _finish(completed: true);
     final token = ++_seq;
     _direction = direction;
     _tracking = false;
@@ -382,12 +389,15 @@ class _SpotlightTourViewState extends State<_SpotlightTourView> with TickerProvi
     _go(i, 1);
   }
 
-  Future<void> _finish() async {
+  Future<void> _finish({bool completed = false}) async {
+    if (widget.required && !completed) return;
     _tracking = false;
     ++_seq;
     if (_card.value > 0) await _card.reverse();
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop(completed);
   }
+
+  void _endEarly() => _finish();
 
   // --- Progress ------------------------------------------------------------
 
@@ -424,7 +434,7 @@ class _SpotlightTourViewState extends State<_SpotlightTourView> with TickerProvi
           const SingleActivator(LogicalKeyboardKey.arrowRight): _next,
           const SingleActivator(LogicalKeyboardKey.enter): _next,
           const SingleActivator(LogicalKeyboardKey.arrowLeft): _prev,
-          const SingleActivator(LogicalKeyboardKey.escape): _finish,
+          const SingleActivator(LogicalKeyboardKey.escape): _endEarly,
         },
         child: Focus(
           autofocus: true,
@@ -502,7 +512,7 @@ class _SpotlightTourViewState extends State<_SpotlightTourView> with TickerProvi
                           isLast: _index == _stops.length - 1,
                           onNext: _next,
                           onBack: _prev,
-                          onSkip: _finish,
+                          onSkip: widget.required ? null : _endEarly,
                         ),
                       ),
                     ),
@@ -520,9 +530,9 @@ class _SpotlightTourViewState extends State<_SpotlightTourView> with TickerProvi
                             isFirst: _index == 0,
                             isLast: _index == _stops.length - 1,
                             onStart: _next,
-                            onSkipChapter: _skipChapter,
+                            onSkipChapter: widget.required ? null : _skipChapter,
                             onBack: _index > 0 ? _prev : null,
-                            onClose: _finish,
+                            onClose: widget.required ? null : _endEarly,
                           ),
                         ),
                       ),
@@ -784,7 +794,7 @@ class _Callout extends StatelessWidget {
   final bool isLast;
   final VoidCallback onNext;
   final VoidCallback onBack;
-  final VoidCallback onSkip;
+  final VoidCallback? onSkip;
 
   const _Callout({
     required this.stop,
@@ -801,7 +811,7 @@ class _Callout extends StatelessWidget {
     required this.isLast,
     required this.onNext,
     required this.onBack,
-    required this.onSkip,
+    this.onSkip,
   });
 
   static String _gestureLabel(TourGesture g) => switch (g) {
@@ -944,11 +954,12 @@ class _Callout extends StatelessWidget {
                   4,
                   Row(
                     children: [
-                      TextButton(
-                        onPressed: onSkip,
-                        style: TextButton.styleFrom(foregroundColor: p.muted, visualDensity: VisualDensity.compact),
-                        child: Text('End tour', style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w600)),
-                      ),
+                      if (onSkip != null)
+                        TextButton(
+                          onPressed: onSkip,
+                          style: TextButton.styleFrom(foregroundColor: p.muted, visualDensity: VisualDensity.compact),
+                          child: Text('End tour', style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w600)),
+                        ),
                       const Spacer(),
                       if (canGoBack)
                         IconButton(
@@ -1033,9 +1044,9 @@ class _ChapterCard extends StatelessWidget {
   final bool isFirst;
   final bool isLast;
   final VoidCallback onStart;
-  final VoidCallback onSkipChapter;
+  final VoidCallback? onSkipChapter;
   final VoidCallback? onBack;
-  final VoidCallback onClose;
+  final VoidCallback? onClose;
 
   const _ChapterCard({
     required this.stop,
@@ -1047,9 +1058,9 @@ class _ChapterCard extends StatelessWidget {
     required this.isFirst,
     required this.isLast,
     required this.onStart,
-    required this.onSkipChapter,
+    this.onSkipChapter,
     required this.onBack,
-    required this.onClose,
+    this.onClose,
   });
 
   Widget _stagger(int slot, Widget child, {double rise = 16}) {
@@ -1116,7 +1127,7 @@ class _ChapterCard extends StatelessWidget {
                       style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.accent, letterSpacing: 0.4),
                     ),
                     const Spacer(),
-                    if (!isLast)
+                    if (!isLast && onClose != null)
                       TextButton(
                         onPressed: onClose,
                         style: TextButton.styleFrom(foregroundColor: p.muted, visualDensity: VisualDensity.compact),
@@ -1171,7 +1182,7 @@ class _ChapterCard extends StatelessWidget {
                         onPressed: onBack,
                         icon: Icon(LucideIcons.chevronLeft, size: 18, color: p.muted),
                       ),
-                    if (!isFirst && !isLast && preview.isNotEmpty)
+                    if (!isFirst && !isLast && preview.isNotEmpty && onSkipChapter != null)
                       TextButton(
                         onPressed: onSkipChapter,
                         style: TextButton.styleFrom(foregroundColor: p.muted),

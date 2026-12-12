@@ -6,6 +6,9 @@ import 'spotlight_tour.dart';
 /// page's important controls one at a time. A stop whose element is not on screen in
 /// the current layout (an editorial-only word, a wide-screen card) is skipped.
 abstract final class AppTourScript {
+  /// Raise this whenever the tour changes, so everyone takes the new version once.
+  static const version = 2;
+
   static const _welcome = 'Welcome';
   static const _frame = 'Getting around';
   static const _home = 'Home';
@@ -16,6 +19,8 @@ abstract final class AppTourScript {
   static const _habits = 'Habits';
   static const _journal = 'Journal';
   static const _settings = 'Settings';
+  static const _places = 'Places';
+  static const _rules = 'Automations';
   static const _done = 'Done';
 
   static const stops = <TourStop>[
@@ -25,8 +30,8 @@ abstract final class AppTourScript {
       module: 0,
       title: 'Welcome to NOTtEodo',
       body: 'This tour visits each page and lights up its buttons one at a time, with a note on what each one does '
-          'and how to use it. Tap Next or the dimmed area to move on, swipe to go back and forth, and leave whenever '
-          'you like with End tour.',
+          'and how to use it. Tap Next or the dimmed area to move on, and swipe to go back and forth. It takes about '
+          'three minutes, and you can replay it any time from the side menu, App tour.',
     ),
 
     // --- The frame every page shares ------------------------------------------
@@ -167,7 +172,8 @@ abstract final class AppTourScript {
       module: 0,
       title: 'Home, your day at a glance',
       body: 'Home brings today together: your streak, what is due, your spending and your latest note, so the day '
-          'starts in one place.',
+          'starts in one place. Tasks you finish stay here for a day, then move out of the way; they are still in '
+          'Tasks under Completed.',
     ),
     TourStop.spot(
       chapter: _home,
@@ -252,7 +258,8 @@ abstract final class AppTourScript {
       icon: LucideIcons.fileText,
       module: 1,
       title: 'Notes that stay organised',
-      body: 'Write with headings, lists and checkboxes, group notes into spaces, and find any of them again in seconds.',
+      body: 'Write with headings, lists and checkboxes, group notes into spaces, and find any of them again in seconds. '
+          'Everything you type is saved as a draft as you go, so closing by mistake never loses your words.',
     ),
     TourStop.spot(
       chapter: _notes,
@@ -507,9 +514,61 @@ abstract final class AppTourScript {
       chapter: _settings,
       icon: LucideIcons.settings,
       module: 11,
+      target: 'settings.automation',
+      title: 'Automation',
+      body: 'Places & reminders and Automations live here. They are also in the side menu under App & settings. The '
+          'next two chapters show what they do.',
+    ),
+    TourStop.spot(
+      chapter: _settings,
+      icon: LucideIcons.settings,
+      module: 11,
       target: 'settings.about',
       title: 'Help and this tour',
-      body: 'Replay this tour any time from Diagnostics & System Tools, and find answers in Help & Support.',
+      body: 'Replay this tour any time from the side menu (App tour) or Diagnostics & System Tools, and find answers '
+          'in Help & Support.',
+    ),
+
+    // --- Places ----------------------------------------------------------------
+    TourStop.chapter(
+      chapter: _places,
+      icon: LucideIcons.mapPin,
+      module: 11,
+      title: 'Reminders that know where you are',
+      body: 'Save a place such as your church, gym or the market, then tell the app what to do when you arrive or '
+          'leave: remind you of a task or your shopping list, tick a habit off by itself, or speak the reminder out '
+          'loud, even when the app is closed. Open it from Settings, Automation, Places & reminders.',
+    ),
+    TourStop.chapter(
+      chapter: _places,
+      icon: LucideIcons.mapPin,
+      module: 11,
+      title: 'Setting up a place',
+      body: '1. Tap Add a place, then search for it or tap Use where I am now, and Save place. 2. Open the place and '
+          'tap Add a reminder. 3. Choose when (arrive, leave or stay a while) and what it is about: a task, a habit, '
+          'your shopping list, a note or just a message. 4. Pick a sound or a spoken voice, try it with Test now, '
+          'and Save. Allow location "All the time" when asked, so reminders work with the phone in your pocket.',
+    ),
+
+    // --- Automations -----------------------------------------------------------
+    TourStop.chapter(
+      chapter: _rules,
+      icon: LucideIcons.workflow,
+      module: 11,
+      title: 'Let the app do the remembering',
+      body: 'Automations turn small chores into nothing: unfinished tasks carry over to today, checklists in notes '
+          'become tasks, groceries you buy every week come back on the list, trips get a packing list, and habits '
+          'tick themselves when you do the thing. Switch each one on or off in Settings, Automation, Automations.',
+    ),
+    TourStop.chapter(
+      chapter: _rules,
+      icon: LucideIcons.workflow,
+      module: 11,
+      title: 'Your own rules',
+      body: 'At the bottom of Automations, under Your rules, tap Add. Choose When (I add or finish a task, log an '
+          'expense, write a note, tick a habit...) and Then (notify me, set a priority, move to a space, add a task '
+          'or a shopping item, tick a habit, or put a date it mentions in the planner). In Notes, Ask Nodo can also '
+          'turn notes into tasks or a summary note.',
     ),
 
     TourStop.chapter(

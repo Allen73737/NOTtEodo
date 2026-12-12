@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NOTtEodo User Manual</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1d1a17; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; color: #8E2433; line-height: 1.2; }
+  h1 { font-size: 30pt; margin: 0 0 6pt; }
+  h2 { font-size: 17pt; margin: 22pt 0 6pt; padding-bottom: 4pt; border-bottom: 1.5pt solid #8E2433; page-break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 14pt 0 4pt; color: #3a2a24; page-break-after: avoid; }
+  p { margin: 4pt 0 6pt; }
+  ul, ol { margin: 2pt 0 8pt 16pt; padding: 0; }
+  li { margin: 1.5pt 0; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .cover .kicker { letter-spacing: 3pt; font-size: 10pt; color: #8a7a70; text-transform: uppercase; }
+  .cover .sub { font-size: 13pt; color: #4b3f38; max-width: 140mm; }
+  .cover .meta { margin-top: 30pt; font-size: 9.5pt; color: #8a7a70; }
+  .where { background: #f6efe4; border-left: 3pt solid #8E2433; padding: 5pt 9pt; margin: 6pt 0 8pt; font-size: 10pt; page-break-inside: avoid; }
+  .where b { color: #8E2433; }
+  .tip { background: #eef4ee; border-left: 3pt solid #4f7a55; padding: 5pt 9pt; margin: 6pt 0 8pt; font-size: 10pt; page-break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.6pt; page-break-inside: auto; }
+  th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 0.6pt solid #d9cfc4; }
+  th { background: #f1e8dc; color: #3a2a24; }
+  tr { page-break-inside: avoid; }
+  .toc ol { columns: 2; column-gap: 20pt; }
+  .path { font-weight: 600; color: #8E2433; }
+  .new { display: inline-block; font-size: 8pt; font-weight: 700; color: #fff; background: #8E2433; border-radius: 3pt; padding: 0 4pt; margin-left: 4pt; vertical-align: middle; }
+  .break { page-break-before: always; }
+  .small { font-size: 9pt; color: #6b5d55; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="kicker">Personal user manual</div>
+  <h1>NOTtEodo</h1>
+  <p class="sub">Every feature in the app, what it does, and exactly where to find it. Written for the app's owner; it is not shown inside the app.</p>
+  <p class="meta">Edition 1 · 12 December 2026 · App version 2.5 · Android<br>Updated with every change to the app. The newest copy is always in the GitHub repository at <b>docs/NOTtEodo-User-Manual.pdf</b>.</p>
+</section>
+
+<section class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li>Finding your way around</li>
+    <li>First start, sign-in and the guided tour</li>
+    <li>Creating things: +, quick capture, voice</li>
+    <li>Home</li>
+    <li>Notes</li>
+    <li>Tasks</li>
+    <li>Planner</li>
+    <li>Habits and streaks</li>
+    <li>Expenses (money)</li>
+    <li>Journal and the Vault</li>
+    <li>Travel</li>
+    <li>Shopping</li>
+    <li>Wardrobe</li>
+    <li>Moodboard</li>
+    <li>Bin</li>
+    <li>Nodo, the assistant</li>
+    <li>Search</li>
+    <li>Places &amp; reminders (location)</li>
+    <li>Automations</li>
+    <li>Autosave and drafts</li>
+    <li>Rewards, profile and badges</li>
+    <li>Settings, page by page</li>
+    <li>Sync, backup and security</li>
+    <li>Home-screen widgets and shortcuts</li>
+    <li>Admin: dashboard, announcements, crashes</li>
+    <li>Quick "where is it?" table</li>
+    <li>Troubleshooting</li>
+    <li>Change log of this manual</li>
+  </ol>
+</section>
+
+<h2 class="break">1. Finding your way around</h2>
+<p>Every page sits in the same frame. Learn these five controls and you can reach everything.</p>
+<table>
+  <tr><th style="width:28%">Control</th><th>Where it is</th><th>What it does</th></tr>
+  <tr><td><b>Menu</b> (☰)</td><td>Top-left of the top bar</td><td>Opens the side menu: every section, your profile and streak, light/dark, <b>App tour</b>, <b>Places &amp; reminders</b>, <b>Automations</b>, Vault, Bin, Settings, and (for admins) Admin Dashboard.</td></tr>
+  <tr><td><b>Dock</b></td><td>Bottom of the screen</td><td>Your main pages. It has two sets: <b>Work</b> (Home, Notes, Tasks, Planner) and <b>Life</b> (Expenses, Travel, Journal, Moodboard, Habits). Tap the set button on the left of the dock to swap.</td></tr>
+  <tr><td><b>More</b></td><td>In the dock</td><td>Opens every page that is not in the dock (Wardrobe, Shopping, Vault, Bin, Settings…).</td></tr>
+  <tr><td><b>+ (Create)</b></td><td>Right end of the dock</td><td>Tap: the create dial (note, task, event, expense and more). Press and hold: talk to Nodo / quick capture.</td></tr>
+  <tr><td><b>Top bar icons</b></td><td>Top-right</td><td>Ask Nodo (spark), Voice memo (mic), Search (magnifier), Cards/Editorial view switch, Light/Dark switch.</td></tr>
+  <tr><td><b>Nodo orb &amp; mic bubble</b></td><td>Floating on the screen</td><td>Tap the orb to chat with Nodo, tap the mic bubble to dictate. Drag either anywhere.</td></tr>
+</table>
+<div class="tip"><b>Two looks, same data.</b> <i>Cards</i> shows every item on a card; <i>Editorial</i> sets everything as clean type with no boxes. Switch with the view icon in the top bar. Some labels differ slightly between the two; this manual names both where they differ.</div>
+<div class="tip"><b>Hide the dock.</b> Tap the small collapse button on the dock to shrink it into an island; tap the island to bring it back. It also slips away when you scroll down.</div>
+
+<h2>2. First start, sign-in and the guided tour</h2>
+<ol>
+  <li><b>Intro pages</b> introduce the app (you can skip them with <i>Skip tour</i> at the top).</li>
+  <li><b>Sign in</b> with Google or email to back up and sync, or continue without an account (everything stays on the phone).</li>
+  <li><b>Guided tour</b> <span class="new">NEW</span>: on the first visit to the app, a spotlight tour starts by itself. It walks every page and lights up each button with a short explanation, including the new <b>Automation</b>, <b>Places</b> and <b>Automations</b> chapters. This first tour <b>cannot be skipped</b>: there is no End tour button and Back does not close it. Once you reach the end it never starts by itself again, until the tour is updated with new features, when everyone sees the new version once.</li>
+</ol>
+<div class="where"><b>Replay the tour any time:</b> Menu → <span class="path">App tour</span>, or Settings → <span class="path">Diagnostics &amp; System Tools</span> → Interactive Feature Walkthrough, or Settings → Help &amp; Support. Replays can be ended early.</div>
+
+<h2>3. Creating things: +, quick capture, voice</h2>
+<h3>The + button (create dial)</h3>
+<p>Tap <b>+</b> in the dock and pick what to make: note, task, event, expense, habit, journal entry and more. Each opens the same kind of editor with a title, details, date/time and options for that type.</p>
+<h3>Quick capture</h3>
+<p>Press and hold <b>+</b> (or use <i>Capture</i> on Home). Type one plain sentence, for example <i>"Dinner with Sam ₹900 tomorrow 7pm #food"</i>. Dates, times, prices and #tags are picked up and the entry lands in the right section. Check the preview, then save.</p>
+<h3>Voice</h3>
+<ul>
+  <li><b>Voice memo</b>: the mic icon in the top bar. Speak; the recording is transcribed and saved, ready to turn into a note or task.</li>
+  <li><b>Voice capture bubble</b>: the floating mic. Tap and speak a note or a task.</li>
+</ul>
+<div class="tip">On Android, long-press the NOTtEodo app icon for capture and voice-memo shortcuts.</div>
+
+<h2>4. Home</h2>
+<div class="where"><b>Open:</b> Dock (Work) → <span class="path">Home</span>.</div>
+<ul>
+  <li><b>Streak and daily goal</b>: the ring fills as you finish today's tasks and habits; the number is your streak. Tap it for streak details.</li>
+  <li><b>Quick actions</b> (swipe the row): Capture, Check-in (seal today's progress), Your week (weekly summary), Evening review, Zen mode (hide everything but the essentials).</li>
+  <li><b>Daily briefing</b>: Nodo's short summary of the day. Hide it in Settings → Display &amp; layout.</li>
+  <li><b>Today's tasks / Agenda</b>: tick tasks right here; filters for morning, afternoon, evening; <i>Add task</i>.</li>
+  <li><b>Finished tasks</b> <span class="new">NEW</span>: a task you complete stays on Home for one day, then leaves Home. It is still in Tasks under <i>Completed</i>.</li>
+  <li><b>Spending this month</b>: against your budget; tap to log an expense.</li>
+  <li><b>Latest note and habits</b>, with New note and Ask Nodo buttons.</li>
+  <li><b>Tools</b>: focus timer, voice note, Nodo, quick capture, new task/expense/note, daily briefing.</li>
+  <li><b>Evening review</b> (Evening Zen review): look back on the day, carry over what is left, keep your streak.</li>
+  <li><b>Announcement banner</b> <span class="new">NEW</span>: when an admin publishes an announcement, it appears at the top of every page for all users. Tap × to dismiss it on your phone.</li>
+</ul>
+
+<h2>5. Notes</h2>
+<div class="where"><b>Open:</b> Dock (Work) → <span class="path">Notes</span>.</div>
+<ul>
+  <li><b>New note</b> (Editorial: <i>Write</i>): headings, bold, lists and checkboxes from the formatting bar. Add <b>#tags</b> to group notes. <b>Pin</b> important notes to keep them on top.</li>
+  <li><b>Existing notes open read-only</b>; tap <i>Edit</i> to change them, so you never edit by accident.</li>
+  <li><b>Note tools</b> (the row of icons, swipe it): select several notes, import a PDF or text file, handwriting, side-by-side view of two notes, note font, mind map of your notes, and <i>Weekly summary</i>.</li>
+  <li><b>Spaces / groups</b>: Work, Personal and your own. Tap a space to see only its notes. <i>Smart groups</i> lets Nodo cluster related notes. Drag a group (or a note) to reorder; the page scrolls by itself while you drag.</li>
+  <li><b>Ask Nodo about your notes</b> (Ask/RAG button in Notes): ask questions answered from your notes. Two chips <span class="new">NEW</span>: <b>Make tasks from these notes</b> (turns action items into tasks) and <b>Summarize into a new note</b>.</li>
+  <li><b>Checklists become tasks</b> <span class="new">NEW</span>: with the <i>Tasks from notes</i> automation on, lines like <i>- [ ] call the bank Friday</i> or <i>TODO: renew passport</i> become tasks with their date.</li>
+  <li><b>Deleted notes</b> go to the Bin for 30 days.</li>
+</ul>
+
+<h2>6. Tasks</h2>
+<div class="where"><b>Open:</b> Dock (Work) → <span class="path">Tasks</span>.</div>
+<ul>
+  <li><b>Add a task</b> (Editorial: <i>New task</i>): title, due date, time of day, reminder, priority, space, repeat.</li>
+  <li><b>Check in</b>: seal the day's progress (counts toward your streak).</li>
+  <li><b>Progress</b>: how many tasks are done, with a bar.</li>
+  <li><b>Filters</b>: Today, Upcoming, Overdue, Completed; Morning, Afternoon, Evening.</li>
+  <li><b>In the list</b>: tap the circle to finish, swipe to delete, ⋯ to reschedule or set a reminder.</li>
+  <li>Tasks with a date also appear in the <b>Planner</b>.</li>
+  <li>Automations can carry unfinished tasks to today, plan undated tasks into free time, and nudge you about tasks that keep slipping (see section 19).</li>
+</ul>
+
+<h2>7. Planner</h2>
+<div class="where"><b>Open:</b> Dock (Work) → <span class="path">Planner</span>.</div>
+<ul>
+  <li><b>Your week</b>: tap a day; a dot marks busy days; arrows move a week; <i>Today</i> jumps back.</li>
+  <li><b>New event</b>: adds to the chosen day. Tap an hour first and the event starts then.</li>
+  <li><b>Calendar files</b>: import .ics from Google, Apple or Outlook; export yours.</li>
+</ul>
+
+<h2>8. Habits and streaks</h2>
+<div class="where"><b>Open:</b> Dock (Life) → <span class="path">Habits</span>.</div>
+<ul>
+  <li><b>New habit</b>: name, which days it is due, an optional reminder time (it reminds you only if not done yet).</li>
+  <li><b>Today and consistency</b>: today's count plus a grid of recent weeks (darker = more done). Tap a habit to tick it.</li>
+  <li><b>Streak freezes</b> protect a streak on a day off.</li>
+  <li><b>Ticks itself</b> <span class="new">NEW</span>: in Automations, a habit can tick itself (for example when you write in the journal or finish a linked task). For gym, church or class, use a <b>place check-in</b> (section 18).</li>
+</ul>
+
+<h2>9. Expenses (money)</h2>
+<div class="where"><b>Open:</b> Dock (Life) → <span class="path">Expenses</span>. Budget and currency: Settings → <span class="path">Money</span>.</div>
+<ul>
+  <li><b>Add expense</b>: amount, category, note, date; mark <i>every month</i> for recurring bills (they add themselves). Scan a receipt in the editor to fill amount, store and items.</li>
+  <li><b>This month</b>: spending vs. budget (red when over), safe-to-spend per day, subscriptions. <i>Edit</i> changes the budget. You are warned near the limit.</li>
+  <li><b>Budget envelopes</b>: split the budget into Food, Travel… and see what is left.</li>
+  <li><b>Split &amp; Scan</b>: split a bill between friends, add a tip, track who owes whom.</li>
+  <li><b>Import / Export</b>: CSV and reports.</li>
+  <li><b>Trip tagging</b> <span class="new">NEW</span>: expenses logged during a trip's dates are added to that trip automatically.</li>
+</ul>
+
+<h2>10. Journal and the Vault</h2>
+<div class="where"><b>Open:</b> Dock (Life) → <span class="path">Journal</span>. Vault: Menu → <span class="path">Vault</span>, or Journal → Private entries.</div>
+<ul>
+  <li><b>New entry</b> (Editorial: <i>Write</i>): text, a mood, even a voice recording. <i>On this day</i> shows past entries from the same date.</li>
+  <li><b>Vault</b>: private entries encrypted on the phone behind your PIN. Set a PIN first (Settings → Security &amp; vault). Save the emergency recovery kit when you set it.</li>
+  <li><b>Evening journal prompt</b> automation: a gentle question from your day, skipped if you already wrote.</li>
+</ul>
+
+<h2>11. Travel</h2>
+<div class="where"><b>Open:</b> Dock (Life) → <span class="path">Travel</span>.</div>
+<ul>
+  <li><b>New trip</b> / <i>Plan a trip</i>: destination, dates, budget.</li>
+  <li><b>Plan an itinerary</b> and <b>Local tips</b> (from Nodo).</li>
+  <li><b>Packing</b>: tick items off. <span class="new">NEW</span> With the automation on, a new trip gets a starter packing list from its length and type (beach, snow, work, trek).</li>
+  <li><b>Trip budget / Spent</b>: expenses during the trip are tagged to it.</li>
+</ul>
+
+<h2>12. Shopping</h2>
+<div class="where"><b>Open:</b> Dock → More → <span class="path">Shopping</span> (or Menu).</div>
+<ul>
+  <li>Add items with quantities; tick them into <i>In the basket</i>; <i>Add to Expenses</i> logs the purchase.</li>
+  <li><b>Restock reminders</b> <span class="new">NEW</span>: things you buy regularly come back to the list around when you usually run out.</li>
+  <li><b>At the shop</b> <span class="new">NEW</span>: add a place reminder linked to <i>My shopping list</i> and your list is read out / notified when you reach the market (section 18).</li>
+</ul>
+
+<h2>13. Wardrobe</h2>
+<div class="where"><b>Open:</b> Dock → More → <span class="path">Wardrobe</span> (or Menu).</div>
+<ul>
+  <li><b>New outfit</b> / <i>Add an outfit</i>: photo, cost, tags; <i>Worn</i> logs a wear.</li>
+  <li><b>Suggest what to wear</b> from Nodo.</li>
+  <li><b>Outfit of the day</b> automation <span class="new">NEW</span>: a morning pick, the outfit you have not worn for longest.</li>
+</ul>
+
+<h2>14. Moodboard</h2>
+<div class="where"><b>Open:</b> Dock (Life) → <span class="path">Moodboard</span>.</div>
+<p>Boards of inspiration. <i>New board</i>, <i>Add from photos</i>, name each pin and keep its source link.</p>
+
+<h2>15. Bin</h2>
+<div class="where"><b>Open:</b> Menu → <span class="path">Bin</span>.</div>
+<p>Everything deleted waits here for 30 days. <i>Put back</i> restores one item, <i>Restore all</i> restores everything, <i>Delete for good</i> / <i>Empty bin</i> removes permanently (cannot be undone).</p>
+
+<h2>16. Nodo, the assistant</h2>
+<div class="where"><b>Open:</b> the spark icon in the top bar, the floating Nodo orb, or press and hold +. Settings → <span class="path">Nodo assistant</span> for personality and tone.</div>
+<ul>
+  <li>Ask about anything you have saved; summarise, brainstorm, rewrite, plan. Nodo knows which page you are on.</li>
+  <li>Cloud AI can be switched off; Nodo then answers on the device from your own data.</li>
+  <li>Nodo occasionally offers a timely suggestion (a nudge). Frequency and quiet hours: Settings → Notifications.</li>
+</ul>
+
+<h2>17. Search</h2>
+<div class="where"><b>Open:</b> magnifier in the top bar (Ctrl + K with a keyboard).</div>
+<p>Finds notes, tasks, events, expenses and more by any word, and opens each result where it lives.</p>
+
+<h2 class="break">18. Places &amp; reminders (location) <span class="new">NEW</span></h2>
+<div class="where"><b>Open:</b> Settings → <span class="path">Automation → Places &amp; reminders</span>, or Menu → <span class="path">Places &amp; reminders</span>. (Editorial Settings: Everyday → Places &amp; reminders.)</div>
+<p>Get reminded, spoken to, and have things ticked off when you reach a place, even with the app closed. Works on the Android app.</p>
+<h3>Set up a place</h3>
+<ol>
+  <li>Tap <b>Add a place</b>.</li>
+  <li>Type a name (Gym, Church, Town market…) and search the address, or tap <b>Use where I am now</b>.</li>
+  <li>Set <b>How close</b>: small (100–200 m) for a building, large (1–5 km) for a whole town or market area.</li>
+  <li>Tap <b>Save place</b>.</li>
+</ol>
+<h3>Add a reminder to the place</h3>
+<ol>
+  <li>Open the place and tap <b>Add a reminder</b>.</li>
+  <li><b>When</b>: When I arrive / When I leave / When I stay a while.</li>
+  <li><b>About</b>: A task, A habit, My shopping list, A note, or Just a message.</li>
+  <li>Choose whether to <b>tick it off automatically</b> (for example the "Go to church" task or the "Workout" habit is marked done when you arrive).</li>
+  <li>Optional: which days of the week, a time window (From / Until), and how long to wait before it can remind again.</li>
+  <li><b>Sound</b>: a built-in tone or your own audio file. <b>Voice</b>: have it spoken out loud. Tap <b>Test now</b> to hear it, then <b>Save</b>.</li>
+</ol>
+<h3>Voice</h3>
+<p>On the Places page, <b>Voice</b> lets you pick the speaking voice, speed and pitch (<i>Hear it</i>, <i>Change voice</i>, <i>Get more voices</i>).</p>
+<h3>Permissions (important)</h3>
+<p>The first time, the app asks in two steps: allow location, then choose <b>"Allow all the time"</b>. Without "all the time", reminders only work while the app is open. Your location never leaves the phone.</p>
+<div class="tip">On silent or vibrate, sound and voice stay quiet unless the reminder is set to ring anyway. A rule pauses on its own once its task is done or the shopping list is empty. Android usually notices you arrived within about a minute.</div>
+
+<h2>19. Automations <span class="new">NEW</span></h2>
+<div class="where"><b>Open:</b> Settings → <span class="path">Automation → Automations</span>, or Menu → <span class="path">Automations</span>. (Editorial Settings: Everyday → Automations.)</div>
+<p>Each automation has an on/off switch. Turn on what helps you; everything is off-by-choice and runs on the phone.</p>
+<table>
+  <tr><th style="width:30%">Automation</th><th>What it does</th></tr>
+  <tr><td colspan="2"><b>Tasks</b></td></tr>
+  <tr><td>Carry over unfinished tasks</td><td>Tasks left from earlier days move to today, at the same time.</td></tr>
+  <tr><td>Plan my free time</td><td>Each morning, tasks without a date go into free half-hours between your events, most important first.</td></tr>
+  <tr><td>Tasks from notes</td><td>Checklist and TODO lines in notes become tasks, with the date.</td></tr>
+  <tr><td>Spot repeating tasks</td><td>Suggests Repeat when you add the same task in three different weeks.</td></tr>
+  <tr><td>Tasks that keep slipping</td><td>A 10 am nudge for tasks moved three days in a row: break it down, time it, or drop it.</td></tr>
+  <tr><td colspan="2"><b>Habits</b></td></tr>
+  <tr><td>Ticks itself (per habit)</td><td>Choose what ticks each habit automatically. For gym/church/class use a place check-in.</td></tr>
+  <tr><td>Weekly habit review</td><td>Sunday 6 pm: your strongest habit and the one slipping.</td></tr>
+  <tr><td>Reminders at each habit's time</td><td>Always on: set a time on a habit.</td></tr>
+  <tr><td colspan="2"><b>Money</b></td></tr>
+  <tr><td>Tag trip spending</td><td>Expenses during a trip's dates are added to that trip.</td></tr>
+  <tr><td>Recurring bills, budget warnings, receipt to expense</td><td>Always on (see section 9).</td></tr>
+  <tr><td colspan="2"><b>Notes &amp; journal</b></td></tr>
+  <tr><td>Evening journal prompt</td><td>A gentle question written from your day, skipped if you already wrote. Time adjustable.</td></tr>
+  <tr><td>Weekly digest</td><td>Sunday 7 pm: tasks done, notes, journal entries and spending for the week.</td></tr>
+  <tr><td>Old notes check</td><td>Mondays: a note when 3+ notes have not been opened in 3 months.</td></tr>
+  <tr><td colspan="2"><b>Shopping, travel, wardrobe</b></td></tr>
+  <tr><td>Restock reminders</td><td>Things you buy regularly come back to the list when you usually run out.</td></tr>
+  <tr><td>Packing lists for new trips</td><td>A starter list from the trip's length and destination.</td></tr>
+  <tr><td>Outfit of the day</td><td>A morning pick: the outfit you have not worn for longest. Time adjustable.</td></tr>
+</table>
+<h3>Your own rules</h3>
+<p>At the bottom, under <b>Your rules</b>, tap <b>Add</b>. Pick:</p>
+<ul>
+  <li><b>When</b>: I add a task · I finish a task · I log an expense · I write a note · I tick off a habit · I write in my journal · I add to my shopping list. Optionally only when the text contains a word, or an amount is over a limit.</li>
+  <li><b>Then</b>: Send me a notification · Set the task's priority · Move the task to a space · Add a task · Add to my shopping list · Tick off a habit · Put a date it mentions in my planner.</li>
+</ul>
+<p>Each rule has its own switch; tap a rule to edit or delete it.</p>
+
+<h2>20. Autosave and drafts <span class="new">NEW</span></h2>
+<p>Whatever you type in an editor (note, task, event, expense, journal…) is saved as a draft about half a second after you stop typing, and again if the app goes to the background. If you close it by mistake, or the app is closed, the next time you open the same editor your text is back with a <i>Draft restored</i> message.</p>
+<ul>
+  <li>Closing with unsaved typing asks <b>"Close without saving?"</b>: <i>Discard</i> (throw it away), <i>Keep editing</i>, or <i>Close</i> (keeps the draft for next time).</li>
+  <li>Drafts are removed when you save or delete, and expire after 30 days.</li>
+</ul>
+
+<h2>21. Rewards, profile and badges</h2>
+<div class="where"><b>Open:</b> Menu → tap your name/avatar, or Settings → profile card.</div>
+<ul>
+  <li><b>Profile</b>: name, motto, avatar, location (how the app greets you).</li>
+  <li><b>Streak flame evolution</b>: your flame grows with your streak; milestones and badges unlock along the way, with a small celebration.</li>
+  <li><b>Weekly recap</b> and a streak calendar.</li>
+</ul>
+
+<h2 class="break">22. Settings, page by page</h2>
+<div class="where"><b>Open:</b> Menu → <span class="path">Settings</span> (or Dock → More → Settings).</div>
+<table>
+  <tr><th style="width:24%">Group</th><th style="width:26%">Page</th><th>What you set there</th></tr>
+  <tr><td>Profile</td><td>Profile card</td><td>Name, location, greeting, streak.</td></tr>
+  <tr><td rowspan="4">Personal</td><td>Look &amp; feel</td><td>Cards/Editorial view, accent colour, text size, density, ceremonies, gestures, which pages sit in the dock.</td></tr>
+  <tr><td>Display &amp; layout</td><td>Theme, fonts per module, which cards show on Home (e.g. hide the daily briefing), minimal home.</td></tr>
+  <tr><td>Sounds</td><td>Notification tones, alarms, focus loops, upload your own audio.</td></tr>
+  <tr><td>Notifications</td><td>Reminders on/off, daily nudges and their frequency, quiet hours, notification history.</td></tr>
+  <tr><td rowspan="2">Automation <span class="new">NEW</span></td><td>Places &amp; reminders</td><td>Section 18.</td></tr>
+  <tr><td>Automations</td><td>Section 19.</td></tr>
+  <tr><td rowspan="2">Money and assistant</td><td>Money</td><td>Currency and monthly budget.</td></tr>
+  <tr><td>Nodo assistant</td><td>Personality, tone, suggestions, cloud AI on/off.</td></tr>
+  <tr><td rowspan="4">Privacy and data</td><td>Security &amp; vault</td><td>PIN, biometrics, auto-lock, vault, block screenshots, recovery kit.</td></tr>
+  <tr><td>Account &amp; sync</td><td>Sign in/out, sync status, encryption passphrase, two-step verification, delete account.</td></tr>
+  <tr><td>Backup &amp; export</td><td>Encrypted backup file, restore, auto-backup, CSV, calendar and Markdown export, erase device.</td></tr>
+  <tr><td>Privacy &amp; Data Safety</td><td>What stays on the phone and what you control.</td></tr>
+  <tr><td rowspan="4">About</td><td>Diagnostics &amp; System Tools</td><td>What's new, the guided tour, home-screen widget studio, diagnostics.</td></tr>
+  <tr><td>Help &amp; Support</td><td>Answers, replay the tour, send feedback.</td></tr>
+  <tr><td>Terms &amp; Conditions</td><td>Your rights and ours.</td></tr>
+  <tr><td>About NOTtEodo</td><td>Story, credits, version.</td></tr>
+</table>
+<p class="small">In the Editorial view, Settings is a contents page with groups Backup, Appearance, Everyday (Notifications, Places &amp; reminders, Automations, Money, Assistant), Privacy and Help; the pages are the same.</p>
+
+<h2>23. Sync, backup and security</h2>
+<ul>
+  <li><b>On the phone first</b>: everything is stored encrypted on the device and works offline.</li>
+  <li><b>Sync</b>: sign in (Settings → Account &amp; sync) and your data syncs to the cloud and your other devices, end-to-end encrypted with your passphrase. If sync pauses it picks up again by itself.</li>
+  <li><b>Backups</b>: Settings → Backup &amp; export → make an encrypted backup file (keep the password safe), or restore the latest auto-backup.</li>
+  <li><b>App lock</b>: PIN and fingerprint, auto-lock after a few minutes; Security &amp; vault.</li>
+  <li><b>No scary errors</b> <span class="new">NEW</span>: if something fails (no internet, a slow server), the app shows a calm message such as "You seem to be offline…" instead of a technical error. If part of a screen breaks, that part quietly hides and the rest keeps working; a crash report goes to the admins only.</li>
+</ul>
+
+<h2>24. Home-screen widgets and shortcuts</h2>
+<ul>
+  <li>Long-press an empty spot on the phone's home screen → Widgets → NOTtEodo → drag a widget out. It updates when you add or finish tasks.</li>
+  <li>Design your own: Settings → Diagnostics &amp; System Tools (or Editorial Settings → Home-screen widgets) → <b>Widget studio</b>.</li>
+  <li>Long-press the app icon for quick capture and voice memo shortcuts. Share text or links from other apps into NOTtEodo.</li>
+</ul>
+
+<h2>25. Admin: dashboard, announcements, crashes</h2>
+<div class="where"><b>Open:</b> sign in with an admin account → Menu → <span class="path">Admin Dashboard</span> (near the bottom of the menu).</div>
+<table>
+  <tr><th style="width:26%">Tab</th><th>Use it to</th></tr>
+  <tr><td>Overview</td><td>Health at a glance; test the Supabase connection.</td></tr>
+  <tr><td>Users &amp; Sub-Admins</td><td>Manage users, invite sub-admins.</td></tr>
+  <tr><td>Cloud &amp; Network</td><td>Sync status, force a sync.</td></tr>
+  <tr><td>Database &amp; Vault</td><td>Data and storage tools.</td></tr>
+  <tr><td>AI Engine</td><td>Assistant settings and checks.</td></tr>
+  <tr><td>Alerts &amp; Logs</td><td><b>Announcements</b> <span class="new">NEW</span>: type a message and publish it; every user sees it at the top of the app straight away, and it replaces the previous one. Publish an empty message to clear it. <b>Past announcements</b> lists every one sent, with when it went live and ended; resend or delete any. Also: push a notification to devices now or at a set time, and emergency lockdown.</td></tr>
+  <tr><td>Feedback &amp; Ideas</td><td>Read what users send.</td></tr>
+  <tr><td>Screen Inspector &amp; Flows</td><td>Open any screen or dialog of the app to check it, including the tour.</td></tr>
+  <tr><td>Crashes</td><td>Every crash from any user's phone, with the technical detail. Only admins see these; you get an alert as they arrive. Users are never shown crash messages.</td></tr>
+</table>
+<p><i>Enter</i> the app from the dashboard to use it as a normal user.</p>
+
+<h2 class="break">26. Quick "where is it?" table</h2>
+<table>
+  <tr><th style="width:38%">I want to…</th><th>Go to</th></tr>
+  <tr><td>Be reminded when I reach church / gym / market</td><td>Settings → Automation → Places &amp; reminders → Add a place → Add a reminder</td></tr>
+  <tr><td>Have a habit or task ticked when I arrive somewhere</td><td>Same, choose A habit / A task and tick it off automatically</td></tr>
+  <tr><td>Hear my shopping list at the shop</td><td>Places &amp; reminders → place → Add a reminder → My shopping list → Voice</td></tr>
+  <tr><td>Turn automations on or off</td><td>Settings → Automation → Automations (or Menu → Automations)</td></tr>
+  <tr><td>Make my own "when X, do Y" rule</td><td>Automations → Your rules → Add</td></tr>
+  <tr><td>Turn notes into tasks</td><td>Notes → Ask Nodo → Make tasks from these notes, or the Tasks from notes automation</td></tr>
+  <tr><td>Replay the tour</td><td>Menu → App tour</td></tr>
+  <tr><td>Change how the app looks</td><td>Top bar view icon; Settings → Look &amp; feel</td></tr>
+  <tr><td>Change which pages are in the dock</td><td>Settings → Look &amp; feel</td></tr>
+  <tr><td>Set my monthly budget / currency</td><td>Settings → Money</td></tr>
+  <tr><td>Quiet hours, nudges</td><td>Settings → Notifications</td></tr>
+  <tr><td>Lock the app / set a PIN</td><td>Settings → Security &amp; vault</td></tr>
+  <tr><td>Back up or restore</td><td>Settings → Backup &amp; export</td></tr>
+  <tr><td>Get back something I deleted</td><td>Menu → Bin → Put back</td></tr>
+  <tr><td>Send an announcement to all users</td><td>Menu → Admin Dashboard → Alerts &amp; Logs → Announcement → Publish</td></tr>
+  <tr><td>See crash reports</td><td>Admin Dashboard → Crashes</td></tr>
+  <tr><td>Find an old task where Home no longer shows it</td><td>Tasks → Completed filter</td></tr>
+</table>
+
+<h2>27. Troubleshooting</h2>
+<table>
+  <tr><th style="width:38%">Problem</th><th>Fix</th></tr>
+  <tr><td>Place reminders do not fire with the app closed</td><td>Phone Settings → Apps → NOTtEodo → Permissions → Location → <b>Allow all the time</b>. Also allow notifications, and turn off battery restrictions for the app.</td></tr>
+  <tr><td>No voice is spoken</td><td>The phone is on silent/vibrate (voice stays quiet unless the rule says otherwise), or no voice is installed: Places → Voice → Get more voices.</td></tr>
+  <tr><td>"You seem to be offline"</td><td>Check Wi-Fi or data. Your data is safe on the phone and syncs when you are back online.</td></tr>
+  <tr><td>Announcement not showing</td><td>It appears within seconds on open apps; a dismissed announcement stays hidden on that phone. Publishing a new one shows again.</td></tr>
+  <tr><td>Something on a screen is missing</td><td>A part that failed hides itself; reopen the page. The admins already have the crash report.</td></tr>
+  <tr><td>Forgot the PIN</td><td>Tap <b>Forgot PIN?</b> on the lock screen and use the recovery kit you saved when you set the PIN.</td></tr>
+</table>
+
+<h2>28. Change log of this manual</h2>
+<table>
+  <tr><th style="width:24%">Date</th><th>Changes</th></tr>
+  <tr><td>12 Dec 2026 · Edition 1</td><td>First edition. Covers the whole app, plus: compulsory guided tour with Automation, Places and Automations chapters; Places &amp; reminders and Automations now reachable from Settings (Cards view) and the side menu; announcements for all users with admin history; friendly messages instead of errors; crash reports to admins only; autosave drafts; finished tasks leave Home after a day.</td></tr>
+</table>
+
+</body>
+</html>

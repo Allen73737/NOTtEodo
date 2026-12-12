@@ -20,6 +20,8 @@ import 'streak_flame_evolution.dart';
 import '../performance/sanctuary_motion_engine.dart';
 import 'focus_dial_modal.dart';
 import 'app_feature_walkthrough.dart';
+import '../../features/automation/presentation/automations_page.dart';
+import '../../features/places/presentation/places_page.dart';
 import 'package:notteodo/core/editorial/editorial_mode.dart';
 
 
@@ -489,6 +491,30 @@ class _AppDrawerState extends ConsumerState<AppDrawer> with TickerProviderStateM
                                           context,
                                           onNavigateModule: widget.onSelectModule,
                                         );
+                                      },
+                                    ),
+                                    _drawerActionItem(
+                                      context,
+                                      LucideIcons.mapPin,
+                                      'Places & reminders',
+                                      primaryTextColor,
+                                      accentColor,
+                                      onTap: () {
+                                        final nav = Navigator.of(context);
+                                        nav.pop();
+                                        nav.push(MaterialPageRoute(builder: (_) => const PlacesPage()));
+                                      },
+                                    ),
+                                    _drawerActionItem(
+                                      context,
+                                      LucideIcons.workflow,
+                                      'Automations',
+                                      primaryTextColor,
+                                      accentColor,
+                                      onTap: () {
+                                        final nav = Navigator.of(context);
+                                        nav.pop();
+                                        nav.push(MaterialPageRoute(builder: (_) => const AutomationsPage()));
                                       },
                                     ),
                                     _drawerItem(context, 13, LucideIcons.lock, 'Vault', primaryTextColor, accentColor, badgeText: 'AES-256'),
