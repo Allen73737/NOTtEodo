@@ -172,6 +172,8 @@ class CloudSyncService {
   Future<void> push() async {
     final cloud = SanctuarySupabaseService();
     if (!_canSync) return;
+    // The push already running picks up anything new when it finishes.
+    if (OfflineSyncQueueEngine().isProcessing) return;
     final keyring = SyncKeyring();
     if (keyring.state.value == E2eeState.unknown) await keyring.refresh();
     if (keyring.blocksPush) {
@@ -180,19 +182,23 @@ class CloudSyncService {
       return;
     }
     _setStatus(SyncPhase.syncing);
-    final snapshot = LocalStore().dumpAll();
     try {
       await OfflineSyncQueueEngine().replayQueue((m) async {
         final c = m.payload['collection'] as String?;
         if (c == null) return true;
         final localAt = _stamp('local', c) ?? DateTime.now();
-        final rows = snapshot[c] ?? const [];
+        // Read together with its time stamp: an older copy sent under a newer time would
+        // count as synced and the edit in between would never be uploaded.
+        final rows = LocalStore().dumpAll()[c] as List? ?? const [];
         await cloud.pushCollection(c, keyring.isActive ? await keyring.seal(c, rows) : rows, localAt);
         _setStamp('synced', c, localAt);
         _setBase(c, rows);
         return true;
       });
-      final failed = OfflineSyncQueueEngine().queueLength;
+      final waiting = OfflineSyncQueueEngine().pendingMutations;
+      final failed = waiting.where((m) => m.retryAttempts > 0).length;
+      // Edited while this push was running: send those next.
+      if (waiting.length > failed) _schedulePush();
       _setStatus(failed == 0 ? SyncPhase.idle : SyncPhase.error,
           message: failed == 0 ? null : '$failed collection(s) will retry.');
     } catch (e) {

@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +25,7 @@ import '../../../core/services/feedback_service.dart';
 import 'admin_crash_reports_tab.dart';
 import '../../../core/services/groq_ai_service.dart';
 import '../../../core/services/announcement_service.dart';
+import '../../../core/services/crash_alert_listener.dart';
 import '../../../core/services/local_store.dart';
 import '../../../core/services/sanctuary_supabase_service.dart';
 import '../../../core/state/app_settings.dart';
@@ -144,6 +147,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
       initialIndex: widget.initialTabIndex.clamp(0, 8),
     );
     // The Crashes tab label counts new reports, kept fresh by the live listener.
+    CrashAlertListener().start();
     AdminCrashReportsTab.fetch().then((_) {}, onError: (_) {});
     _tabController.addListener(() {
       if (mounted) setState(() {});
@@ -170,6 +174,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
 
   @override
   void dispose() {
+    unawaited(CrashAlertListener().stop());
     _tabController.dispose();
     _bannerCtrl.dispose();
     _notifTitleCtrl.dispose();

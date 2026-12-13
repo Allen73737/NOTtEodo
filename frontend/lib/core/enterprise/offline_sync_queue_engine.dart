@@ -49,8 +49,12 @@ class OfflineSyncQueueEngine {
   final List<OutboxMutation> _outbox = [];
   bool _isProcessing = false;
 
+  /// Bumped by [purgeAll], so a replay in flight does not bring purged work back.
+  int _generation = 0;
+
   List<OutboxMutation> get pendingMutations => List.unmodifiable(_outbox);
   int get queueLength => _outbox.length;
+  bool get isProcessing => _isProcessing;
 
   /// Enqueues a write mutation with deterministic idempotency key
   OutboxMutation enqueue({
@@ -81,7 +85,9 @@ class OfflineSyncQueueEngine {
     return mutation;
   }
 
-  /// Processes the outbox with an injected sync handler
+  /// Sends everything queued so far through [syncHandler]. Edits keep arriving while a
+  /// replay waits on the network, so it works on its own batch: anything enqueued
+  /// meanwhile stays in the outbox for the next replay. Failures go back in the queue.
   Future<int> replayQueue(
     Future<bool> Function(OutboxMutation mutation) syncHandler,
   ) async {
@@ -90,8 +96,12 @@ class OfflineSyncQueueEngine {
 
     int successfulCount = 0;
     final remaining = <OutboxMutation>[];
+    final generation = _generation;
+    final batch = List.of(_outbox);
+    _outbox.clear();
 
-    for (final mutation in _outbox) {
+    for (final mutation in batch) {
+      if (generation != _generation) break;
       try {
         final success = await syncHandler(mutation);
         if (success) {
@@ -108,13 +118,17 @@ class OfflineSyncQueueEngine {
       }
     }
 
-    _outbox.clear();
-    _outbox.addAll(remaining);
+    if (generation == _generation) {
+      // A newer edit to the same thing already stands in for the one that failed.
+      final queued = {for (final m in _outbox) m.idempotencyKey};
+      _outbox.insertAll(0, remaining.where((m) => !queued.contains(m.idempotencyKey)));
+    }
     _isProcessing = false;
     return successfulCount;
   }
 
   void purgeAll() {
+    _generation++;
     _outbox.clear();
   }
 }

@@ -262,8 +262,8 @@ class _NOTtEodoAppState extends ConsumerState<NOTtEodoApp>
       if (!mounted) return;
       ref.read(appSettingsProvider.notifier).setAdminSession(admin);
       LocalStore().writeBool('is_admin_session', admin);
-      // Admins hear about crashes the moment they are filed.
-      admin ? CrashAlertListener().start() : CrashAlertListener().stop();
+      // The admin dashboard starts crash alerts; they never show in the app itself.
+      if (!admin) CrashAlertListener().stop();
     }));
     ref.read(appSettingsProvider.notifier).completeOnboarding();
 

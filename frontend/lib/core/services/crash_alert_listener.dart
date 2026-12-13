@@ -2,13 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../widgets/app_toast_engine.dart';
-import 'device_notification_service.dart';
 import 'sanctuary_supabase_service.dart';
 
-/// Tells a signed-in admin about crashes the moment they are filed: a system
-/// notification on the phone and a toast in the app, from a realtime subscription to
-/// `crash_reports` (which only admins can read). Repeats of a known crash arrive as
-/// updates and stay quiet; only a new kind of crash, or a user's own report, alerts.
+/// Tells an admin about crashes while the admin dashboard is open: a toast there, from
+/// a realtime subscription to `crash_reports` (which only admins can read). The dashboard
+/// starts and stops it, so nothing about crashes ever shows in the app itself, not even
+/// to an admin using it normally. Repeats of a known crash stay quiet.
 class CrashAlertListener {
   static final CrashAlertListener _instance = CrashAlertListener._();
   factory CrashAlertListener() => _instance;
@@ -55,7 +54,6 @@ class CrashAlertListener {
       if (row['app_version'] != null) 'v${row['app_version']}',
       if (row['platform'] != null) row['platform'],
     ].join(' · ');
-    DeviceNotificationService().showSystemNotification(title: title, message: message);
     AppToastEngine().notify(title: title, message: message, type: ToastType.alert, duration: const Duration(seconds: 6));
   }
 }

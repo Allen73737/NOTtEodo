@@ -60,7 +60,7 @@ class _BentoPodState extends ConsumerState<BentoPod> with TickerProviderStateMix
   CardPeek? _peek;
 
   // The edge fills with light while the card is held, until the preview lifts.
-  late final AnimationController _charge = AnimationController(vsync: this, duration: kLongPressTimeout);
+  late final AnimationController _charge;
   Offset _heldAt = Offset.zero;
 
   void _startPeek() {
@@ -70,7 +70,10 @@ class _BentoPodState extends ConsumerState<BentoPod> with TickerProviderStateMix
     _letGo();
   }
 
+  // The finger can lift after the card is gone (dragging a note or group swaps the card
+  // out mid-press), so the press callbacks check it is still mounted.
   void _letGo() {
+    if (!mounted) return;
     if (_charge.value > 0) _charge.animateBack(0, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
   }
 
@@ -83,6 +86,7 @@ class _BentoPodState extends ConsumerState<BentoPod> with TickerProviderStateMix
   void initState() {
     super.initState();
     _ink = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+    _charge = AnimationController(vsync: this, duration: kLongPressTimeout);
   }
 
   @override
@@ -166,7 +170,7 @@ class _BentoPodState extends ConsumerState<BentoPod> with TickerProviderStateMix
     final radius = _radiusFor(widget.style);
     return Listener(
       onPointerDown: (e) {
-        if (!tappable) return;
+        if (!mounted || !tappable) return;
         _inkAt = _heldAt = e.localPosition;
         _ink.forward(from: 0);
         _charge.forward(from: 0);
