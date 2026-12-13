@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../features/automation/presentation/automations_page.dart';
+import '../../features/places/presentation/places_page.dart';
+import '../widgets/app_feature_walkthrough.dart';
 import '../motion/motion.dart';
 import '../services/sanctuary_supabase_service.dart';
 import '../state/app_settings.dart';
@@ -509,6 +512,20 @@ class EditorialDrawer extends ConsumerWidget {
             item(14, 'Bin'),
             item(11, 'Settings'),
             const SizedBox(height: 20),
+            action('Places & reminders', () {
+              final nav = Navigator.of(context);
+              close();
+              nav.push(MaterialPageRoute<void>(builder: (_) => const PlacesPage()));
+            }),
+            action('Automations', () {
+              final nav = Navigator.of(context);
+              close();
+              nav.push(MaterialPageRoute<void>(builder: (_) => const AutomationsPage()));
+            }),
+            action('App tour', () {
+              close();
+              AppFeatureWalkthroughModal.show(context);
+            }),
             action('${viewStyleName(otherViewStyle(settings.cardStyle))} view', () {
               close();
               toggleViewStyle(context, ref);

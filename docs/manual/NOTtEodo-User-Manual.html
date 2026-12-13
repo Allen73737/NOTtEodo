@@ -38,7 +38,7 @@
   <div class="kicker">Personal user manual</div>
   <h1>NOTtEodo</h1>
   <p class="sub">Every feature in the app, what it does, and exactly where to find it. Written for the app's owner; it is not shown inside the app.</p>
-  <p class="meta">Edition 1 · 12 December 2026 · App version 2.5 · Android<br>Updated with every change to the app. The newest copy is always in the GitHub repository at <b>docs/NOTtEodo-User-Manual.pdf</b>.</p>
+  <p class="meta">Edition 2 · 13 December 2026 · App version 2.5 · Android<br>Updated with every change to the app. The newest copy is always in the GitHub repository at <b>docs/NOTtEodo-User-Manual.pdf</b>.</p>
 </section>
 
 <section class="toc">
@@ -93,7 +93,7 @@
 <ol>
   <li><b>Intro pages</b> introduce the app (you can skip them with <i>Skip tour</i> at the top).</li>
   <li><b>Sign in</b> with Google or email to back up and sync, or continue without an account (everything stays on the phone).</li>
-  <li><b>Guided tour</b> <span class="new">NEW</span>: on the first visit to the app, a spotlight tour starts by itself. It walks every page and lights up each button with a short explanation, including the new <b>Automation</b>, <b>Places</b> and <b>Automations</b> chapters. This first tour <b>cannot be skipped</b>: there is no End tour button and Back does not close it. Once you reach the end it never starts by itself again, until the tour is updated with new features, when everyone sees the new version once.</li>
+  <li><b>Guided tour</b> <span class="new">NEW</span>: on the first visit to the app, a spotlight tour starts by itself. It walks every page and lights up each button with a short explanation, including the new <b>Automation</b>, <b>Places</b> and <b>Automations</b> chapters. This first tour <b>cannot be skipped</b>: there is no End tour button and Back does not close it. It waits for the welcome and streak screens to finish first. Once you reach the end it never starts by itself again, until the tour is updated with new features, when everyone sees the new version once.</li>
 </ol>
 <div class="where"><b>Replay the tour any time:</b> Menu → <span class="path">App tour</span>, or Settings → <span class="path">Diagnostics &amp; System Tools</span> → Interactive Feature Walkthrough, or Settings → Help &amp; Support. Replays can be ended early.</div>
 
@@ -162,7 +162,7 @@
   <li><b>New habit</b>: name, which days it is due, an optional reminder time (it reminds you only if not done yet).</li>
   <li><b>Today and consistency</b>: today's count plus a grid of recent weeks (darker = more done). Tap a habit to tick it.</li>
   <li><b>Streak freezes</b> protect a streak on a day off.</li>
-  <li><b>Ticks itself</b> <span class="new">NEW</span>: in Automations, a habit can tick itself (for example when you write in the journal or finish a linked task). For gym, church or class, use a <b>place check-in</b> (section 18).</li>
+  <li><b>Ticks itself</b> <span class="new">NEW</span>: in Automations, a habit can tick itself (when you write a journal entry or a note, log an expense, add a planner event, or finish 3 tasks in a day). For gym, church or class, use a <b>place check-in</b> (section 18).</li>
 </ul>
 
 <h2>9. Expenses (money)</h2>
@@ -256,7 +256,7 @@
 
 <h2>19. Automations <span class="new">NEW</span></h2>
 <div class="where"><b>Open:</b> Settings → <span class="path">Automation → Automations</span>, or Menu → <span class="path">Automations</span>. (Editorial Settings: Everyday → Automations.)</div>
-<p>Each automation has an on/off switch. Turn on what helps you; everything is off-by-choice and runs on the phone.</p>
+<p>Each automation has an on/off switch. Most are already on. Three start switched off: <b>Plan my free time</b>, <b>Evening journal prompt</b> and <b>Outfit of the day</b>. They all run on the phone.</p>
 <table>
   <tr><th style="width:30%">Automation</th><th>What it does</th></tr>
   <tr><td colspan="2"><b>Tasks</b></td></tr>
@@ -266,7 +266,7 @@
   <tr><td>Spot repeating tasks</td><td>Suggests Repeat when you add the same task in three different weeks.</td></tr>
   <tr><td>Tasks that keep slipping</td><td>A 10 am nudge for tasks moved three days in a row: break it down, time it, or drop it.</td></tr>
   <tr><td colspan="2"><b>Habits</b></td></tr>
-  <tr><td>Ticks itself (per habit)</td><td>Choose what ticks each habit automatically. For gym/church/class use a place check-in.</td></tr>
+  <tr><td>Ticks itself (per habit)</td><td>Choose what ticks each habit: a journal entry, a note, an expense, a planner event, or 3 finished tasks in a day. For gym/church/class use a place check-in.</td></tr>
   <tr><td>Weekly habit review</td><td>Sunday 6 pm: your strongest habit and the one slipping.</td></tr>
   <tr><td>Reminders at each habit's time</td><td>Always on: set a time on a habit.</td></tr>
   <tr><td colspan="2"><b>Money</b></td></tr>
@@ -331,7 +331,7 @@
 <h2>23. Sync, backup and security</h2>
 <ul>
   <li><b>On the phone first</b>: everything is stored encrypted on the device and works offline.</li>
-  <li><b>Sync</b>: sign in (Settings → Account &amp; sync) and your data syncs to the cloud and your other devices, end-to-end encrypted with your passphrase. If sync pauses it picks up again by itself.</li>
+  <li><b>Sync</b>: sign in (Settings → Account &amp; sync) and your data syncs to the cloud and your other devices. End-to-end encryption is optional: turn it on in the same page and choose a passphrase. If sync pauses it picks up again by itself.</li>
   <li><b>Backups</b>: Settings → Backup &amp; export → make an encrypted backup file (keep the password safe), or restore the latest auto-backup.</li>
   <li><b>App lock</b>: PIN and fingerprint, auto-lock after a few minutes; Security &amp; vault.</li>
   <li><b>No scary errors</b> <span class="new">NEW</span>: if something fails (no internet, a slow server), the app shows a calm message such as "You seem to be offline…" instead of a technical error. If part of a screen breaks, that part quietly hides and the rest keeps working; a crash report goes to the admins only.</li>
@@ -397,6 +397,7 @@
 <table>
   <tr><th style="width:24%">Date</th><th>Changes</th></tr>
   <tr><td>12 Dec 2026 · Edition 1</td><td>First edition. Covers the whole app, plus: compulsory guided tour with Automation, Places and Automations chapters; Places &amp; reminders and Automations now reachable from Settings (Cards view) and the side menu; announcements for all users with admin history; friendly messages instead of errors; crash reports to admins only; autosave drafts; finished tasks leave Home after a day.</td></tr>
+  <tr><td>13 Dec 2026 · Edition 2</td><td>The Editorial menu now has App tour, Places &amp; reminders and Automations too. The first tour waits for the welcome screens. Corrected which automations start switched on, what can tick a habit, and that end-to-end encryption is optional.</td></tr>
 </table>
 
 </body>

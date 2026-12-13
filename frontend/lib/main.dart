@@ -774,18 +774,24 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   StreamSubscription<Map<String, dynamic>>? _sharedContentSub;
   Timer? _tourTimer;
 
-  /// The tour version this person has finished.
-  static const _tourSeenKey = 'guided_tour_version';
-
   /// Every new person takes the tour once, and everyone takes it again when it changes.
   /// It cannot be ended early; finishing it records the version so it does not return.
   void _maybeStartTour() {
     if (!widget.autoTour) return;
-    if ((LocalStore().readInt(_tourSeenKey) ?? 0) >= AppTourScript.version) return;
-    _tourTimer = Timer(const Duration(milliseconds: 1600), () async {
-      if (!mounted || SpotlightTour.running) return;
-      final done = await SpotlightTour.start(context, AppTourScript.stops, required: true);
-      if (done) LocalStore().writeInt(_tourSeenKey, AppTourScript.version);
+    // The welcome, streak and permission screens go first. The tour closes whatever is
+    // open when it starts, so it waits until the shell has been clear twice in a row.
+    var clear = 0;
+    _tourTimer = Timer.periodic(const Duration(milliseconds: 800), (timer) {
+      if (!mounted) return timer.cancel();
+      final settings = ref.read(appSettingsProvider.notifier);
+      if (AppTourScript.seen(ref.read(appSettingsProvider).ui)) return timer.cancel();
+      final free = (ModalRoute.of(context)?.isCurrent ?? true) && !SpotlightTour.running;
+      clear = free ? clear + 1 : 0;
+      if (clear < 2) return;
+      timer.cancel();
+      unawaited(SpotlightTour.start(context, AppTourScript.stops, required: true).then((done) {
+        if (done) settings.setUi(AppTourScript.seenKey, AppTourScript.version);
+      }));
     });
   }
 

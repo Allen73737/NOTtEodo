@@ -9,6 +9,11 @@ abstract final class AppTourScript {
   /// Raise this whenever the tour changes, so everyone takes the new version once.
   static const version = 2;
 
+  /// Where the finished version is kept in the synced preferences (`AppSettings.ui`).
+  static const seenKey = 'tourSeen';
+
+  static bool seen(Map<String, dynamic> ui) => ((ui[seenKey] as num?) ?? 0) >= version;
+
   static const _welcome = 'Welcome';
   static const _frame = 'Getting around';
   static const _home = 'Home';
@@ -516,8 +521,8 @@ abstract final class AppTourScript {
       module: 11,
       target: 'settings.automation',
       title: 'Automation',
-      body: 'Places & reminders and Automations live here. They are also in the side menu under App & settings. The '
-          'next two chapters show what they do.',
+      body: 'Places & reminders and Automations live here. They are also in the side menu. The '
+          'next chapters show what they do.',
     ),
     TourStop.spot(
       chapter: _settings,

@@ -6,6 +6,7 @@ import 'package:notteodo/app/theme/app_dark_theme.dart';
 import 'package:notteodo/app/theme/app_theme.dart';
 import 'package:notteodo/core/motion/motion.dart';
 import 'package:notteodo/core/state/app_settings.dart';
+import 'package:notteodo/core/tour/app_tour_script.dart';
 import 'package:notteodo/main.dart';
 import 'package:notteodo/core/rewards/rewards_ledger.dart';
 import 'package:notteodo/core/widgets/bento_pod.dart';
@@ -143,6 +144,7 @@ void main() {
         appSettingsProvider.overrideWith((ref) => AppSettingsNotifier()
           ..completeOnboarding()
           ..setCardStyle('bento')
+          ..setUi(AppTourScript.seenKey, AppTourScript.version)
           // Already welcomed and shown today's streak, so no ceremony covers the shell.
           ..setRewards({'v': 1, 'welcomed': true, 'streakSeen': RewardsLedger.dayKey(DateTime.now())})),
       ],
@@ -164,6 +166,34 @@ void main() {
 
     final after = Theme.of(tester.element(find.byType(MainShellScreen))).brightness;
     expect(after, isNot(before));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the guided tour opens by itself for a new person and cannot be dismissed', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        appSettingsProvider.overrideWith((ref) => AppSettingsNotifier()
+          ..completeOnboarding()
+          ..setCardStyle('bento')
+          ..setRewards({'v': 1, 'welcomed': true, 'streakSeen': RewardsLedger.dayKey(DateTime.now())})),
+      ],
+      child: const NOTtEodoApp(),
+    ));
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('NOTtEodo tour'), findsOneWidget);
+    expect(find.text('End tour'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('NOTtEodo tour'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
