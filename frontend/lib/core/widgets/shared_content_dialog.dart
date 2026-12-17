@@ -7,6 +7,9 @@ import '../services/expense_intelligence_service.dart';
 import '../state/app_settings.dart';
 import 'app_toast_engine.dart';
 import '../state/sanctuary_state.dart';
+import '../places/place_search.dart';
+import '../places/places.dart';
+import '../../features/places/presentation/places_page.dart';
 
 class SharedContentDialog extends ConsumerStatefulWidget {
   final Map<String, dynamic> sharedData;
@@ -40,6 +43,18 @@ class _SharedContentDialogState extends ConsumerState<SharedContentDialog> {
     _uri = widget.sharedData['uri'] as String?;
     _uris = (widget.sharedData['uris'] as List?)?.map((e) => e.toString()).toList() ??
         (_uri != null ? [_uri] : const []);
+  }
+
+  /// A place shared from Google Maps: open the place sheet with its pin, then its page.
+  Future<void> _saveAsPlace() async {
+    final nav = Navigator.of(context);
+    final places = ref.read(savedPlacesProvider.notifier);
+    final shared = [_subject, _text].where((s) => s.trim().isNotEmpty).join('\n');
+    nav.pop();
+    final place = await showPlaceSheet(nav.context, sharedText: shared);
+    if (place == null) return;
+    places.add(place);
+    nav.push(MaterialPageRoute(builder: (_) => PlaceDetailPage(placeId: place.id)));
   }
 
   void _saveToNotes() {
@@ -305,6 +320,16 @@ class _SharedContentDialogState extends ConsumerState<SharedContentDialog> {
           const SizedBox(height: 18),
 
           // Action Options Grid
+          if (PlaceSearch.mapsLinkIn('$_subject\n$_text') != null) ...[
+            _ShareOptionTile(
+              icon: LucideIcons.mapPin,
+              title: 'Save as a place',
+              subtitle: 'For reminders and check-offs when you get there',
+              color: const Color(0xFF8E2433),
+              onTap: _saveAsPlace,
+            ),
+            const SizedBox(height: 8),
+          ],
           _ShareOptionTile(
             icon: LucideIcons.fileText,
             title: 'Save to Notes',

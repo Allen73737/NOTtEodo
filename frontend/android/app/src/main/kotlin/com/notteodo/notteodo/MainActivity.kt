@@ -971,6 +971,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        PlacesChannel.onActivityResult(this, requestCode)
         if (requestCode == SPEECH_ACTIVITY_REQ) {
             val res = pendingSpeechResult
             pendingSpeechResult = null
@@ -1030,6 +1031,7 @@ class MainActivity : FlutterFragmentActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        PlacesChannel.onPermissionResult(this, requestCode)
         if (requestCode == RECORD_AUDIO_REQ) {
             val res = pendingSpeechResult
             pendingSpeechResult = null

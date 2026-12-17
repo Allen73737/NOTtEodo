@@ -296,10 +296,31 @@ final placeVoiceProvider = StateNotifierProvider<PlaceVoiceNotifier, PlaceVoice>
 
 /// Location permission as the Places screen needs to explain it.
 class PlacePermissions {
+  /// Precise location is allowed (geofences need it).
   final bool location;
+
+  /// Only "Approximate" was allowed.
+  final bool approximate;
   final bool background;
-  const PlacePermissions({this.location = false, this.background = false});
-  bool get ready => location && background;
+
+  /// Location is switched on for the whole phone.
+  final bool locationOn;
+
+  /// How the last request was answered: granted, asked, settings (sent to the app's
+  /// settings page) or needsLocation.
+  final String how;
+
+  const PlacePermissions({this.location = false, this.approximate = false, this.background = false, this.locationOn = true, this.how = ''});
+
+  factory PlacePermissions.fromMap(Map? m) => PlacePermissions(
+        location: m?['location'] == true,
+        approximate: m?['approximate'] == true,
+        background: m?['background'] == true,
+        locationOn: m?['locationOn'] != false,
+        how: m?['how'] as String? ?? '',
+      );
+
+  bool get ready => location && background && locationOn;
 }
 
 class PlaceHit {
@@ -343,14 +364,30 @@ class PlacesBridge {
     });
   }
 
-  static Future<PlacePermissions> permissions() async {
-    final m = await _call<Map>('permissions');
-    return PlacePermissions(location: m?['location'] == true, background: m?['background'] == true);
-  }
+  static Future<PlacePermissions> permissions() async => PlacePermissions.fromMap(await _call<Map>('permissions'));
 
-  static Future<void> requestLocation() => _call('requestLocation');
-  static Future<void> requestBackground() => _call('requestBackground');
+  // Each request completes after the person answers the prompt.
+  static Future<PlacePermissions> requestLocation() async => PlacePermissions.fromMap(await _call<Map>('requestLocation'));
+  static Future<PlacePermissions> requestBackground() async => PlacePermissions.fromMap(await _call<Map>('requestBackground'));
+  static Future<PlacePermissions> turnOnLocation() async => PlacePermissions.fromMap(await _call<Map>('turnOnLocation'));
   static Future<void> openAppSettings() => _call('openAppSettings');
+
+  /// Walks every step in one go: location switched on, then precise location, then
+  /// "Allow all the time". Stops at a step the person declines, or when Android sends
+  /// them to Settings (the page refreshes when they come back).
+  static Future<PlacePermissions> enableAll() async {
+    var p = await permissions();
+    if (!p.locationOn) {
+      p = await turnOnLocation();
+      if (!p.locationOn) return p;
+    }
+    if (!p.location) {
+      p = await requestLocation();
+      if (!p.location || p.how == 'settings') return p;
+    }
+    if (!p.background) p = await requestBackground();
+    return p;
+  }
 
   static Future<({double lat, double lng, double accuracy})?> currentLocation() async {
     final m = await _call<Map>('currentLocation');

@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/editorial/editorial_kit.dart';
+import '../../../core/places/place_search.dart';
 import '../../../core/places/places.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/systems/aesthetic_audio_service.dart';
@@ -20,6 +23,10 @@ class PlacesPage extends ConsumerStatefulWidget {
 
 class _PlacesPageState extends ConsumerState<PlacesPage> with WidgetsBindingObserver {
   PlacePermissions _perm = const PlacePermissions();
+  bool _asking = false;
+
+  /// Shown after Android sent the person to Settings instead of asking in the app.
+  String? _hint;
 
   @override
   void initState() {
@@ -42,17 +49,29 @@ class _PlacesPageState extends ConsumerState<PlacesPage> with WidgetsBindingObse
 
   Future<void> _refreshPermissions() async {
     final p = await PlacesBridge.permissions();
-    if (mounted) setState(() => _perm = p);
+    if (!mounted) return;
+    setState(() {
+      _perm = p;
+      if (p.ready) _hint = null;
+    });
   }
 
+  /// One tap walks through every step Android needs: location on, precise location,
+  /// then "Allow all the time".
   Future<void> _askPermission() async {
-    if (!_perm.location) {
-      await PlacesBridge.requestLocation();
-    } else if (!_perm.background) {
-      await PlacesBridge.requestBackground();
-    }
-    await Future.delayed(const Duration(milliseconds: 600));
-    _refreshPermissions();
+    if (_asking) return;
+    setState(() => _asking = true);
+    final p = await PlacesBridge.enableAll();
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      _perm = p;
+      _hint = p.ready
+          ? null
+          : p.how == 'settings'
+              ? 'Android opened NOTtEodo’s settings. Tap Permissions › Location, choose “Allow all the time” and turn on “Use precise location”, then come back.'
+              : null;
+    });
   }
 
   @override
@@ -74,7 +93,8 @@ class _PlacesPageState extends ConsumerState<PlacesPage> with WidgetsBindingObse
         onAction: () => _addPlace(context),
         slivers: [
           SliverList.list(children: [
-            if (PlacesBridge.supported && !_perm.ready) _PermissionCard(perm: _perm, onAsk: _askPermission, onSettings: PlacesBridge.openAppSettings),
+            if (PlacesBridge.supported && !_perm.ready)
+              _PermissionCard(perm: _perm, busy: _asking, hint: _hint, onAsk: _askPermission, onSettings: PlacesBridge.openAppSettings),
             EditorialSectionLabel('Your places', count: places.length),
             if (places.isEmpty)
               const EditorialEmpty(
@@ -155,18 +175,22 @@ class _PlainScaffold extends StatelessWidget {
 
 class _PermissionCard extends StatelessWidget {
   final PlacePermissions perm;
+  final bool busy;
+  final String? hint;
   final VoidCallback onAsk;
   final VoidCallback onSettings;
-  const _PermissionCard({required this.perm, required this.onAsk, required this.onSettings});
+  const _PermissionCard({required this.perm, required this.busy, required this.hint, required this.onAsk, required this.onSettings});
 
   @override
   Widget build(BuildContext context) {
     final ed = Ed.of(context);
-    final step = !perm.location ? 'Step 1 of 2: allow location' : 'Step 2 of 2: choose “Allow all the time”';
-    final why = !perm.location
-        ? 'NOTtEodo needs your location to know when you reach a saved place.'
-        : 'So reminders work while the app is closed, Android asks you to pick “Allow all the time” on the next screen. '
-            'Your location never leaves the phone.';
+    final (String step, String why, String action) = !perm.locationOn
+        ? ('Location is switched off', 'Turn on location for the phone so NOTtEodo can tell when you reach a place.', 'Turn on location')
+        : perm.approximate
+            ? ('Precise location is off', 'Only “Approximate” is allowed, which is too rough to tell one shop from the next. Allow precise location.', 'Allow precise location')
+            : !perm.location
+                ? ('Allow location', 'NOTtEodo needs your location to know when you reach a saved place.', 'Allow location')
+                : ('One more step: “Allow all the time”', 'So reminders work while the app is closed. Android shows its location page; pick “Allow all the time”.', 'Allow all the time');
     return Container(
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.all(16),
@@ -176,10 +200,12 @@ class _PermissionCard extends StatelessWidget {
         children: [
           Text(step, style: ed.entry),
           const SizedBox(height: 6),
-          Text(why, style: ed.meta),
+          Text('$why Where you go is checked on this phone and never sent anywhere.', style: ed.meta),
+          if (hint != null) ...[const SizedBox(height: 8), Text(hint!, style: ed.meta.copyWith(color: ed.accent))],
           const SizedBox(height: 10),
           Row(children: [
-            EditorialAction(label: perm.location ? 'Allow all the time' : 'Allow location', onTap: onAsk),
+            EditorialAction(label: action, onTap: busy ? null : onAsk),
+            if (busy) ...[const SizedBox(width: 12), const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))],
             const SizedBox(width: 18),
             EditorialAction(label: 'Open settings', muted: true, onTap: onSettings),
           ]),
@@ -193,21 +219,40 @@ class _PermissionCard extends StatelessWidget {
 
 const _placeEmojis = ['📍', '🏠', '🏢', '🏋️', '⛪', '🛒', '🏪', '🏫', '🏥', '☕', '🍽️', '🌳', '🚉', '✈️', '👪', '🕌', '🛕'];
 
-/// Sheet to create or edit a place: where I am now, or an address search; then a radius.
-Future<SavedPlace?> showPlaceSheet(BuildContext context, {SavedPlace? editing}) {
+/// An emoji to suggest for a kind of place.
+String _emojiFor(String kind) {
+  final k = kind.toLowerCase();
+  for (final c in PlaceSearch.categories) {
+    if (k == c.label.toLowerCase()) return c.emoji;
+  }
+  if (k.contains('church') || k.contains('worship')) return '⛪';
+  if (k.contains('gym') || k.contains('sport')) return '🏋️';
+  if (k.contains('restaurant')) return '🍽️';
+  if (k.contains('mall') || k.contains('shop')) return '🏪';
+  if (k.contains('college') || k.contains('university')) return '🏫';
+  if (k.contains('clinic')) return '🏥';
+  if (k.contains('bus')) return '🚉';
+  return '📍';
+}
+
+/// Sheet to create or edit a place: where I am now, a search by name, places of a kind
+/// nearby, or a Google Maps link; then a radius. [sharedText] is something shared from
+/// Google Maps, opened straight away.
+Future<SavedPlace?> showPlaceSheet(BuildContext context, {SavedPlace? editing, String? sharedText}) {
   final ed = Ed.of(context);
   return showModalBottomSheet<SavedPlace>(
     context: context,
     isScrollControlled: true,
     backgroundColor: ed.paper,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (_) => _PlaceSheet(editing: editing),
+    builder: (_) => _PlaceSheet(editing: editing, sharedText: sharedText),
   );
 }
 
 class _PlaceSheet extends StatefulWidget {
   final SavedPlace? editing;
-  const _PlaceSheet({this.editing});
+  final String? sharedText;
+  const _PlaceSheet({this.editing, this.sharedText});
 
   @override
   State<_PlaceSheet> createState() => _PlaceSheetState();
@@ -216,20 +261,58 @@ class _PlaceSheet extends StatefulWidget {
 class _PlaceSheetState extends State<_PlaceSheet> {
   late final _name = TextEditingController(text: widget.editing?.name ?? '');
   final _query = TextEditingController();
+  final _search = PlaceSearch();
   late String _emoji = widget.editing?.emoji ?? '📍';
   late double? _lat = widget.editing?.lat;
   late double? _lng = widget.editing?.lng;
   late String _address = widget.editing?.address ?? '';
   late double _radius = widget.editing?.radius ?? 150;
-  List<PlaceHit> _hits = const [];
+  List<FoundPlace> _hits = const [];
+  String? _category;
   bool _busy = false;
   String? _note;
+  Timer? _typing;
+  int _seq = 0;
+
+  /// Where the person is, used to list places nearest first.
+  ({double lat, double lng})? _near;
+
+  @override
+  void initState() {
+    super.initState();
+    _locateQuietly();
+    final shared = widget.sharedText;
+    if (shared != null && shared.trim().isNotEmpty) {
+      _query.text = PlaceSearch.mapsLinkIn(shared) ?? shared.split('\n').first;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _run(sharedText: shared));
+    }
+  }
 
   @override
   void dispose() {
+    _typing?.cancel();
     _name.dispose();
     _query.dispose();
     super.dispose();
+  }
+
+  /// Uses the location only if already allowed: opening the sheet never asks.
+  Future<void> _locateQuietly() async {
+    final perm = await PlacesBridge.permissions();
+    if (!perm.location && !perm.approximate) return;
+    final loc = await PlacesBridge.currentLocation();
+    if (loc != null && mounted) setState(() => _near = (lat: loc.lat, lng: loc.lng));
+  }
+
+  /// Asks for location when needed. Returns where the person is, or null.
+  Future<({double lat, double lng, double accuracy})?> _locate() async {
+    var perm = await PlacesBridge.permissions();
+    if (!perm.locationOn) perm = await PlacesBridge.turnOnLocation();
+    if (!perm.location && !perm.approximate) perm = await PlacesBridge.requestLocation();
+    if (!perm.locationOn || (!perm.location && !perm.approximate)) return null;
+    final loc = await PlacesBridge.currentLocation();
+    if (loc != null) _near = (lat: loc.lat, lng: loc.lng);
+    return loc;
   }
 
   Future<void> _here() async {
@@ -237,17 +320,12 @@ class _PlaceSheetState extends State<_PlaceSheet> {
       _busy = true;
       _note = null;
     });
-    final perm = await PlacesBridge.permissions();
-    if (!perm.location) {
-      await PlacesBridge.requestLocation();
-      await Future.delayed(const Duration(milliseconds: 800));
-    }
-    final loc = await PlacesBridge.currentLocation();
+    final loc = await _locate();
     if (!mounted) return;
     if (loc == null) {
       setState(() {
         _busy = false;
-        _note = 'Could not get your location. Check that location is on and allowed.';
+        _note = 'Location is off or not allowed yet. Turn it on, or search for the place instead.';
       });
       return;
     }
@@ -263,20 +341,110 @@ class _PlaceSheetState extends State<_PlaceSheet> {
     });
   }
 
-  Future<void> _search() async {
+  void _onTyping(String text) {
+    _typing?.cancel();
+    final q = text.trim();
+    if (q.length < 3) return;
+    _typing = Timer(Duration(milliseconds: PlaceSearch.mapsLinkIn(q) != null ? 50 : 700), _run);
+  }
+
+  /// Searches by name, or reads a pasted Google Maps link.
+  Future<void> _run({String? sharedText}) async {
+    _typing?.cancel();
     final q = _query.text.trim();
     if (q.isEmpty) return;
+    final seq = ++_seq;
     setState(() {
       _busy = true;
       _note = null;
+      _category = null;
     });
-    final hits = await PlacesBridge.search(q);
-    if (!mounted) return;
+    final link = PlaceSearch.mapsLinkIn(q);
+    try {
+      if (link != null) {
+        final found = await _search.fromMapsLink(link, sharedText: sharedText ?? q);
+        if (!mounted || seq != _seq) return;
+        if (found == null) {
+          setState(() {
+            _busy = false;
+            _note = 'That link has no pin in it. In Google Maps, open the place itself and share it again.';
+          });
+          return;
+        }
+        _choose(found.withDistanceFrom(_near?.lat, _near?.lng), note: 'Pinned from Google Maps.');
+        return;
+      }
+      final hits = await _search.search(q, lat: _near?.lat, lng: _near?.lng);
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _busy = false;
+        _hits = hits;
+        if (hits.isEmpty) _note = 'Nothing found. Add the area or town, try “Nearby” below, or find it in Google Maps.';
+      });
+    } catch (_) {
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _busy = false;
+        _note = 'Search needs an internet connection. Try again in a moment, or use where you are now.';
+      });
+    }
+  }
+
+  Future<void> _nearby(PlaceCategory c) async {
+    final seq = ++_seq;
+    setState(() {
+      _busy = true;
+      _note = null;
+      _category = c.label;
+      _hits = const [];
+    });
+    final loc = _near == null ? await _locate() : null;
+    final ({double lat, double lng})? at = _near ?? (loc == null ? null : (lat: loc.lat, lng: loc.lng));
+    if (!mounted || seq != _seq) return;
+    if (at == null) {
+      setState(() {
+        _busy = false;
+        _note = 'To list places near you, turn on location. You can still search by name.';
+      });
+      return;
+    }
+    try {
+      final hits = await _search.nearby(c, lat: at.lat, lng: at.lng);
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _busy = false;
+        _hits = hits;
+        if (hits.isEmpty) _note = 'No ${c.label.toLowerCase()} with a name found within 4 km. Search by name, or find it in Google Maps.';
+      });
+    } catch (_) {
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _busy = false;
+        _note = 'The nearby list is busy right now. Try again in a moment, or search by name.';
+      });
+    }
+  }
+
+  void _choose(FoundPlace h, {String? note}) {
     setState(() {
       _busy = false;
-      _hits = hits;
-      if (hits.isEmpty) _note = 'Nothing found. Try adding the town or city.';
+      _lat = h.lat;
+      _lng = h.lng;
+      _address = h.address;
+      _hits = const [];
+      _category = null;
+      if (_name.text.trim().isEmpty || widget.sharedText != null) _name.text = h.name;
+      if (_emoji == '📍') _emoji = _emojiFor(h.kind);
+      _note = note;
     });
+  }
+
+  Future<void> _openGoogleMaps() async {
+    final q = _query.text.trim().isNotEmpty ? _query.text.trim() : _name.text.trim();
+    await launchUrl(PlaceSearch.googleMapsSearch(q, lat: _near?.lat, lng: _near?.lng), mode: LaunchMode.externalApplication);
+    if (mounted) {
+      setState(() => _note = 'In Google Maps, open the place, tap Share and pick NOTtEodo. Or copy its link and paste it in the search box.');
+    }
   }
 
   @override
@@ -322,26 +490,44 @@ class _PlaceSheetState extends State<_PlaceSheet> {
                 controller: _query,
                 style: ed.body,
                 textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _search(),
+                onChanged: _onTyping,
+                onSubmitted: (_) => _run(),
                 decoration: InputDecoration(
-                  hintText: 'Or search an address or place',
-                  suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: _search),
+                  hintText: 'Search a shop, gym, church or address, or paste a Google Maps link',
+                  hintMaxLines: 2,
+                  suffixIcon: IconButton(tooltip: 'Search', icon: const Icon(Icons.search), onPressed: () => _run()),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text('NEARBY', style: ed.label),
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final c in PlaceSearch.categories)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text('${c.emoji} ${c.label}'),
+                          selected: _category == c.label,
+                          onSelected: _busy ? null : (_) => _nearby(c),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               for (final h in _hits)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: Text(_emojiFor(h.kind), style: const TextStyle(fontSize: 20)),
                   title: Text(h.name, style: ed.entry),
-                  subtitle: Text(h.label, style: ed.meta),
-                  onTap: () => setState(() {
-                    _lat = h.lat;
-                    _lng = h.lng;
-                    _address = h.label;
-                    _hits = const [];
-                    if (_name.text.trim().isEmpty) _name.text = h.name;
-                    _note = null;
-                  }),
+                  subtitle: Text([h.kind, h.distanceLabel, h.address].where((s) => s.isNotEmpty).join(' · '), style: ed.meta),
+                  onTap: () => _choose(h),
                 ),
+              const SizedBox(height: 6),
+              EditorialAction(label: 'Can’t find it? Look it up in Google Maps  →', muted: true, onTap: _openGoogleMaps),
               if (_note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_note!, style: ed.meta)),
               if (_lat != null)
                 Padding(
@@ -355,6 +541,8 @@ class _PlaceSheetState extends State<_PlaceSheet> {
                 onChanged: (v) => setState(() => _radius = _sliderToRadius(v)),
               ),
               Text('Small for a building (100–200 m), large for a whole town or market area (1–5 km).', style: ed.meta),
+              const SizedBox(height: 6),
+              Text('Search uses OpenStreetMap, which sees what you type and your rough area (about 1 km).', style: ed.meta.copyWith(fontSize: 11)),
               const SizedBox(height: 18),
               Row(
                 children: [

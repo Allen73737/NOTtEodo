@@ -38,7 +38,7 @@
   <div class="kicker">Personal user manual</div>
   <h1>NOTtEodo</h1>
   <p class="sub">Every feature in the app, what it does, and exactly where to find it. Written for the app's owner; it is not shown inside the app.</p>
-  <p class="meta">Edition 3 · 14 December 2026 · App version 2.5 · Android<br>Updated with every change to the app. The newest copy is always in the GitHub repository at <b>docs/NOTtEodo-User-Manual.pdf</b>.</p>
+  <p class="meta">Edition 4 · 18 December 2026 · App version 2.5 · Android<br>Updated with every change to the app. The newest copy is always in the GitHub repository at <b>docs/NOTtEodo-User-Manual.pdf</b>.</p>
 </section>
 
 <section class="toc">
@@ -234,11 +234,19 @@
 <p>Get reminded, spoken to, and have things ticked off when you reach a place, even with the app closed. Works on the Android app.</p>
 <h3>Set up a place</h3>
 <ol>
-  <li>Tap <b>Add a place</b>.</li>
-  <li>Type a name (Gym, Church, Town market…) and search the address, or tap <b>Use where I am now</b>.</li>
+  <li>Tap <b>Add a place</b> and type a name (Gym, Church, Town market…).</li>
+  <li>Find where it is, in whichever way is easiest:
+    <ul>
+      <li><b>Search</b> by the place's own name (e.g. "St. Mary's Church Kottayam", "Lulu Hypermarket") or an address. Results show the kind of place and how far away it is.</li>
+      <li><b>Nearby</b>: tap a chip (Church, Temple, Mosque, Gym, Supermarket, Market, Shop, Pharmacy…) to list the named places of that kind within 4 km, nearest first.</li>
+      <li><b>Use where I am now</b> when you are standing there.</li>
+      <li><b>From Google Maps</b>: if it is not listed, tap <i>Can't find it? Look it up in Google Maps</i>, open the place there, tap <b>Share</b> and pick <b>NOTtEodo → Save as a place</b>. You can also paste a Google Maps link into the search box. The exact pin is used.</li>
+    </ul>
+  </li>
   <li>Set <b>How close</b>: small (100–200 m) for a building, large (1–5 km) for a whole town or market area.</li>
   <li>Tap <b>Save place</b>.</li>
 </ol>
+<p class="small">Search uses OpenStreetMap, which sees what you type and your rough area (about 1 km). Your saved places and where you go stay on the phone.</p>
 <h3>Add a reminder to the place</h3>
 <ol>
   <li>Open the place and tap <b>Add a reminder</b>.</li>
@@ -251,7 +259,13 @@
 <h3>Voice</h3>
 <p>On the Places page, <b>Voice</b> lets you pick the speaking voice, speed and pitch (<i>Hear it</i>, <i>Change voice</i>, <i>Get more voices</i>).</p>
 <h3>Permissions (important)</h3>
-<p>The first time, the app asks in two steps: allow location, then choose <b>"Allow all the time"</b>. Without "all the time", reminders only work while the app is open. Your location never leaves the phone.</p>
+<p>The Places page shows a card until everything is ready. Tap its button once and the app walks through each step in turn:</p>
+<ol>
+  <li><b>Turn on location</b> if the phone's location is off (a one-tap "Turn on" dialog).</li>
+  <li><b>Allow location</b>, choosing <b>Precise</b>. "Approximate" is too rough to tell one shop from the next, so the card asks again until precise is on.</li>
+  <li><b>Allow all the time</b>: Android opens NOTtEodo's location page; pick "Allow all the time". Without it, reminders only work while the app is open.</li>
+</ol>
+<p>If you refused before, Android stops asking and the button opens NOTtEodo's settings instead: tap <b>Permissions › Location</b>, choose <b>Allow all the time</b> and turn on <b>Use precise location</b>, then come back. Your location never leaves the phone.</p>
 <div class="tip">On silent or vibrate, sound and voice stay quiet unless the reminder is set to ring anyway. A rule pauses on its own once its task is done or the shopping list is empty. Android usually notices you arrived within about a minute.</div>
 
 <h2>19. Automations <span class="new">NEW</span></h2>
@@ -385,7 +399,7 @@
 <h2>27. Troubleshooting</h2>
 <table>
   <tr><th style="width:38%">Problem</th><th>Fix</th></tr>
-  <tr><td>Place reminders do not fire with the app closed</td><td>Phone Settings → Apps → NOTtEodo → Permissions → Location → <b>Allow all the time</b>. Also allow notifications, and turn off battery restrictions for the app.</td></tr>
+  <tr><td>Place reminders do not fire with the app closed</td><td>Phone Settings → Apps → NOTtEodo → Permissions → Location → <b>Allow all the time</b> and <b>Use precise location</b>. Also allow notifications, and turn off battery restrictions for the app.</td></tr>
   <tr><td>No voice is spoken</td><td>The phone is on silent/vibrate (voice stays quiet unless the rule says otherwise), or no voice is installed: Places → Voice → Get more voices.</td></tr>
   <tr><td>"You seem to be offline"</td><td>Check Wi-Fi or data. Your data is safe on the phone and syncs when you are back online.</td></tr>
   <tr><td>Announcement not showing</td><td>It appears within seconds on open apps; a dismissed announcement stays hidden on that phone. Publishing a new one shows again.</td></tr>
@@ -399,6 +413,7 @@
   <tr><td>12 Dec 2026 · Edition 1</td><td>First edition. Covers the whole app, plus: compulsory guided tour with Automation, Places and Automations chapters; Places &amp; reminders and Automations now reachable from Settings (Cards view) and the side menu; announcements for all users with admin history; friendly messages instead of errors; crash reports to admins only; autosave drafts; finished tasks leave Home after a day.</td></tr>
   <tr><td>13 Dec 2026 · Edition 2</td><td>The Editorial menu now has App tour, Places &amp; reminders and Automations too. The first tour waits for the welcome screens. Corrected which automations start switched on, what can tick a habit, and that end-to-end encryption is optional.</td></tr>
   <tr><td>14 Dec 2026 · Edition 3</td><td>Crash alerts now appear only inside the Admin Dashboard. Fixed the failure when ticking a habit while syncing, and the crash when dragging notes or groups.</td></tr>
+  <tr><td>18 Dec 2026 · Edition 4</td><td>Places: one button now turns on location, precise location and "Allow all the time" in turn, and opens Settings when Android stops asking. Search finds named shops, gyms, churches and other places with distance, a Nearby list by kind, and saving straight from Google Maps by sharing or pasting a link.</td></tr>
 </table>
 
 </body>
