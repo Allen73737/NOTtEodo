@@ -134,10 +134,15 @@ class DualSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Switch rows and list tiles draw their ripple on a Material; the page and card
+    // backgrounds would hide it, so each section gives them their own.
     if (EditorialMode.active) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [EditorialSectionLabel(title, count: count, actionLabel: actionLabel, onAction: onAction), ...children],
+      return Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [EditorialSectionLabel(title, count: count, actionLabel: actionLabel, onAction: onAction), ...children],
+        ),
       );
     }
     return Padding(
@@ -145,7 +150,9 @@ class DualSection extends StatelessWidget {
       child: BentoPod(
         style: PodTextureStyle.glass,
         padding: const EdgeInsets.fromLTRB(18, 14, 14, 12),
-        child: Column(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(children: [
@@ -155,6 +162,7 @@ class DualSection extends StatelessWidget {
             const SizedBox(height: 6),
             ...children,
           ],
+          ),
         ),
       ),
     );
