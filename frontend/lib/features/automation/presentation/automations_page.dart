@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/automation/automations.dart';
 import '../../../core/editorial/editorial_kit.dart';
+import '../../../core/widgets/dual_kit.dart';
 import '../../../core/places/places.dart';
 import '../../../core/state/sanctuary_state.dart';
 import '../../../core/widgets/entry_editor.dart' show noteSpaces, taskPriorities;
@@ -14,7 +15,7 @@ class AutomationsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ed = Ed.of(context);
+    final ed = Dx.of(context);
     final p = ref.watch(automationPrefsProvider);
     final n = ref.read(automationPrefsProvider.notifier);
     final habits = ref.watch(habitsProvider).where((h) => !isSampleId(h.id)).toList();
@@ -39,7 +40,7 @@ class AutomationsPage extends ConsumerWidget {
           ],
         );
 
-    Widget built(String title, String meta) => EditorialEntry(id: 'auto-built-$title', leading: '✓', leadingColor: ed.accent, title: title, meta: meta);
+    Widget built(String title, String meta) => DualEntry(id: 'auto-built-$title', leading: '✓', leadingColor: ed.accent, title: title, meta: meta);
 
     Future<void> pickMinute(int current, AutomationPrefs Function(int) change) async {
       final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60));
@@ -48,23 +49,13 @@ class AutomationsPage extends ConsumerWidget {
 
     String hm(int m) => TimeOfDay(hour: m ~/ 60, minute: m % 60).format(context);
 
-    return Scaffold(
-      backgroundColor: ed.paper,
-      body: SafeArea(
-        child: Column(children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: IconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back, color: ed.ink), onPressed: () => Navigator.of(context).maybePop()),
-          ),
-          Expanded(
-            child: EditorialPage(
-              kicker: 'Settings',
-              title: 'Automations',
-              standfirst: '$on running. They work quietly in the background and tell you what they did.',
-              slivers: [
-                SliverList.list(children: [
-                  const EditorialSectionLabel('Places'),
-                  EditorialEntry(
+    return DualPage(
+      kicker: 'Settings',
+      title: 'Automations',
+      standfirst: '$on running. They work quietly in the background and tell you what they did.',
+      children: [
+        DualSection('Places', children: [
+                  DualEntry(
                     id: 'auto-places',
                     leading: '📍',
                     title: 'Place reminders & check-ins',
@@ -75,7 +66,8 @@ class AutomationsPage extends ConsumerWidget {
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlacesPage())),
                   ),
 
-                  const EditorialSectionLabel('Tasks'),
+        ]),
+        DualSection('Tasks', children: [
                   toggle('Carry over unfinished tasks', 'Tasks left from earlier days move to today, at the same time.', p.carryOver, (v) => p.copyWith(carryOver: v)),
                   toggle('Plan my free time', 'Each morning, tasks without a date go into free half-hours between your events, most important first.', p.autoPlan,
                       (v) => p.copyWith(autoPlan: v)),
@@ -85,10 +77,11 @@ class AutomationsPage extends ConsumerWidget {
                   toggle('Tasks that keep slipping', 'A 10 am nudge for tasks moved three days in a row: break it down, time it, or drop it.', p.stuckTasks,
                       (v) => p.copyWith(stuckTasks: v)),
 
-                  const EditorialSectionLabel('Habits'),
+        ]),
+        DualSection('Habits', children: [
                   if (habits.isEmpty) Text('Add a habit to let it tick itself.', style: ed.meta),
                   for (final h in habits)
-                    EditorialEntry(
+                    DualEntry(
                       id: 'auto-habit-${h.id}',
                       leading: (p.habitTicks[h.id] ?? HabitAutoTick.none) == HabitAutoTick.none ? '○' : '✓',
                       leadingColor: ed.accent,
@@ -108,31 +101,35 @@ class AutomationsPage extends ConsumerWidget {
                   toggle('Weekly habit review', 'Sunday 6 pm: your strongest habit and the one slipping.', p.weeklyHabitReview, (v) => p.copyWith(weeklyHabitReview: v)),
                   built('Reminders at each habit’s time', 'Already on: set a time on a habit and it reminds you, only if it is not done yet.'),
 
-                  const EditorialSectionLabel('Money'),
+        ]),
+        DualSection('Money', children: [
                   toggle('Tag trip spending', 'Expenses logged during a trip’s dates are added to that trip.', p.tripTagging, (v) => p.copyWith(tripTagging: v)),
                   built('Recurring bills', 'Already on: mark an expense “every month” and it adds itself each month.'),
                   built('Budget warnings', 'Already on: set a monthly budget in Settings › Money to be warned near the limit.'),
                   built('Receipt to expense', 'Already on: scan a receipt in the expense editor to fill in amount, store and items.'),
 
-                  const EditorialSectionLabel('Notes & journal'),
+        ]),
+        DualSection('Notes & journal', children: [
                   toggle('Evening journal prompt', 'A gentle question written from your day, skipped if you already wrote.', p.journalPrompt,
                       (v) => p.copyWith(journalPrompt: v),
-                      below: EditorialAction(label: 'At ${hm(p.journalMinute)}', onTap: () => pickMinute(p.journalMinute, (m) => p.copyWith(journalMinute: m)))),
+                      below: DualAction(label: 'At ${hm(p.journalMinute)}', onTap: () => pickMinute(p.journalMinute, (m) => p.copyWith(journalMinute: m)))),
                   toggle('Weekly digest', 'Sunday 7 pm: tasks done, notes, journal entries and spending for the week.', p.weeklyDigest, (v) => p.copyWith(weeklyDigest: v)),
                   toggle('Old notes check', 'On Mondays, a note when 3+ notes have not been opened in 3 months.', p.staleNotes, (v) => p.copyWith(staleNotes: v)),
                   built('Automatic spaces', 'Already on with Smart suggestions: new notes and tasks are filed into a space.'),
 
-                  const EditorialSectionLabel('Shopping, travel, wardrobe'),
+        ]),
+        DualSection('Shopping, travel, wardrobe', children: [
                   toggle('Restock reminders', 'Things you buy regularly come back to the list when you usually run out.', p.restock, (v) => p.copyWith(restock: v)),
                   toggle('Packing lists for new trips', 'A starter list from the trip’s length and destination (beach, snow, work, trek).', p.packingLists,
                       (v) => p.copyWith(packingLists: v)),
                   toggle('Outfit of the day', 'A morning pick from your wardrobe: the outfit you have not worn for longest.', p.outfitOfDay, (v) => p.copyWith(outfitOfDay: v),
-                      below: EditorialAction(label: 'At ${hm(p.outfitMinute)}', onTap: () => pickMinute(p.outfitMinute, (m) => p.copyWith(outfitMinute: m)))),
+                      below: DualAction(label: 'At ${hm(p.outfitMinute)}', onTap: () => pickMinute(p.outfitMinute, (m) => p.copyWith(outfitMinute: m)))),
 
-                  EditorialSectionLabel('Your rules', count: p.rules.length, actionLabel: 'Add', onAction: () => showRuleSheet(context)),
+        ]),
+        DualSection('Your rules', count: p.rules.length, actionLabel: 'Add', onAction: () => showRuleSheet(context), children: [
                   if (p.rules.isEmpty) Text('Make your own: “When I add a task with ‘urgent’, set it to High priority.”', style: ed.meta),
                   for (final r in p.rules)
-                    EditorialEntry(
+                    DualEntry(
                       id: 'auto-rule-${r.id}',
                       leading: '⚡',
                       title: describeRule(r, habits),
@@ -141,16 +138,14 @@ class AutomationsPage extends ConsumerWidget {
                       onTap: () => showRuleSheet(context, editing: r),
                     ),
 
-                  const EditorialSectionLabel('Always on'),
+        ]),
+        DualSection('Always on', children: [
                   built('Bin clears itself', 'Deleted things wait 30 days in the Bin, then go for good.'),
                   built('Morning and evening notes', 'Your day’s plan in the morning and a recap at night. Times in Settings › Notifications.'),
                   built('Home-screen widget', 'Shows what is next and keeps itself up to date.'),
-                ]),
-              ],
-            ),
-          ),
+
         ]),
-      ),
+      ],
     );
   }
 }
@@ -174,7 +169,7 @@ String describeRule(AutomationRule r, List<HabitItem> habits) {
 }
 
 Future<void> showRuleSheet(BuildContext context, {AutomationRule? editing}) {
-  final ed = Ed.of(context);
+  final ed = Dx.of(context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -229,7 +224,7 @@ class _RuleSheetState extends ConsumerState<_RuleSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ed = Ed.of(context);
+    final ed = Dx.of(context);
     final habits = ref.watch(habitsProvider).where((h) => !isSampleId(h.id)).toList();
     final r = _r;
     Widget label(String t) => Padding(padding: const EdgeInsets.only(top: 18, bottom: 6), child: Text(t.toUpperCase(), style: ed.label));
@@ -299,7 +294,7 @@ class _RuleSheetState extends ConsumerState<_RuleSheet> {
               const SizedBox(height: 22),
               Row(children: [
                 if (widget.editing != null)
-                  EditorialAction(
+                  DualAction(
                     label: 'Delete',
                     muted: true,
                     onTap: () {
@@ -308,9 +303,10 @@ class _RuleSheetState extends ConsumerState<_RuleSheet> {
                     },
                   ),
                 const Spacer(),
-                EditorialAction(label: 'Cancel', muted: true, onTap: () => Navigator.pop(context)),
+                DualAction(label: 'Cancel', muted: true, onTap: () => Navigator.pop(context)),
                 const SizedBox(width: 18),
-                EditorialAction(
+                DualAction(
+                  primary: true,
                   label: 'Save',
                   onTap: () {
                     if (!_valid) return;
