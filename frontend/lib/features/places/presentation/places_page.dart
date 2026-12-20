@@ -124,7 +124,8 @@ class _PlacesPageState extends ConsumerState<PlacesPage> with WidgetsBindingObse
             Text(
               '$active ${active == 1 ? 'rule is' : 'rules are'} watching. Android checks your location in the background '
               'without draining the battery, usually within a minute of arriving. On silent or vibrate, sound and voice stay '
-              'quiet unless a rule says otherwise. Places are kept on this phone and backed up encrypted with your data.',
+              'quiet unless a rule says otherwise. If location is switched off, a notification tells you reminders are paused; '
+              'when it is back on, they restart and you get the arrival reminders for where you are. Places are kept on this phone and backed up encrypted with your data.',
               style: ed.meta,
             ),
             ]),
@@ -184,7 +185,7 @@ class _PermissionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ed = Dx.of(context);
     final (String step, String why, String action) = !perm.locationOn
-        ? ('Location is switched off', 'Turn on location for the phone so NOTtEodo can tell when you reach a place.', 'Turn on location')
+        ? ('Location is switched off', 'Reminders are paused. Android hides your position from every app while location is off, cell towers included. Turn it on and they start again by themselves.', 'Turn on location')
         : perm.approximate
             ? ('Precise location is off', 'Only “Approximate” is allowed, which is too rough to tell one shop from the next. Allow precise location.', 'Allow precise location')
             : !perm.location

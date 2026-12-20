@@ -38,7 +38,7 @@
   <div class="kicker">Personal user manual</div>
   <h1>NOTtEodo</h1>
   <p class="sub">Every feature in the app, what it does, and exactly where to find it. Written for the app's owner; it is not shown inside the app.</p>
-  <p class="meta">Edition 5 · 18 December 2026 · App version 2.5 · Android<br>Updated with every change to the app. The newest copy is always in the GitHub repository at <b>docs/NOTtEodo-User-Manual.pdf</b>.</p>
+  <p class="meta">Edition 6 · 20 December 2026 · App version 1.1.0 · Android<br>Updated with every change to the app. The newest copy is always in the GitHub repository at <b>docs/NOTtEodo-User-Manual.pdf</b>.</p>
 </section>
 
 <section class="toc">
@@ -266,6 +266,14 @@
   <li><b>Allow all the time</b>: Android opens NOTtEodo's location page; pick "Allow all the time". Without it, reminders only work while the app is open.</li>
 </ol>
 <p>If you refused before, Android stops asking and the button opens NOTtEodo's settings instead: tap <b>Permissions › Location</b>, choose <b>Allow all the time</b> and turn on <b>Use precise location</b>, then come back. Your location never leaves the phone.</p>
+<h3>When location is switched off <span class="new">NEW</span></h3>
+<p>Place reminders need the phone's location to be on. While it is off, Android hides your position from every app, including the mobile tower your SIM is connected to, so no app can tell where you are.</p>
+<ul>
+  <li>A notification, <b>Location is off · place reminders paused</b>, names the places affected. Tap <b>Turn on location</b> to open the phone's location page. It shows at most once a day while location stays off, and can be muted on its own in Android's notification settings ("Location is off").</li>
+  <li>When location is back on, reminders restart by themselves; you don't need to open the app.</li>
+  <li>If you reached a place while location was off and are still there, its arrival reminder goes off then. "When I stay" reminders start counting from that moment. "When I leave" reminders you missed are not sent late.</li>
+</ul>
+<p class="small">Android may take up to about 15 minutes to notice the switch, longer if the phone has been lying still.</p>
 <div class="tip">On silent or vibrate, sound and voice stay quiet unless the reminder is set to ring anyway. A rule pauses on its own once its task is done or the shopping list is empty. Android usually notices you arrived within about a minute.</div>
 
 <h2>19. Automations <span class="new">NEW</span></h2>
@@ -400,6 +408,7 @@
 <table>
   <tr><th style="width:38%">Problem</th><th>Fix</th></tr>
   <tr><td>Place reminders do not fire with the app closed</td><td>Phone Settings → Apps → NOTtEodo → Permissions → Location → <b>Allow all the time</b> and <b>Use precise location</b>. Also allow notifications, and turn off battery restrictions for the app.</td></tr>
+  <tr><td>Place reminders stopped <span class="new">NEW</span></td><td>Check that the phone's location is on. Reminders pause while it is off and restart by themselves.</td></tr>
   <tr><td>No voice is spoken</td><td>The phone is on silent/vibrate (voice stays quiet unless the rule says otherwise), or no voice is installed: Places → Voice → Get more voices.</td></tr>
   <tr><td>"You seem to be offline"</td><td>Check Wi-Fi or data. Your data is safe on the phone and syncs when you are back online.</td></tr>
   <tr><td>Announcement not showing</td><td>It appears within seconds on open apps; a dismissed announcement stays hidden on that phone. Publishing a new one shows again.</td></tr>
@@ -415,6 +424,7 @@
   <tr><td>14 Dec 2026 · Edition 3</td><td>Crash alerts now appear only inside the Admin Dashboard. Fixed the failure when ticking a habit while syncing, and the crash when dragging notes or groups.</td></tr>
   <tr><td>18 Dec 2026 · Edition 4</td><td>Places: one button now turns on location, precise location and "Allow all the time" in turn, and opens Settings when Android stops asking. Search finds named shops, gyms, churches and other places with distance, a Nearby list by kind, and saving straight from Google Maps by sharing or pasting a link.</td></tr>
   <tr><td>18 Dec 2026 · Edition 5</td><td>Places &amp; reminders and Automations now follow the chosen view: cards in the Cards view, clean type in the Editorial view.</td></tr>
+  <tr><td>20 Dec 2026 · Edition 6</td><td>App 1.1.0. Places: a notification when location is off and reminders are paused, automatic restart when it is back on, and arrival reminders for a place you reached in the meantime.</td></tr>
 </table>
 
 </body>

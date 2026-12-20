@@ -19,6 +19,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
                 ReminderScheduler.restoreAll(context)
                 // Geofences do not survive a reboot or an app update.
                 PlaceTriggers.registerAll(context)
+                LocationWatch.check(context)
             }
         }
     }

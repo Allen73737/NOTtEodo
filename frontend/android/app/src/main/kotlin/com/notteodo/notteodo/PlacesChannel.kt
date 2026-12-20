@@ -15,7 +15,6 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.common.api.ResolvableApiException
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationServices
@@ -50,10 +49,7 @@ object PlacesChannel {
 
     private fun has(c: Context, p: String) = ContextCompat.checkSelfPermission(c, p) == PackageManager.PERMISSION_GRANTED
 
-    private fun locationOn(c: Context): Boolean {
-        val lm = c.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager ?: return true
-        return LocationManagerCompat.isLocationEnabled(lm)
-    }
+    private fun locationOn(c: Context) = LocationWatch.locationOn(c)
 
     /**
      * Android stops showing a permission prompt once it has been refused twice, and the
@@ -213,6 +209,7 @@ object PlacesChannel {
         }
         // Re-arm on every start: geofences are dropped when location is switched off and on.
         PlaceTriggers.registerAll(activity)
+        LocationWatch.check(activity)
     }
 
     /**

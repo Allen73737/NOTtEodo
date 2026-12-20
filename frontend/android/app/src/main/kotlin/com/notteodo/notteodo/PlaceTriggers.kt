@@ -66,7 +66,9 @@ object PlaceTriggers {
         val p = prefs(context).edit().putString(KEY_RULES, rulesJson)
         if (voiceJson != null) p.putString(KEY_VOICE, voiceJson)
         p.apply()
-        return registerAll(context)
+        val count = registerAll(context)
+        LocationWatch.check(context)
+        return count
     }
 
     private fun rules(context: Context): List<JSONObject> {
@@ -75,44 +77,58 @@ object PlaceTriggers {
         return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
     }
 
+    fun enabledRules(context: Context) = rules(context).filter { it.optBoolean("enabled", true) }
+
+    fun radiusOf(r: JSONObject) = r.optDouble("radius", 150.0).toFloat().coerceAtLeast(80f)
+
     private fun rule(context: Context, id: String) = rules(context).firstOrNull { it.optString("id") == id }
 
-    /** Registers a geofence per enabled rule. Called on sync, app start and after a reboot. */
-    @SuppressLint("MissingPermission")
+    /** Registers a geofence per enabled rule. Called on sync, app start, after a reboot and when location returns. */
     fun registerAll(context: Context): Int {
         val client = LocationServices.getGeofencingClient(context)
         val pending = geofencePendingIntent(context)
         client.removeGeofences(pending)
         if (!hasForegroundLocation(context) || !hasBackgroundLocation(context)) return 0
-        val fences = rules(context).filter { it.optBoolean("enabled", true) }.take(MAX_FENCES).map { r ->
-            val transition = when (r.optString("trigger")) {
-                "leave" -> Geofence.GEOFENCE_TRANSITION_EXIT
-                "stay" -> Geofence.GEOFENCE_TRANSITION_DWELL
-                else -> Geofence.GEOFENCE_TRANSITION_ENTER
-            }
-            val b = Geofence.Builder()
-                .setRequestId(r.getString("id"))
-                .setCircularRegion(r.getDouble("lat"), r.getDouble("lng"), r.optDouble("radius", 150.0).toFloat().coerceAtLeast(80f))
-                .setExpirationDuration(Geofence.NEVER_EXPIRE)
-                .setTransitionTypes(transition)
-                .setNotificationResponsiveness(60_000)
-            if (transition == Geofence.GEOFENCE_TRANSITION_DWELL) {
-                b.setLoiteringDelay(r.optInt("dwellMinutes", 5).coerceIn(1, 120) * 60_000)
-            }
-            b.build()
-        }
-        if (fences.isEmpty()) return 0
-        val request = GeofencingRequest.Builder()
-            // Arriving is the trigger: being inside already when a rule is saved does not count.
-            .setInitialTrigger(0)
-            .addGeofences(fences)
-            .build()
+        // Arriving is the trigger: being inside already when a rule is saved does not count.
+        return addFences(context, enabledRules(context).take(MAX_FENCES), initialTrigger = 0)
+    }
+
+    /** Starts the clock now for "stay" rules at a place reached while location was off. */
+    fun startStays(context: Context, stays: List<JSONObject>) {
+        addFences(context, stays, GeofencingRequest.INITIAL_TRIGGER_DWELL)
+    }
+
+    /** Adds geofences; one with the same rule id is replaced. */
+    @SuppressLint("MissingPermission")
+    private fun addFences(context: Context, rules: List<JSONObject>, initialTrigger: Int): Int {
+        if (rules.isEmpty()) return 0
+        val request = GeofencingRequest.Builder().setInitialTrigger(initialTrigger).addGeofences(rules.map { fence(it) }).build()
         return try {
-            client.addGeofences(request, pending)
-            fences.size
+            LocationServices.getGeofencingClient(context).addGeofences(request, geofencePendingIntent(context))
+                // Also happens for a moment right after location is switched on.
+                .addOnFailureListener { LocationWatch.markDropped(context) }
+            rules.size
         } catch (_: SecurityException) {
             0
         }
+    }
+
+    private fun fence(r: JSONObject): Geofence {
+        val transition = when (r.optString("trigger")) {
+            "leave" -> Geofence.GEOFENCE_TRANSITION_EXIT
+            "stay" -> Geofence.GEOFENCE_TRANSITION_DWELL
+            else -> Geofence.GEOFENCE_TRANSITION_ENTER
+        }
+        val b = Geofence.Builder()
+            .setRequestId(r.getString("id"))
+            .setCircularRegion(r.getDouble("lat"), r.getDouble("lng"), radiusOf(r))
+            .setExpirationDuration(Geofence.NEVER_EXPIRE)
+            .setTransitionTypes(transition)
+            .setNotificationResponsiveness(60_000)
+        if (transition == Geofence.GEOFENCE_TRANSITION_DWELL) {
+            b.setLoiteringDelay(r.optInt("dwellMinutes", 5).coerceIn(1, 120) * 60_000)
+        }
+        return b.build()
     }
 
     private fun geofencePendingIntent(context: Context): PendingIntent {
@@ -152,6 +168,7 @@ object PlaceTriggers {
     fun handleTransition(context: Context, ids: List<String>, transition: String) {
         for (id in ids) {
             val r = rule(context, id) ?: continue
+            LocationWatch.onTransition(context, r, transition)
             if (!allowedNow(context, r)) continue
             prefs(context).edit().putLong("$KEY_LAST_FIRED:$id", System.currentTimeMillis()).apply()
             fire(context, r, transition)
@@ -360,10 +377,13 @@ class PlaceTriggerReceiver : BroadcastReceiver() {
             PlaceTriggers.ACTION_MARK_DONE -> {
                 PlaceTriggers.markDone(context, intent.getStringExtra("ruleId") ?: return, intent.getIntExtra("notifId", 0))
             }
+            LocationWatch.ACTION_CHECK -> checkLocation(context)
             PlaceTriggers.ACTION_GEOFENCE -> {
                 val event = GeofencingEvent.fromIntent(intent) ?: return
                 if (event.hasError()) {
-                    // Location was switched off: geofences are dropped and re-added on next start.
+                    // Usually location was switched off, which drops every geofence.
+                    LocationWatch.markDropped(context)
+                    checkLocation(context)
                     return
                 }
                 val transition = when (event.geofenceTransition) {
@@ -378,5 +398,11 @@ class PlaceTriggerReceiver : BroadcastReceiver() {
                 Handler(Looper.getMainLooper()).postDelayed({ pending.finish() }, 9_000)
             }
         }
+    }
+
+    /** Keeps the process alive until the check, which may wait for a position, is over. */
+    private fun checkLocation(context: Context) {
+        val pending = goAsync()
+        LocationWatch.check(context) { pending.finish() }
     }
 }

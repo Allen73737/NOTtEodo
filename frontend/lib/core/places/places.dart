@@ -518,6 +518,7 @@ class PlaceRuleCompiler {
 
   Map<String, dynamic> _base(PlaceRule r, SavedPlace place, ({String title, String message}) w) => {
         'id': r.id,
+        'placeId': place.id,
         'place': place.name,
         'lat': place.lat,
         'lng': place.lng,

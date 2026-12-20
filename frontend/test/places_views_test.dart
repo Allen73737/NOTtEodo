@@ -49,4 +49,12 @@ void main() {
       });
     }
   }
+
+  test('the copy of a rule Android keeps names its place by id, so catch-up after location was off can match it', () {
+    const place = SavedPlace(id: 'p1', name: 'Gym', lat: 10, lng: 76);
+    final out = PlaceRuleCompiler(places: const [place], tasks: const [], habits: const [], shopping: const [], notes: const [])
+        .compile(const PlaceRule(id: 'r1', placeId: 'p1'));
+    expect(out!['placeId'], 'p1');
+    expect(out['trigger'], 'arrive');
+  });
 }
