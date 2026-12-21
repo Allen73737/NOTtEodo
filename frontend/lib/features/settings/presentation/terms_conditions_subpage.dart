@@ -289,7 +289,7 @@ class TermsConditionsSubpage extends StatelessWidget {
           // Version & Effective Date
           Center(
             child: Text(
-              'NOTtEodo Terms • Revision 2.4.0 • Updated November 2026',
+              'NOTtEodo Terms • v1.1.0 • Updated December 2026',
               style: GoogleFonts.dmSans(
                 fontSize: 12,
                 color: subtextColor,

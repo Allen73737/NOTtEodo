@@ -116,9 +116,15 @@ class PrivacySafetySubpage extends ConsumerWidget {
       },
       {
         'icon': LucideIcons.eyeOff,
-        'title': 'Zero Tracking & Zero Advertising',
-        'desc': 'No Google Analytics, no Facebook SDKs, no behavioral profiling, and no third-party data broker code. We cannot see what you write or plan.',
+        'title': 'Zero Advertising & No Tracking SDKs',
+        'desc': 'No Google Analytics, no Facebook SDKs, no ad identifiers, and no behavioral profiling. In release builds, only scrubbed crash diagnostics (error type, stack trace, OS info, and a random install ID) are sent so we can fix bugs.',
         'color': terracotta,
+      },
+      {
+        'icon': LucideIcons.mapPin,
+        'title': 'Optional On-Device Place Reminders',
+        'desc': 'Background location is requested only if you enable Places, after an explicit in-app disclosure. Geofence checks stay on this device; place searches send query text and a ~1 km rounded area to OpenStreetMap.',
+        'color': sage,
       },
       {
         'icon': LucideIcons.lock,
@@ -239,6 +245,14 @@ class PrivacySafetySubpage extends ConsumerWidget {
                 ),
                 const Divider(height: 16),
                 _buildTelemetryRow(
+                  label: 'Crash Diagnostics',
+                  status: 'Scrubbed Technical Logs Only',
+                  isGood: true,
+                  isDark: isDark,
+                  primaryTextColor: primaryTextColor,
+                ),
+                const Divider(height: 16),
+                _buildTelemetryRow(
                   label: 'Third-Party Analytics SDKs',
                   status: 'Zero Detected (Clean)',
                   isGood: true,
@@ -260,7 +274,7 @@ class PrivacySafetySubpage extends ConsumerWidget {
 
           // Privacy Pillars
           Text(
-            'Five core privacy pillars',
+            'Six core privacy pillars',
             style: GoogleFonts.dmSans(
               fontSize: 12,
               fontWeight: FontWeight.bold,

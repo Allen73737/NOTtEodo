@@ -57,9 +57,13 @@ class _PlacesPageState extends ConsumerState<PlacesPage> with WidgetsBindingObse
   }
 
   /// One tap walks through every step Android needs: location on, precise location,
-  /// then "Allow all the time".
+  /// then "Allow all the time" — after showing a prominent disclosure first.
   Future<void> _askPermission() async {
     if (_asking) return;
+    if (!_perm.location || !_perm.background) {
+      final accepted = await _showLocationDisclosure(context, includeBackground: true);
+      if (!accepted || !mounted) return;
+    }
     setState(() => _asking = true);
     final p = await PlacesBridge.enableAll();
     if (!mounted) return;
@@ -171,6 +175,37 @@ class _PlainScaffold extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Prominent in-app disclosure required by Google Play before requesting foreground
+/// or background location permission.
+Future<bool> _showLocationDisclosure(BuildContext context, {required bool includeBackground}) async {
+  final ed = Dx.of(context);
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: ed.paper,
+      title: Text(includeBackground ? 'Allow location access' : 'Use your location', style: ed.title.copyWith(fontSize: 20)),
+      content: Text(
+        includeBackground
+            ? 'NOTtEodo collects location data to enable place-based reminders and geofenced habit/task triggers '
+                'even when the app is closed or not in use.\n\n'
+                '• Where you go is evaluated on this device using Android geofencing and is not sent to our servers.\n'
+                '• When you search for a place by name or nearby category, your search text and a rounded area '
+                '(about 1 km) are sent to OpenStreetMap (photon.komoot.io / overpass-api.de).\n'
+                '• You can disable or remove location access at any time in Android Settings.'
+            : 'NOTtEodo accesses your location while you use this screen to pin your current place and list nearby spots.\n\n'
+                '• Saved places are kept on this device.\n'
+                '• When searching nearby categories, a rounded area (about 1 km) is sent to OpenStreetMap.',
+        style: ed.body.copyWith(fontSize: 13.5, height: 1.45),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
+      ],
+    ),
+  );
+  return result == true;
 }
 
 class _PermissionCard extends StatelessWidget {
@@ -304,9 +339,14 @@ class _PlaceSheetState extends State<_PlaceSheet> {
     if (loc != null && mounted) setState(() => _near = (lat: loc.lat, lng: loc.lng));
   }
 
-  /// Asks for location when needed. Returns where the person is, or null.
+  /// Asks for location when needed (after prominent disclosure). Returns where the person is, or null.
   Future<({double lat, double lng, double accuracy})?> _locate() async {
     var perm = await PlacesBridge.permissions();
+    if (!perm.location && !perm.approximate) {
+      if (!mounted) return null;
+      final accepted = await _showLocationDisclosure(context, includeBackground: false);
+      if (!accepted || !mounted) return null;
+    }
     if (!perm.locationOn) perm = await PlacesBridge.turnOnLocation();
     if (!perm.location && !perm.approximate) perm = await PlacesBridge.requestLocation();
     if (!perm.locationOn || (!perm.location && !perm.approximate)) return null;

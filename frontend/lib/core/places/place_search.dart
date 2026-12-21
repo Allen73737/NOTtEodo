@@ -57,7 +57,7 @@ class PlaceSearch {
   PlaceSearch({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
 
-  static const _headers = {'User-Agent': 'NOTtEodo/2.5 (Android app; place search)', 'Accept': 'application/json'};
+  static const _headers = {'User-Agent': 'NOTtEodo/1.1 (Android app; place search)', 'Accept': 'application/json'};
   static const _timeout = Duration(seconds: 12);
 
   static const categories = <PlaceCategory>[
@@ -265,7 +265,7 @@ class PlaceSearch {
     for (var hop = 0; hop < 6 && parseMapsUrl(url) == null; hop++) {
       final req = http.Request('GET', Uri.parse(url))
         ..followRedirects = false
-        ..headers.addAll({'User-Agent': 'Mozilla/5.0 (Linux; Android 14) NOTtEodo/2.5'});
+        ..headers.addAll({'User-Agent': 'Mozilla/5.0 (Linux; Android 14) NOTtEodo/1.1'});
       final res = await _client.send(req).timeout(_timeout);
       final next = res.headers['location'];
       await res.stream.drain<void>();

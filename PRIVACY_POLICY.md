@@ -1,12 +1,14 @@
 # NOTtEodo Privacy Policy
 
-_Last updated: 9 November 2026_
+_Last updated: 21 December 2026_
 
 NOTtEodo is a personal notes, tasks, habits, money and journal app. This policy explains what the app stores, where, and what control you have. It is written to match how the app actually works.
 
 ## Without an account
 
-Everything you write stays on your phone. It is encrypted on the device (AES-256-GCM, with the key held in the phone's secure keystore). Nothing is sent to us. Uninstalling the app deletes it; there is no copy anywhere else.
+Everything you write stays on your phone. It is encrypted on the device (AES-256-GCM, with the key held in the phone's secure keystore). Uninstalling the app deletes your local notes and records; there is no cloud copy of them unless you sign in.
+
+If the app encounters an unexpected crash in a release build, it queues a short technical diagnostic report (error type, scrubbed error message with emails and long numbers masked, stack trace, OS version, locale, CPU core count, app version, and a random per-install identifier) and sends it to our backend (Supabase) so we can fix bugs. No notes, tasks, or personal content are included.
 
 ## With an account (optional)
 
@@ -24,22 +26,32 @@ When cloud AI is on and you ask the assistant something, your question and the i
 
 Feedback you send is stored with your account so we can reply and track fixes. Only you and the app's administrators can read it.
 
+## Location & place reminders (optional)
+
+If you choose to use **Places**, NOTtEodo asks for foreground and (optionally) background location access so Android geofencing can trigger reminders when you arrive at, leave, or stay at a saved place — even when the app is closed or not in use.
+
+- **On-device geofencing:** Your movements and geofence checks run on your phone via Android Location Services and are not sent to our servers.
+- **Place search:** When you search for a place by name or nearby category, your search words and a rounded area (about 1 km) are sent to OpenStreetMap services (`photon.komoot.io` and `overpass-api.de`).
+- **Control:** Location is never accessed unless you enable Places. You can revoke location permissions at any time in Android Settings.
+
 ## What we do not do
 
-- No advertising, no ad identifiers, no selling or sharing of data.
-- No analytics or tracking SDKs.
-- No access to your contacts, location or files, except a file or photo you choose to import.
+- No advertising, no ad identifiers, no selling or sharing of data with brokers.
+- No third-party analytics or behavioral tracking SDKs.
+- No bulk access to your contacts (`ACTION_PICK` only shares a single contact you tap) or files (only files or photos you explicitly choose to import).
 
 ## Permissions the app asks for
 
-- **Notifications and exact alarms:** to deliver the reminders you set.
-- **Microphone:** only while you record a voice note.
+- **Notifications and optional exact alarms:** to deliver the reminders and timers you set (`SCHEDULE_EXACT_ALARM`).
+- **Microphone:** only while you record a voice note or use dictation.
 - **Biometrics:** to unlock the app, if you turn that on.
-- **Internet:** for sign-in, sync and AI, only when you use them.
+- **Location (foreground and optional background):** only if you enable Places reminders and geofencing.
+- **Internet:** for optional sign-in, sync, cloud AI, media upload, place search, and crash diagnostics.
 
 ## Deleting your data
 
 - **Everything in the cloud:** Settings → Account & sync → **Delete my account**. This permanently deletes your account, all synced items, uploaded photos and voice notes, and your feedback.
+- **Requesting deletion without the app:** Open a deletion request issue at `https://github.com/Allen73737/NOTtEodo/issues` with your account email or contact details, and we will verify and remove your cloud account and associated data.
 - **Everything on the phone:** Settings → Privacy & data → erase, or uninstall the app.
 - Backups you exported yourself are files you control.
 
@@ -53,4 +65,4 @@ Data is encrypted in transit (HTTPS only) and at rest. Report security issues as
 
 ## Changes and contact
 
-We will update this page when the app's handling of data changes, and note the date above. Questions: open an issue at the project's GitHub repository, or use Settings → Send feedback in the app.
+We will update this page when the app's handling of data changes, and note the date above. Questions: open an issue at `https://github.com/Allen73737/NOTtEodo/issues`, or use Settings → Send feedback in the app.

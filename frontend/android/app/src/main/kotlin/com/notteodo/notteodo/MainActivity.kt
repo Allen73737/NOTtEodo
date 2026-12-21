@@ -496,9 +496,9 @@ class MainActivity : FlutterFragmentActivity() {
                     "requestIgnoreBatteryOptimizations" -> {
                         try {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                    data = Uri.parse("package:$packageName")
-                                }
+                                // Open system battery optimization list without requesting the restricted
+                                // REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission (Play Store policy safe).
+                                val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                                 startActivity(intent)
                                 result.success(true)
                             } else {
@@ -506,7 +506,10 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                         } catch (e: Exception) {
                             try {
-                                val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                val intent = Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", packageName, null)
+                                )
                                 startActivity(intent)
                                 result.success(true)
                             } catch (e2: Exception) {

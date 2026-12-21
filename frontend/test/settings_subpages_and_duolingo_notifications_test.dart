@@ -94,7 +94,7 @@ void main() {
 
       expect(find.text('About NOTtEodo'), findsOneWidget);
       expect(find.text('NOTtEodo'), findsOneWidget);
-      expect(find.text('v2.5.0 · Production Edition'), findsOneWidget);
+      expect(find.text('v1.1.0 · Production Edition'), findsOneWidget);
       expect(find.text('Watchmaker Focus Dial'), findsOneWidget);
       expect(find.text('Nodo AI Companion'), findsOneWidget);
       expect(find.text('Client Framework'), findsOneWidget);

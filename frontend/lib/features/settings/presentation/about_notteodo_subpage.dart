@@ -109,7 +109,7 @@ class AboutNotteodoSubpage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      'v2.5.0 · Production Edition',
+                      'v1.1.0 · Production Edition',
                       style: GoogleFonts.dmSans(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
@@ -168,7 +168,7 @@ class AboutNotteodoSubpage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // Highlights of v2.6.0
+          // Highlights of v1.1.0
           Text(
             'Key features',
             style: GoogleFonts.dmSans(

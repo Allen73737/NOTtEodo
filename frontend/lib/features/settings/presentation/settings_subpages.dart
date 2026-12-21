@@ -2191,7 +2191,7 @@ class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
                       Text(
                         _isExempt
                             ? 'NOTtEodo is allowed to run in the background for reliable alarms and exact timing.'
-                            : 'Tap below to exempt NOTtEodo from battery optimization so your timers ring on time.',
+                            : 'Tap below to open battery settings and set NOTtEodo to Unrestricted so reminders arrive on time.',
                         style: GoogleFonts.dmSans(fontSize: 12, color: widget.subtextColor),
                       ),
                     ],
@@ -2215,7 +2215,7 @@ class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
                     _checkStatus();
                   },
                   icon: const Icon(LucideIcons.power, size: 14),
-                  label: Text('Exempt Battery Saver', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
+                  label: Text('Open Battery Settings', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -3036,7 +3036,7 @@ class DiagnosticsSettingsSubpage extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text('NOTtEodo', style: GoogleFonts.bodoniModa(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 0.8, color: primaryTextColor)),
                 const SizedBox(height: 4),
-                Text('Enterprise Edition · v2.5.0', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.w600, color: terracotta)),
+                Text('Production Edition · v1.1.0', style: GoogleFonts.dmSans(fontSize: 12, fontWeight: FontWeight.w600, color: terracotta)),
                 const SizedBox(height: 8),
                 Text(
                   'Crafted with Swiss watchmaker precision. Zero-knowledge on-device privacy, in-app voice studio, ambient focus soundtracks, and clean animated HUD.',

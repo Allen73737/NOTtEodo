@@ -132,7 +132,7 @@ class SettingsScreen extends ConsumerWidget {
             _SettingsRow(icon: LucideIcons.wrench, title: 'Diagnostics & System Tools', subtitle: "What's new, the guided tour and widget studio", onTap: () => open(const DiagnosticsSettingsSubpage())),
             _SettingsRow(icon: LucideIcons.helpCircle, title: 'Help & Support', subtitle: 'Answers to common questions and how to reach us', onTap: () => open(const HelpSupportSubpage())),
             _SettingsRow(icon: LucideIcons.scale, title: 'Terms & Conditions', subtitle: 'Your rights and ours', onTap: () => open(const TermsConditionsSubpage())),
-            _SettingsRow(icon: LucideIcons.info, title: 'About NOTtEodo', subtitle: 'The story, credits and version', status: 'v2.5.0', onTap: () => open(const AboutNotteodoSubpage())),
+            _SettingsRow(icon: LucideIcons.info, title: 'About NOTtEodo', subtitle: 'The story, credits and version', status: 'v1.1.0', onTap: () => open(const AboutNotteodoSubpage())),
           ])),
         ].revealed(),
       ),
