@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NOTtEodo — 9:16 Reels Launch Film (1080×1920)</title>
+<style>
+  @font-face { font-family: 'Bodoni Moda'; src: url('../frontend/assets/google_fonts/BodoniModa-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+  @font-face { font-family: 'Bodoni Moda'; src: url('../frontend/assets/google_fonts/BodoniModa-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; }
+  @font-face { font-family: 'Bodoni Moda'; src: url('../frontend/assets/google_fonts/BodoniModa-SemiBold.ttf') format('truetype'); font-weight: 600; font-style: normal; }
+  @font-face { font-family: 'Bodoni Moda'; src: url('../frontend/assets/google_fonts/BodoniModa-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; }
+  @font-face { font-family: 'Bodoni Moda'; src: url('../frontend/assets/google_fonts/BodoniModa-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; }
+  @font-face { font-family: 'DM Sans'; src: url('../frontend/assets/google_fonts/DMSans-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+  @font-face { font-family: 'DM Sans'; src: url('../frontend/assets/google_fonts/DMSans-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; }
+  @font-face { font-family: 'DM Sans'; src: url('../frontend/assets/google_fonts/DMSans-SemiBold.ttf') format('truetype'); font-weight: 600; font-style: normal; }
+  @font-face { font-family: 'DM Sans'; src: url('../frontend/assets/google_fonts/DMSans-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; }
+  @font-face { font-family: 'Space Grotesk'; src: url('../frontend/assets/google_fonts/SpaceGrotesk-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; }
+  @font-face { font-family: 'Space Grotesk'; src: url('../frontend/assets/google_fonts/SpaceGrotesk-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; }
+
+  :root {
+    --ivory: #F7F3EE; --ink: #1A1614; --ink-soft: #6B605A;
+    --oxblood: #7A1F2B; --blush: #D0485A; --rosewood: #B5505E;
+    --linen: #F6F3ED; --muted-d: #A89C9C; --hair-l: #E2D8CF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; font-family: 'DM Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--ivory); perspective: 1800px; }
+  .scene { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: hidden; pointer-events: none; }
+  .serif { font-family: 'Bodoni Moda', serif; }
+  .grotesk { font-family: 'Space Grotesk', sans-serif; }
+  .te { font-style: italic; font-weight: 400; }
+  .mask-line { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 6px; }
+  .mask-inner { display: inline-block; }
+  .kicker { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; }
+
+  #grain {
+    position: absolute; inset: 0; z-index: 900; pointer-events: none; opacity: 0.04;
+    background-image: radial-gradient(rgba(122,31,43,0.4) 0.6px, transparent 0.6px), radial-gradient(rgba(26,22,20,0.45) 0.6px, transparent 0.6px);
+    background-size: 4px 4px, 5px 5px;
+  }
+  #vignette { position: absolute; inset: 0; z-index: 880; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 56%, rgba(0,0,0,0.28) 100%); }
+
+  #clock-hud {
+    position: absolute; top: 96px; left: 50%; transform: translateX(-50%); z-index: 850;
+    font-family: 'Space Grotesk', sans-serif; font-size: 14px; letter-spacing: 0.24em;
+    text-transform: uppercase; display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  }
+  #clock-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  .phone {
+    position: relative; border-radius: 56px; padding: 11px;
+    background: linear-gradient(145deg, #2d2625 0%, #111010 38%, #050505 72%, #2c2022 100%);
+    box-shadow: 0 38px 72px rgba(0,0,0,0.48), 0 12px 26px rgba(0,0,0,0.32), inset 0 0 0 1.5px rgba(255,255,255,0.14), inset 0 1px 0 rgba(255,255,255,0.3);
+    transform-style: preserve-3d;
+  }
+  .phone-l { box-shadow: 0 42px 80px rgba(26,22,20,0.22), 0 14px 30px rgba(122,31,43,0.12), inset 0 0 0 1.5px rgba(255,255,255,0.18), inset 0 1px 0 rgba(255,255,255,0.32); }
+  .phone-screen { position: relative; width: 100%; height: 100%; border-radius: 46px; overflow: hidden; background: #000; }
+  .phone-screen img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+  .phone-glare { position: absolute; inset: -40%; pointer-events: none; background: linear-gradient(115deg, transparent 36%, rgba(255,255,255,0.16) 49%, rgba(255,255,255,0.025) 54%, transparent 64%); }
+  .phone-cam { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #060606; box-shadow: inset 0 0 0 1.5px #222; z-index: 6; }
+
+  .chip { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 999px; font-size: 18px; font-weight: 500; letter-spacing: 0.03em; white-space: nowrap; }
+  .chip-l { background: rgba(255,255,255,0.92); border: 1px solid var(--hair-l); color: var(--ink); box-shadow: 0 12px 28px rgba(26,22,20,0.08); }
+  .chip-d { background: rgba(15,13,13,0.92); border: 1px solid rgba(208,72,90,0.38); color: var(--linen); box-shadow: 0 14px 30px rgba(0,0,0,0.65); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blush); flex-shrink: 0; }
+
+  .chaos-card {
+    position: absolute; padding: 16px 24px; border-radius: 18px; background: #FFFFFF;
+    border: 1px solid #DFD3C8; color: #292524; font-size: 20px; font-weight: 500;
+    box-shadow: 0 18px 40px rgba(26,22,20,0.11); display: flex; align-items: center; gap: 12px; white-space: nowrap;
+  }
+  .chaos-dot { width: 9px; height: 9px; border-radius: 50%; background: #7A1F2B; }
+
+  #controls { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; align-items: center; gap: 14px; padding: 12px 24px; border-radius: 999px; background: rgba(15,13,13,0.88); color: #F6F3ED; border: 1px solid rgba(208,72,90,0.45); font-size: 16px; cursor: pointer; }
+  body.rendering #controls { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ACT 0 (0.0 - 3.4s): CHAOS HOOK -> RIBBON N COLLAPSE -->
+  <section class="scene" id="act0" style="background:#F7F3EE;">
+    <div id="a0-sun" style="position:absolute;width:1100px;height:1100px;margin:-550px 0 0 -550px;border-radius:50%;background:radial-gradient(circle, rgba(122,31,43,0.16) 0%, transparent 64%);"></div>
+    <div id="chaos-wrap" style="position:absolute;inset:0;">
+      <div class="chaos-card" data-x="70"  data-y="320"  data-r="-7"><span class="chaos-dot"></span>42 unread notes</div>
+      <div class="chaos-card" data-x="620" data-y="390"  data-r="6"><span class="chaos-dot"></span>Forgot gym streak</div>
+      <div class="chaos-card" data-x="90"  data-y="610"  data-r="5"><span class="chaos-dot"></span>₹1,240 overspent</div>
+      <div class="chaos-card" data-x="600" data-y="670"  data-r="-5"><span class="chaos-dot"></span>6 apps still open</div>
+      <div class="chaos-card" data-x="75"  data-y="1190" data-r="-4"><span class="chaos-dot"></span>Where was that receipt?</div>
+      <div class="chaos-card" data-x="580" data-y="1280" data-r="7"><span class="chaos-dot"></span>3 missed reminders</div>
+      <div class="chaos-card" data-x="360" data-y="1480" data-r="-3"><span class="chaos-dot"></span>Split dinner bill?</div>
+      <div class="chaos-card" data-x="380" data-y="190"  data-r="3"><span class="chaos-dot"></span>Focus shattered</div>
+    </div>
+    <div id="a0-hook" style="position:absolute;left:50px;right:50px;top:50%;transform:translateY(-50%);text-align:center;">
+      <div class="serif" style="font-size:98px;font-weight:700;color:#1A1614;letter-spacing:-0.02em;line-height:1.06;">
+        <span class="mask-line"><span class="mask-inner" id="a0-h1">Your life,<br/><span class="te" style="color:#7A1F2B;">scattered.</span></span></span>
+      </div>
+    </div>
+    <svg id="a0-dial" viewBox="0 0 1080 1920" style="position:absolute;inset:0;width:1080px;height:1920px;">
+      <g transform="translate(540,940)">
+        <circle r="375" fill="none" stroke="#E2D8CF" stroke-width="1.4" />
+        <circle id="a0-arc" r="375" fill="none" stroke="#7A1F2B" stroke-width="2.4" stroke-dasharray="2356" stroke-dashoffset="2356" transform="rotate(-90)" />
+        <circle r="285" fill="none" stroke="#EDE6DF" stroke-width="1.2" />
+        <g id="a0-ticks"></g>
+      </g>
+    </svg>
+    <div id="a0-mono" style="position:absolute;left:50%;top:805px;width:210px;height:210px;margin:-105px 0 0 -105px;">
+      <svg viewBox="0 0 100 100" style="width:100%;height:100%;overflow:visible;">
+        <path id="n0-main" fill="none" stroke="#7A1F2B" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"
+          d="M 25.00,10.29 C 24.56,8.73 22.79,7.57 21.47,6.76 C 20.15,5.96 18.53,5.64 17.06,5.44 C 15.59,5.25 13.97,5.32 12.65,5.59 C 11.32,5.86 10.07,6.27 9.12,7.06 C 8.16,7.84 7.38,9.02 6.91,10.29 C 6.45,11.57 6.42,12.99 6.32,14.71 C 6.23,16.42 6.25,18.75 6.32,20.59 C 6.40,22.43 6.52,24.12 6.76,25.74 C 7.01,27.35 7.33,28.80 7.79,30.29 C 8.26,31.79 8.70,33.19 9.56,34.71 C 10.42,36.23 11.74,37.55 12.94,39.41 C 14.14,41.27 15.42,44.09 16.76,45.88 C 18.11,47.67 19.66,48.68 21.03,50.15 C 22.40,51.62 23.85,53.09 25.00,54.71 C 26.15,56.32 27.08,57.94 27.94,59.85 C 28.80,61.76 29.71,63.90 30.15,66.18 C 30.59,68.46 30.76,71.23 30.59,73.53 C 30.42,75.83 29.85,77.99 29.12,80.00 C 28.38,82.01 27.28,84.07 26.18,85.59 C 25.07,87.11 23.92,88.04 22.50,89.12 C 21.08,90.20 19.41,91.27 17.65,92.06 C 15.88,92.84 13.58,93.50 11.91,93.82 C 10.25,94.14 8.58,94.53 7.65,93.97 C 6.72,93.41 6.54,92.38 6.32,90.44 C 6.10,88.50 6.32,85.66 6.32,82.35 C 6.32,79.04 6.32,74.26 6.32,70.59 C 6.32,66.91 6.25,63.01 6.32,60.29 C 6.40,57.57 6.47,56.13 6.76,54.26 C 7.06,52.40 7.52,50.74 8.09,49.12 C 8.65,47.50 9.19,46.08 10.15,44.56 C 11.10,43.04 12.50,41.62 13.82,40.00 C 15.15,38.38 16.35,36.30 18.09,34.85 C 19.83,33.41 21.96,32.28 24.26,31.32 C 26.57,30.37 28.97,29.39 31.91,29.12 C 34.85,28.85 39.34,29.36 41.91,29.71 C 44.49,30.05 45.39,30.02 47.35,31.18 C 49.31,32.33 51.81,34.90 53.68,36.62 C 55.54,38.33 56.99,39.90 58.53,41.47 C 60.07,43.04 61.54,44.58 62.94,46.03 C 64.34,47.48 65.69,48.70 66.91,50.15 C 68.14,51.59 69.26,53.11 70.29,54.71 C 71.32,56.30 72.30,58.01 73.09,59.71 C 73.87,61.40 74.46,63.04 75.00,64.85 C 75.54,66.67 76.08,68.41 76.32,70.59 C 76.57,72.77 76.57,75.74 76.47,77.94 C 76.37,80.15 76.03,82.23 75.74,83.82 C 75.44,85.42 74.17,86.03 74.71,87.50 C 75.25,88.97 77.57,91.57 78.97,92.65 C 80.37,93.73 81.72,93.75 83.09,93.97 C 84.46,94.19 85.96,94.19 87.21,93.97 C 88.46,93.75 89.66,93.36 90.59,92.65 C 91.52,91.94 92.30,90.93 92.79,89.71 C 93.28,88.48 93.41,87.01 93.53,85.29 C 93.65,83.58 93.58,81.25 93.53,79.41 C 93.48,77.57 93.43,75.88 93.24,74.26 C 93.04,72.65 92.75,71.25 92.35,69.71 C 91.96,68.16 91.76,66.52 90.88,65.00 C 90.00,63.48 88.21,62.50 87.06,60.59 C 85.91,58.68 85.20,55.42 83.97,53.53 C 82.75,51.64 81.10,50.69 79.71,49.26 C 78.31,47.84 76.81,46.54 75.59,45.00 C 74.36,43.46 73.28,41.86 72.35,40.00 C 71.42,38.14 70.51,36.08 70.00,33.82 C 69.49,31.57 69.19,28.80 69.26,26.47 C 69.34,24.14 69.75,21.91 70.44,19.85 C 71.13,17.79 72.28,15.71 73.38,14.12 C 74.49,12.52 75.61,11.45 77.06,10.29 C 78.50,9.14 80.25,7.99 82.06,7.21 C 83.87,6.42 86.18,5.86 87.94,5.59 C 89.71,5.32 91.72,4.93 92.65,5.59 C 93.58,6.25 93.38,7.55 93.53,9.56 C 93.68,11.57 93.53,14.34 93.53,17.65 C 93.53,20.96 93.53,25.74 93.53,29.41 C 93.53,33.09 93.65,37.01 93.53,39.71 C 93.41,42.40 93.16,43.75 92.79,45.59 C 92.43,47.43 91.91,49.14 91.32,50.74 C 90.74,52.33 90.12,53.60 89.26,55.15 C 88.41,56.69 87.55,58.48 86.18,60.00 C 84.80,61.52 82.84,62.94 81.03,64.26 C 79.22,65.59 77.48,67.06 75.29,67.94 C 73.11,68.82 70.78,69.41 67.94,69.56 C 65.10,69.71 60.71,69.09 58.24,68.82 C 55.76,68.55 54.98,68.95 53.09,67.94 C 51.20,66.94 48.75,64.46 46.91,62.79 C 45.07,61.13 43.63,59.51 42.06,57.94 C 40.49,56.37 38.87,54.83 37.50,53.38 C 36.13,51.94 35.02,50.66 33.82,49.26 C 32.62,47.87 31.37,46.54 30.29,45.00 C 29.22,43.46 28.19,41.64 27.35,40.00 C 26.52,38.36 25.86,36.91 25.29,35.15 C 24.73,33.38 24.29,31.59 23.97,29.41 C 23.65,27.23 23.36,24.26 23.38,22.06 C 23.41,19.85 23.85,18.14 24.12,16.18 C 24.39,14.22 25.44,11.86 25.00,10.29 Z" />
+        <path id="n0-a" fill="none" stroke="#1A1614" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"
+          d="M 25.29,10.00 C 26.74,11.10 31.10,14.09 33.97,16.62 C 36.84,19.14 39.88,22.57 42.50,25.15 C 45.12,27.72 48.50,30.91 49.71,32.06" />
+        <path id="n0-b" fill="none" stroke="#1A1614" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"
+          d="M 74.71,90.00 C 73.36,88.80 69.39,85.42 66.62,82.79 C 63.85,80.17 60.81,76.74 58.09,74.26 C 55.37,71.79 51.59,69.00 50.29,67.94" />
+      </svg>
+    </div>
+    <div id="a0-title" style="position:absolute;left:0;right:0;top:980px;text-align:center;">
+      <div class="serif" style="font-size:96px;font-weight:700;color:#1A1614;letter-spacing:-0.02em;line-height:1;">NOT<span class="te" style="color:#7A1F2B;">te</span>odo</div>
+      <div style="margin-top:16px;font-size:26px;color:#6B605A;letter-spacing:0.05em;">Make space for what matters.</div>
+    </div>
+  </section>
+
+  <!-- ACT I (3.4 - 7.4s): HERO PHONE (PORTRAIT) -->
+  <section class="scene" id="act1" style="background:#F7F3EE;">
+    <div style="position:absolute;left:70px;right:70px;top:178px;text-align:center;" id="a1-copy">
+      <div class="kicker" style="color:#7A1F2B;margin-bottom:14px;">One calm sanctuary</div>
+      <h1 class="serif" style="font-size:88px;line-height:1.04;color:#1A1614;font-weight:700;letter-spacing:-0.02em;">
+        <span class="mask-line"><span class="mask-inner" id="a1-l1">Ten apps.</span></span><br/>
+        <span class="mask-line"><span class="mask-inner" id="a1-l2">Replaced by <span class="te" style="color:#7A1F2B;">one.</span></span></span>
+      </h1>
+      <div id="a1-chips" style="margin-top:26px;display:flex;justify-content:center;flex-wrap:wrap;gap:10px;">
+        <span class="chip chip-l"><span class="dot"></span>Notes</span>
+        <span class="chip chip-l"><span class="dot"></span>Tasks</span>
+        <span class="chip chip-l"><span class="dot"></span>Habits</span>
+        <span class="chip chip-l"><span class="dot"></span>Money</span>
+        <span class="chip chip-l"><span class="dot"></span>Focus</span>
+      </div>
+    </div>
+    <div style="position:absolute;left:50%;top:555px;transform:translateX(-50%);perspective:1800px;">
+      <div class="phone phone-l" id="a1-phone" style="width:492px;height:1030px;">
+        <div class="phone-cam"></div>
+        <div class="phone-screen"><img src="../assets/screenshots/06_bento_expenses_light.png" /><div class="phone-glare" id="a1-glare"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT II (7.4 - 13.4s): INK WASH -> LIVE Aa CURTAIN WIPE -> SIDE-BY-SIDE DUO -->
+  <section class="scene" id="act2" style="background:#000000;">
+    <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 52%, rgba(142,36,51,0.24) 0%, transparent 62%);"></div>
+    <div id="a2-pa" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:185px;">
+      <div class="kicker" style="color:#D0485A;margin-bottom:12px;">Tap Aa · Dual Visual Architecture</div>
+      <div class="serif" style="font-size:78px;color:#F6F3ED;font-weight:700;text-align:center;line-height:1.06;margin-bottom:46px;">
+        Same app.<br/><span class="te" style="color:#D0485A;">Two souls.</span>
+      </div>
+      <div class="phone" style="width:500px;height:1048px;">
+        <div class="phone-cam"></div>
+        <div class="phone-screen">
+          <img src="../assets/screenshots/01_home_dark.png" style="position:absolute;inset:0;" />
+          <img id="a2-bento-layer" src="../assets/screenshots/06_bento_expenses_dark.png" style="position:absolute;inset:0;" />
+          <div id="a2-curtain-line" style="position:absolute;top:0;bottom:0;width:2.5px;background:#D0485A;box-shadow:0 0 24px #D0485A;z-index:8;">
+            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:#0F0D0D;border:2px solid #D0485A;display:flex;align-items:center;justify-content:center;color:#F6F3ED;font-family:'Bodoni Moda',serif;font-style:italic;font-size:26px;box-shadow:0 0 30px rgba(208,72,90,0.7);">Aa</div>
+          </div>
+          <div class="phone-glare" id="a2-glare"></div>
+        </div>
+      </div>
+      <div style="margin-top:30px;display:flex;gap:38px;" class="grotesk">
+        <span id="a2-tag-l" style="font-size:17px;letter-spacing:0.2em;color:#F6F3ED;">← BENTO CARDS</span>
+        <span id="a2-tag-r" style="font-size:17px;letter-spacing:0.2em;color:#A89C9C;">EDITORIAL →</span>
+      </div>
+    </div>
+
+    <div id="a2-pb" style="position:absolute;inset:0;">
+      <div style="position:absolute;left:50px;right:50px;top:210px;text-align:center;">
+        <div class="kicker" style="color:#D0485A;margin-bottom:12px;">One tap transforms every screen</div>
+        <div class="serif" style="font-size:78px;color:#F6F3ED;font-weight:700;line-height:1.06;">Two views.<br/><span class="te" style="color:#D0485A;">One calm mind.</span></div>
+      </div>
+      <div id="a2-left" style="position:absolute;left:58px;top:580px;display:flex;flex-direction:column;align-items:center;">
+        <div class="phone" style="width:420px;height:880px;"><div class="phone-cam"></div><div class="phone-screen"><img src="../assets/screenshots/06_bento_expenses_dark.png" /><div class="phone-glare"></div></div></div>
+        <div class="grotesk" style="margin-top:22px;font-size:17px;letter-spacing:0.2em;color:#F6F3ED;">BENTO CARDS</div>
+      </div>
+      <div id="a2-div" style="position:absolute;left:539px;top:560px;width:2px;height:900px;background:linear-gradient(180deg, transparent, #D0485A 22%, #D0485A 78%, transparent);"></div>
+      <div id="a2-pill" style="position:absolute;left:495px;top:975px;width:90px;height:90px;border-radius:50%;background:#0F0D0D;border:2px solid #D0485A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 46px rgba(208,72,90,0.45);z-index:10;">
+        <span class="serif te" style="font-size:34px;color:#F6F3ED;">Aa</span>
+      </div>
+      <div id="a2-right" style="position:absolute;right:58px;top:580px;display:flex;flex-direction:column;align-items:center;">
+        <div class="phone" style="width:420px;height:880px;"><div class="phone-cam"></div><div class="phone-screen"><img src="../assets/screenshots/01_home_dark.png" /><div class="phone-glare"></div></div></div>
+        <div class="grotesk" style="margin-top:22px;font-size:17px;letter-spacing:0.2em;color:#A89C9C;">SWISS EDITORIAL</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT III (13.4 - 18.8s): 3D CAROUSEL ORBIT -->
+  <section class="scene" id="act3" style="background:#000000;">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 56%, rgba(142,36,51,0.22) 0%, transparent 62%);"></div>
+    <div style="position:absolute;left:50px;right:50px;top:186px;text-align:center;">
+      <div class="kicker" id="a3-kicker" style="color:#D0485A;margin-bottom:12px;">Travel &amp; Packing</div>
+      <div class="serif" style="font-size:74px;color:#F6F3ED;font-weight:700;line-height:1.06;">Travel. <span class="te" style="color:#D0485A;">Reflect.</span><br/>Collect ideas.</div>
+    </div>
+    <div style="position:absolute;left:0;right:0;top:510px;height:1050px;display:flex;align-items:flex-start;justify-content:center;perspective:1900px;padding-top:20px;">
+      <div id="a3-p1" style="position:absolute;transform-style:preserve-3d;">
+        <div class="phone" style="width:454px;height:952px;"><div class="phone-cam"></div><div class="phone-screen"><img src="../assets/screenshots/02_bento_notes_dark.png" /><div class="phone-glare"></div></div></div>
+        <div class="grotesk" style="text-align:center;margin-top:20px;font-size:16px;letter-spacing:0.22em;color:#A89C9C;">TRAVEL &amp; PACKING</div>
+      </div>
+      <div id="a3-p2" style="position:absolute;transform-style:preserve-3d;">
+        <div class="phone" style="width:454px;height:952px;"><div class="phone-cam"></div><div class="phone-screen"><img src="../assets/screenshots/03_bento_tasks_dark.png" /><div class="phone-glare"></div></div></div>
+        <div class="grotesk" style="text-align:center;margin-top:20px;font-size:16px;letter-spacing:0.22em;color:#A89C9C;">REFLECTIVE JOURNAL</div>
+      </div>
+      <div id="a3-p3" style="position:absolute;transform-style:preserve-3d;">
+        <div class="phone" style="width:454px;height:952px;"><div class="phone-cam"></div><div class="phone-screen"><img src="../assets/screenshots/04_bento_planner_dark.png" /><div class="phone-glare"></div></div></div>
+        <div class="grotesk" style="text-align:center;margin-top:20px;font-size:16px;letter-spacing:0.22em;color:#A89C9C;">PHOTO MOODBOARD</div>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:295px;text-align:center;z-index:20;">
+      <span class="chip chip-d" style="padding:14px 28px;font-size:19px;"><span class="dot"></span><span id="a3-float-txt">Itineraries &amp; Packing Lists</span></span>
+    </div>
+  </section>
+
+  <!-- ACT IV (18.8 - 24.4s): IVORY RESET — LIVING DATA -->
+  <section class="scene" id="act4" style="background:#F7F3EE;">
+    <div style="position:absolute;left:50px;right:50px;top:178px;text-align:center;">
+      <div class="kicker" style="color:#7A1F2B;margin-bottom:10px;">Habits &amp; Envelopes</div>
+      <div class="serif" style="font-size:74px;color:#1A1614;font-weight:700;line-height:1.06;">Build streaks.<br/><span class="te" style="color:#7A1F2B;">Guard every rupee.</span></div>
+    </div>
+    <!-- Metric cards side by side above phones -->
+    <div id="a4-cards" style="position:absolute;left:56px;right:56px;top:450px;display:flex;gap:24px;">
+      <div style="flex:1;background:#FFFFFF;border:1px solid #E2D8CF;border-radius:26px;padding:24px;box-shadow:0 20px 50px rgba(26,22,20,0.08);">
+        <div class="kicker" style="color:#7A1F2B;font-size:12px;">52-Week Heatmap</div>
+        <div class="serif" id="a4-streak" style="font-size:52px;color:#1A1614;margin:6px 0 4px;">0 Days</div>
+        <div style="font-size:14px;color:#6B605A;margin-bottom:14px;">Goal met · Daily momentum</div>
+        <div id="a4-hm" style="display:grid;grid-template-columns:repeat(12,1fr);gap:4px;"></div>
+      </div>
+      <div style="flex:1;background:#FFFFFF;border:1px solid #E2D8CF;border-radius:26px;padding:24px;box-shadow:0 20px 50px rgba(26,22,20,0.08);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div>
+            <div class="kicker" style="color:#7A1F2B;font-size:12px;">November</div>
+            <div class="serif" id="a4-rupee" style="font-size:46px;color:#1A1614;">₹0</div>
+          </div>
+          <svg width="64" height="64" viewBox="0 0 68 68">
+            <circle cx="34" cy="34" r="26" fill="none" stroke="#EADFD9" stroke-width="6" />
+            <circle id="a4-ring" cx="34" cy="34" r="26" fill="none" stroke="#7A1F2B" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4" transform="rotate(-90 34 34)" />
+          </svg>
+        </div>
+        <div style="font-size:13px;color:#6B605A;margin-bottom:14px;" id="a4-left-txt">₹25,000 remaining</div>
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;color:#1A1614;margin-bottom:4px;font-weight:600;"><span>Food &amp; Dining</span><span id="a4-b1t">0%</span></div>
+          <div style="height:7px;border-radius:99px;background:#EADFD9;"><div id="a4-b1" style="height:100%;width:0%;background:#7A1F2B;border-radius:99px;"></div></div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;color:#1A1614;margin-bottom:4px;font-weight:600;"><span>Transit</span><span id="a4-b2t">0%</span></div>
+          <div style="height:7px;border-radius:99px;background:#EADFD9;"><div id="a4-b2" style="height:100%;width:0%;background:#B5505E;border-radius:99px;"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;color:#1A1614;margin-bottom:4px;font-weight:600;"><span>Savings</span><span id="a4-b3t">0%</span></div>
+          <div style="height:7px;border-radius:99px;background:#EADFD9;"><div id="a4-b3" style="height:100%;width:0%;background:#1A1614;border-radius:99px;"></div></div>
+        </div>
+      </div>
+    </div>
+    <!-- Twin phones below cards -->
+    <div id="a4-l" style="position:absolute;left:76px;top:810px;">
+      <div class="phone phone-l" style="width:410px;height:858px;"><div class="phone-cam"></div><div class="phone-screen"><img src="../assets/screenshots/06_bento_expenses_light.png" /><div class="phone-glare"></div></div></div>
+    </div>
+    <div id="a4-r" style="position:absolute;right:76px;top:810px;">
+      <div class="phone phone-l" style="width:410px;height:858px;"><div class="phone-cam"></div><div class="phone-screen"><img src="../assets/screenshots/06_expenses_light.png" /><div class="phone-glare"></div></div></div>
+    </div>
+  </section>
+
+  <!-- ACT V (24.4 - 30.0s): WATCHMAKER DIAL -->
+  <section class="scene" id="act5" style="background:#000000;">
+    <svg viewBox="0 0 1080 1920" style="position:absolute;inset:0;width:1080px;height:1920px;">
+      <g transform="translate(540,1010)">
+        <circle id="a5-outer-dashed" r="468" fill="none" stroke="rgba(208,72,90,0.2)" stroke-width="1.2" stroke-dasharray="6 14" />
+        <circle r="440" fill="none" stroke="#1E1E1E" stroke-width="1.5" />
+        <circle id="a5-prog" r="440" fill="none" stroke="#D0485A" stroke-width="3.2" stroke-dasharray="2765" stroke-dashoffset="2765" transform="rotate(-90)" />
+        <circle r="402" fill="none" stroke="rgba(208,72,90,0.22)" stroke-width="1" />
+        <g id="a5-ticks"></g>
+        <line id="a5-hand" x1="0" y1="30" x2="0" y2="-415" stroke="#D0485A" stroke-width="2.6" stroke-linecap="round" />
+      </g>
+    </svg>
+    <div style="position:absolute;left:50px;right:50px;top:178px;text-align:center;">
+      <div class="kicker" style="color:#D0485A;margin-bottom:10px;">Breguet Focus Dial</div>
+      <div class="serif" style="font-size:76px;color:#F6F3ED;font-weight:700;line-height:1.06;">Time, <span class="te" style="color:#D0485A;">crafted</span><br/>with precision.</div>
+    </div>
+    <div id="a5-wrap" style="position:absolute;left:50%;top:1010px;transform:translate(-50%,-50%);">
+      <div class="phone" style="width:400px;height:838px;">
+        <div class="phone-cam"></div>
+        <div class="phone-screen">
+          <img id="a5-img-f" src="../assets/screenshots/07_focus_dial_dark.png" style="position:absolute;inset:0;" />
+          <img id="a5-img-d" src="../assets/screenshots/07_bento_dial_dark.png" style="position:absolute;inset:0;opacity:0;" />
+          <div class="phone-glare"></div>
+        </div>
+      </div>
+    </div>
+    <div id="a5-chips" style="position:absolute;left:60px;right:60px;bottom:290px;display:flex;justify-content:center;flex-wrap:wrap;gap:12px;">
+      <div class="chip chip-d" style="border-color:rgba(208,72,90,0.7);font-family:'Space Grotesk',sans-serif;" id="a5-timer-pill">⏱ 25:00</div>
+      <span class="chip chip-d"><span class="dot"></span>Deep Rain</span>
+      <span class="chip chip-d"><span class="dot"></span>Tibetan Bowl</span>
+      <span class="chip chip-d">15 · 25 · 45 · 60 · 90m</span>
+    </div>
+    <div id="a5-flash" style="position:absolute;inset:0;background:#F6F3ED;opacity:0;pointer-events:none;"></div>
+  </section>
+
+  <!-- ACT VI (30.0 - 34.4s): NODO AI + TYPING + 3D VAULT -->
+  <section class="scene" id="act6" style="background:#000000;">
+    <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 56%, rgba(208,72,90,0.24) 0%, transparent 62%);"></div>
+    <div id="a6-copy" style="position:absolute;left:56px;right:56px;top:174px;text-align:center;">
+      <div class="kicker" style="color:#D0485A;margin-bottom:10px;">Sovereign Nodo AI &amp; Vault</div>
+      <h2 class="serif" style="font-size:74px;line-height:1.05;color:#F6F3ED;font-weight:700;">Private <span class="te" style="color:#D0485A;">intelligence.</span><br/>Zero compromise.</h2>
+      <div style="margin:22px auto 0;padding:16px 24px;border-radius:16px;background:rgba(15,13,13,0.92);border:1px solid rgba(208,72,90,0.48);max-width:740px;display:flex;align-items:center;gap:12px;">
+        <span class="dot"></span>
+        <span id="a6-typed" style="font-size:20px;color:#F6F3ED;text-align:left;"></span>
+        <span id="a6-caret" style="width:2px;height:24px;background:#D0485A;display:inline-block;"></span>
+      </div>
+    </div>
+    <div style="position:absolute;left:50%;top:545px;transform:translateX(-50%);perspective:1800px;">
+      <div id="a6-3d" style="position:relative;width:430px;height:898px;transform-style:preserve-3d;">
+        <svg viewBox="0 0 474 942" style="position:absolute;left:-22px;top:-22px;width:474px;height:942px;pointer-events:none;overflow:visible;">
+          <rect id="a6-shield" x="3" y="3" width="468" height="936" rx="70" fill="none" stroke="#D0485A" stroke-width="2.8" stroke-dasharray="2760" stroke-dashoffset="2760" />
+        </svg>
+        <div class="phone" style="width:430px;height:898px;"><div class="phone-cam"></div><div class="phone-screen"><img src="../assets/screenshots/08_bento_nodo_ai_dark.png" /><div class="phone-glare" id="a6-glare"></div></div></div>
+      </div>
+    </div>
+    <div id="a6-badges" style="position:absolute;left:70px;right:70px;bottom:270px;display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div class="chip chip-d" style="border-radius:16px;padding:16px 20px;justify-content:center;"><span class="dot"></span>AES-256-GCM</div>
+      <div class="chip chip-d" style="border-radius:16px;padding:16px 20px;justify-content:center;"><span class="dot"></span>Offline-First Vault</div>
+      <div class="chip chip-d" style="border-radius:16px;padding:16px 20px;justify-content:center;"><span class="dot"></span>Zero Ads or Trackers</div>
+      <div class="chip chip-d" style="border-radius:16px;padding:16px 20px;justify-content:center;"><span class="dot"></span>Free Forever</div>
+    </div>
+  </section>
+
+  <!-- ACT VII (34.4 - 38.0s): 3 SMASH CUTS + 4-COL MONTAGE -->
+  <section class="scene" id="act7" style="background:#000000;">
+    <div id="a7-smash" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:80px;">
+      <div id="a7-smash-txt" class="serif" style="font-size:132px;font-weight:700;letter-spacing:-0.025em;text-align:center;line-height:1.05;"></div>
+    </div>
+    <div id="a7-montage" style="position:absolute;inset:0;display:none;">
+      <div style="position:absolute;inset:-180px;display:flex;gap:26px;justify-content:center;align-items:center;opacity:0.46;transform:rotate(-8deg) scale(1.06);">
+        <div id="m-c1" style="display:flex;flex-direction:column;gap:24px;">
+          <img src="../assets/screenshots/06_bento_expenses_dark.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/06_expenses_light.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/02_bento_notes_dark.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/01_home_dark.png" style="width:290px;border-radius:28px;" />
+        </div>
+        <div id="m-c2" style="display:flex;flex-direction:column;gap:24px;">
+          <img src="../assets/screenshots/06_bento_expenses_light.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/07_focus_dial_dark.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/03_bento_tasks_dark.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/05_habits_dark.png" style="width:290px;border-radius:28px;" />
+        </div>
+        <div id="m-c3" style="display:flex;flex-direction:column;gap:24px;">
+          <img src="../assets/screenshots/08_bento_nodo_ai_dark.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/04_bento_planner_dark.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/07_bento_dial_dark.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/02_notes_dark.png" style="width:290px;border-radius:28px;" />
+        </div>
+        <div id="m-c4" style="display:flex;flex-direction:column;gap:24px;">
+          <img src="../assets/screenshots/05_bento_habits_dark.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/01_home_light.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/03_tasks_dark.png" style="width:290px;border-radius:28px;" />
+          <img src="../assets/screenshots/04_plan_dark.png" style="width:290px;border-radius:28px;" />
+        </div>
+      </div>
+      <div style="position:absolute;inset:0;background:radial-gradient(circle, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.42) 56%, rgba(0,0,0,0.88) 100%);"></div>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:60px;">
+        <div id="a7-mtext" class="serif" style="font-size:108px;font-weight:700;color:#F6F3ED;text-align:center;line-height:1.05;text-shadow:0 24px 60px rgba(0,0,0,0.92);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACT VIII (38.0 - 42.0s): DAWN LOCKUP (PORTRAIT HOLD) -->
+  <section class="scene" id="act8" style="background:#000000;">
+    <div id="a8-dawn" style="position:absolute;left:50%;top:100%;width:1400px;height:900px;margin:-400px 0 0 -700px;border-radius:50%;background:radial-gradient(ellipse, rgba(142,36,51,0.34) 0%, rgba(208,72,90,0.09) 42%, transparent 72%);"></div>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 60px;">
+      <div id="a8-mark" style="width:170px;height:170px;margin-bottom:32px;">
+        <svg viewBox="0 0 100 100" style="width:100%;height:100%;overflow:visible;">
+          <path id="n8-main" fill="none" stroke="#D0485A" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"
+            d="M 25.00,10.29 C 24.56,8.73 22.79,7.57 21.47,6.76 C 20.15,5.96 18.53,5.64 17.06,5.44 C 15.59,5.25 13.97,5.32 12.65,5.59 C 11.32,5.86 10.07,6.27 9.12,7.06 C 8.16,7.84 7.38,9.02 6.91,10.29 C 6.45,11.57 6.42,12.99 6.32,14.71 C 6.23,16.42 6.25,18.75 6.32,20.59 C 6.40,22.43 6.52,24.12 6.76,25.74 C 7.01,27.35 7.33,28.80 7.79,30.29 C 8.26,31.79 8.70,33.19 9.56,34.71 C 10.42,36.23 11.74,37.55 12.94,39.41 C 14.14,41.27 15.42,44.09 16.76,45.88 C 18.11,47.67 19.66,48.68 21.03,50.15 C 22.40,51.62 23.85,53.09 25.00,54.71 C 26.15,56.32 27.08,57.94 27.94,59.85 C 28.80,61.76 29.71,63.90 30.15,66.18 C 30.59,68.46 30.76,71.23 30.59,73.53 C 30.42,75.83 29.85,77.99 29.12,80.00 C 28.38,82.01 27.28,84.07 26.18,85.59 C 25.07,87.11 23.92,88.04 22.50,89.12 C 21.08,90.20 19.41,91.27 17.65,92.06 C 15.88,92.84 13.58,93.50 11.91,93.82 C 10.25,94.14 8.58,94.53 7.65,93.97 C 6.72,93.41 6.54,92.38 6.32,90.44 C 6.10,88.50 6.32,85.66 6.32,82.35 C 6.32,79.04 6.32,74.26 6.32,70.59 C 6.32,66.91 6.25,63.01 6.32,60.29 C 6.40,57.57 6.47,56.13 6.76,54.26 C 7.06,52.40 7.52,50.74 8.09,49.12 C 8.65,47.50 9.19,46.08 10.15,44.56 C 11.10,43.04 12.50,41.62 13.82,40.00 C 15.15,38.38 16.35,36.30 18.09,34.85 C 19.83,33.41 21.96,32.28 24.26,31.32 C 26.57,30.37 28.97,29.39 31.91,29.12 C 34.85,28.85 39.34,29.36 41.91,29.71 C 44.49,30.05 45.39,30.02 47.35,31.18 C 49.31,32.33 51.81,34.90 53.68,36.62 C 55.54,38.33 56.99,39.90 58.53,41.47 C 60.07,43.04 61.54,44.58 62.94,46.03 C 64.34,47.48 65.69,48.70 66.91,50.15 C 68.14,51.59 69.26,53.11 70.29,54.71 C 71.32,56.30 72.30,58.01 73.09,59.71 C 73.87,61.40 74.46,63.04 75.00,64.85 C 75.54,66.67 76.08,68.41 76.32,70.59 C 76.57,72.77 76.57,75.74 76.47,77.94 C 76.37,80.15 76.03,82.23 75.74,83.82 C 75.44,85.42 74.17,86.03 74.71,87.50 C 75.25,88.97 77.57,91.57 78.97,92.65 C 80.37,93.73 81.72,93.75 83.09,93.97 C 84.46,94.19 85.96,94.19 87.21,93.97 C 88.46,93.75 89.66,93.36 90.59,92.65 C 91.52,91.94 92.30,90.93 92.79,89.71 C 93.28,88.48 93.41,87.01 93.53,85.29 C 93.65,83.58 93.58,81.25 93.53,79.41 C 93.48,77.57 93.43,75.88 93.24,74.26 C 93.04,72.65 92.75,71.25 92.35,69.71 C 91.96,68.16 91.76,66.52 90.88,65.00 C 90.00,63.48 88.21,62.50 87.06,60.59 C 85.91,58.68 85.20,55.42 83.97,53.53 C 82.75,51.64 81.10,50.69 79.71,49.26 C 78.31,47.84 76.81,46.54 75.59,45.00 C 74.36,43.46 73.28,41.86 72.35,40.00 C 71.42,38.14 70.51,36.08 70.00,33.82 C 69.49,31.57 69.19,28.80 69.26,26.47 C 69.34,24.14 69.75,21.91 70.44,19.85 C 71.13,17.79 72.28,15.71 73.38,14.12 C 74.49,12.52 75.61,11.45 77.06,10.29 C 78.50,9.14 80.25,7.99 82.06,7.21 C 83.87,6.42 86.18,5.86 87.94,5.59 C 89.71,5.32 91.72,4.93 92.65,5.59 C 93.58,6.25 93.38,7.55 93.53,9.56 C 93.68,11.57 93.53,14.34 93.53,17.65 C 93.53,20.96 93.53,25.74 93.53,29.41 C 93.53,33.09 93.65,37.01 93.53,39.71 C 93.41,42.40 93.16,43.75 92.79,45.59 C 92.43,47.43 91.91,49.14 91.32,50.74 C 90.74,52.33 90.12,53.60 89.26,55.15 C 88.41,56.69 87.55,58.48 86.18,60.00 C 84.80,61.52 82.84,62.94 81.03,64.26 C 79.22,65.59 77.48,67.06 75.29,67.94 C 73.11,68.82 70.78,69.41 67.94,69.56 C 65.10,69.71 60.71,69.09 58.24,68.82 C 55.76,68.55 54.98,68.95 53.09,67.94 C 51.20,66.94 48.75,64.46 46.91,62.79 C 45.07,61.13 43.63,59.51 42.06,57.94 C 40.49,56.37 38.87,54.83 37.50,53.38 C 36.13,51.94 35.02,50.66 33.82,49.26 C 32.62,47.87 31.37,46.54 30.29,45.00 C 29.22,43.46 28.19,41.64 27.35,40.00 C 26.52,38.36 25.86,36.91 25.29,35.15 C 24.73,33.38 24.29,31.59 23.97,29.41 C 23.65,27.23 23.36,24.26 23.38,22.06 C 23.41,19.85 23.85,18.14 24.12,16.18 C 24.39,14.22 25.44,11.86 25.00,10.29 Z" />
+          <path fill="none" stroke="#F6F3ED" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"
+            d="M 25.29,10.00 C 26.74,11.10 31.10,14.09 33.97,16.62 C 36.84,19.14 39.88,22.57 42.50,25.15 C 45.12,27.72 48.50,30.91 49.71,32.06" />
+          <path fill="none" stroke="#F6F3ED" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"
+            d="M 74.71,90.00 C 73.36,88.80 69.39,85.42 66.62,82.79 C 63.85,80.17 60.81,76.74 58.09,74.26 C 55.37,71.79 51.59,69.00 50.29,67.94" />
+        </svg>
+      </div>
+      <div id="a8-wm" class="serif" style="font-size:136px;font-weight:700;color:#F6F3ED;letter-spacing:-0.025em;line-height:1;">NOT<span class="te" style="color:#D0485A;">te</span>odo</div>
+      <div id="a8-tag" style="margin-top:22px;font-size:30px;color:#A89C9C;letter-spacing:0.05em;">Make space for what matters.</div>
+      <div id="a8-rule" style="width:136px;height:2px;background:#8E2433;margin:36px 0 28px;"></div>
+      <div id="a8-meta" class="grotesk" style="font-size:17px;letter-spacing:0.2em;text-transform:uppercase;color:#F6F3ED;text-align:center;line-height:1.8;">Free Forever · Android<br/>No Ads · Open Source</div>
+      <div id="a8-url" style="margin-top:18px;font-size:20px;color:#D0485A;letter-spacing:0.06em;">github.com/Allen73737/NOTtEodo</div>
+    </div>
+  </section>
+
+  <div id="clock-hud"><span id="clock-dot"></span><span id="clock-text">06:00 · DAWN</span></div>
+  <div id="vignette"></div>
+  <div id="grain"></div>
+</div>
+
+<div id="controls" onclick="togglePlay()"><span id="play-label">▶ Play 9:16 Reels</span><span id="time-label">0.0 / 42.0s</span></div>
+
+<script>
+const TOTAL = 42.0;
+
+(function init() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const g0 = document.getElementById('a0-ticks');
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2, maj = i % 4 === 0, r1 = maj ? 348 : 360, r2 = 371;
+    const l = document.createElementNS(ns, 'line');
+    l.setAttribute('x1', (Math.sin(a) * r1).toFixed(1)); l.setAttribute('y1', (-Math.cos(a) * r1).toFixed(1));
+    l.setAttribute('x2', (Math.sin(a) * r2).toFixed(1)); l.setAttribute('y2', (-Math.cos(a) * r2).toFixed(1));
+    l.setAttribute('stroke', maj ? '#7A1F2B' : '#C8BCB2'); l.setAttribute('stroke-width', maj ? '2.2' : '1.1');
+    g0.appendChild(l);
+  }
+  const g5 = document.getElementById('a5-ticks');
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2, maj = i % 5 === 0, r1 = maj ? 406 : 420, r2 = 434;
+    const l = document.createElementNS(ns, 'line');
+    l.setAttribute('x1', (Math.sin(a) * r1).toFixed(1)); l.setAttribute('y1', (-Math.cos(a) * r1).toFixed(1));
+    l.setAttribute('x2', (Math.sin(a) * r2).toFixed(1)); l.setAttribute('y2', (-Math.cos(a) * r2).toFixed(1));
+    l.setAttribute('stroke', maj ? '#D0485A' : '#3B3032'); l.setAttribute('stroke-width', maj ? '2.4' : '1.2');
+    g5.appendChild(l);
+  }
+  const hm = document.getElementById('a4-hm');
+  const pat = [0,1,2,3,2,3,4,3,2,4,4,3, 1,2,3,4,4,2,3,4,3,4,4,4, 2,3,4,4,3,4,4,4,4,3,4,4, 3,4,3,4,4,4,4,4,4,4,4,4, 4,4,4,3,4,4,4,4,4,4,4,4];
+  pat.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.dataset.lvl = String(v); d.dataset.col = String(i % 12); d.dataset.row = String(Math.floor(i / 12));
+    d.style.cssText = 'aspect-ratio:1;border-radius:4px;background:#EFE8E1;';
+    hm.appendChild(d);
+  });
+})();
+
+const n0M = document.getElementById('n0-main'), n0A = document.getElementById('n0-a'), n0B = document.getElementById('n0-b');
+const l0M = n0M.getTotalLength(), l0A = n0A.getTotalLength(), l0B = n0B.getTotalLength();
+n0M.style.strokeDasharray = l0M; n0A.style.strokeDasharray = l0A; n0B.style.strokeDasharray = l0B;
+const n8M = document.getElementById('n8-main'), l8M = n8M.getTotalLength(); n8M.style.strokeDasharray = l8M;
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const seg = (t, t0, t1) => clamp((t - t0) / Math.max(1e-5, t1 - t0));
+const eOut = p => 1 - Math.pow(1 - p, 3);
+const eOutQ = p => 1 - Math.pow(1 - p, 5);
+const eInOut = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const eIn = p => p * p * p;
+const ePeek = p => 1 + 2.15 * Math.pow(p - 1, 3) + 1.15 * Math.pow(p - 1, 2);
+const lerp = (a, b, p) => a + (b - a) * p;
+const show = (id, vis, z) => { const el = document.getElementById(id); el.style.display = vis ? 'block' : 'none'; if (z !== undefined) el.style.zIndex = String(z); };
+
+const chaosCards = Array.from(document.querySelectorAll('#chaos-wrap .chaos-card'));
+const a1Chips = Array.from(document.querySelectorAll('#a1-chips .chip'));
+const a4Cells = Array.from(document.querySelectorAll('#a4-hm > div'));
+const a6Badges = Array.from(document.querySelectorAll('#a6-badges > div'));
+const shades = ['#EFE8E1', '#E2C4C8', '#C68A93', '#A14654', '#7A1F2B'];
+const promptStr = 'Summarize my week and plan tomorrow…';
+
+function render(t) {
+  t = clamp(t, 0, TOTAL);
+  const gStep = Math.floor(t * 7.5);
+  document.getElementById('grain').style.backgroundPosition = `${(gStep * 13) % 29}px ${(gStep * 7) % 23}px, ${(gStep * 19) % 31}px ${(gStep * 11) % 27}px`;
+
+  const hud = document.getElementById('clock-hud'), ct = document.getElementById('clock-text'), cd = document.getElementById('clock-dot');
+  const lightBg = (t < 7.4) || (t >= 18.8 && t < 24.4);
+  hud.style.color = lightBg ? '#6B605A' : '#A89C9C';
+  cd.style.background = lightBg ? '#7A1F2B' : '#D0485A';
+  hud.style.opacity = t < 0.25 ? eOut(seg(t, 0, 0.25)) : (t >= 34.2 ? 1 - eOut(seg(t, 34.2, 34.4)) : 1);
+  if (t < 3.4) ct.textContent = '06:00 · DAWN';
+  else if (t < 7.4) ct.textContent = '07:30 · MORNING';
+  else if (t < 13.4) ct.textContent = '09:00 · DUAL VIEW';
+  else if (t < 18.8) ct.textContent = '10:30 · DAILY FLOW';
+  else if (t < 24.4) ct.textContent = '13:00 · MOMENTUM';
+  else if (t < 30.0) ct.textContent = '18:30 · DEEP FOCUS';
+  else ct.textContent = '22:00 · PRIVACY & AI';
+
+  // ACT 0
+  const on0 = t < 3.9; show('act0', on0, 10);
+  if (on0) {
+    document.getElementById('a0-sun').style.left = lerp(28, 50, eOut(seg(t, 0, 3.4))) + '%';
+    document.getElementById('a0-sun').style.top = lerp(65, 49, eOut(seg(t, 0, 3.4))) + '%';
+    const pCol = eIn(seg(t, 1.35, 2.38));
+    chaosCards.forEach((c, i) => {
+      const bx = Number(c.dataset.x), by = Number(c.dataset.y), br = Number(c.dataset.r);
+      const pEnt = eOutQ(seg(t, i * 0.05, 0.42 + i * 0.05));
+      c.style.left = lerp(bx + Math.sin(t * 2.1 + i * 1.4) * 14, 440, pCol) + 'px';
+      c.style.top = lerp(by + Math.cos(t * 1.7 + i * 1.9) * 12, 810, pCol) + 'px';
+      c.style.transform = `rotate(${lerp(br, br * 3.5, pCol)}deg) scale(${lerp(lerp(0.7, 1.0, pEnt), 0.08, pCol)})`;
+      c.style.opacity = pEnt * (1 - pCol);
+    });
+    const phIn = eOutQ(seg(t, 0.05, 0.6)), phOut = eIn(seg(t, 1.45, 1.95));
+    document.getElementById('a0-h1').style.transform = `translateY(${lerp(115, 0, phIn) - lerp(0, 115, phOut)}%)`;
+    document.getElementById('a0-hook').style.opacity = 1 - phOut;
+    const pD = eOutQ(seg(t, 1.75, 3.2));
+    document.getElementById('a0-dial').style.opacity = eOut(seg(t, 1.65, 2.15));
+    document.getElementById('a0-dial').style.transform = `scale(${lerp(0.72, 1.0, pD)}) rotate(${lerp(-18, 4, pD)}deg)`;
+    document.getElementById('a0-arc').style.strokeDashoffset = (2356 * (1 - pD)).toFixed(1);
+    n0M.style.strokeDashoffset = (l0M * (1 - eInOut(seg(t, 1.85, 2.95)))).toFixed(1);
+    const pCr = eOut(seg(t, 2.55, 3.05));
+    n0A.style.strokeDashoffset = (l0A * (1 - pCr)).toFixed(1);
+    n0B.style.strokeDashoffset = (l0B * (1 - pCr)).toFixed(1);
+    document.getElementById('a0-mono').style.opacity = eOut(seg(t, 1.85, 2.2));
+    document.getElementById('a0-mono').style.transform = `scale(${lerp(0.78, 1.0, ePeek(seg(t, 1.9, 2.65)))})`;
+    const pT = eOutQ(seg(t, 2.25, 2.95));
+    document.getElementById('a0-title').style.opacity = pT;
+    document.getElementById('a0-title').style.transform = `translateY(${lerp(28, 0, pT)}px)`;
+  }
+
+  // ACT I
+  const on1 = t >= 3.2 && t < 7.9; show('act1', on1, 20);
+  if (on1) {
+    document.getElementById('act1').style.clipPath = `circle(${lerp(0, 152, eInOut(seg(t, 3.25, 3.95)))}% at 50% 42%)`;
+    document.getElementById('a1-l1').style.transform = `translateY(${lerp(115, 0, eOutQ(seg(t, 3.55, 4.2)))}%)`;
+    document.getElementById('a1-l2').style.transform = `translateY(${lerp(115, 0, eOutQ(seg(t, 3.72, 4.4)))}%)`;
+    a1Chips.forEach((c, i) => {
+      const pc = eOutQ(seg(t, 4.15 + i * 0.1, 4.65 + i * 0.1));
+      c.style.opacity = pc; c.style.transform = `translateY(${lerp(18, 0, pc)}px)`;
+    });
+    const pPh = ePeek(seg(t, 3.38, 4.55)), drift = seg(t, 3.4, 7.4);
+    document.getElementById('a1-phone').style.transform = `translateY(${lerp(140, 0, clamp(pPh, 0, 1.12))}px) rotateY(${lerp(-18, -5, clamp(pPh, 0, 1)) + lerp(0, 10, drift)}deg) scale(${lerp(0.88, 1.0, clamp(pPh, 0, 1.05))})`;
+    document.getElementById('a1-glare').style.transform = `translateX(${lerp(-95, 95, drift)}%)`;
+  }
+
+  // ACT II
+  const on2 = t >= 7.1 && t < 13.8; show('act2', on2, 30);
+  if (on2) {
+    document.getElementById('act2').style.clipPath = `circle(${lerp(0, 156, eInOut(seg(t, 7.1, 7.85)))}% at 86% 24%)`;
+    const showA = t < 10.65;
+    document.getElementById('a2-pa').style.display = showA ? 'flex' : 'none';
+    document.getElementById('a2-pb').style.display = t >= 10.35 ? 'block' : 'none';
+    if (showA) {
+      let cutPct = t < 9.15 ? lerp(12, 86, eInOut(seg(t, 7.75, 9.15))) : lerp(86, 50, eInOut(seg(t, 9.2, 10.25)));
+      document.getElementById('a2-bento-layer').style.clipPath = `inset(0 ${100 - cutPct}% 0 0)`;
+      document.getElementById('a2-curtain-line').style.left = cutPct + '%';
+      document.getElementById('a2-glare').style.transform = `translateX(${lerp(-95, 95, seg(t, 7.4, 10.5))}%)`;
+      document.getElementById('a2-pa').style.opacity = t > 10.3 ? 1 - eIn(seg(t, 10.3, 10.65)) : 1;
+    }
+    if (t >= 10.35) {
+      const pB = eOutQ(seg(t, 10.45, 11.3));
+      document.getElementById('a2-pb').style.opacity = eOut(seg(t, 10.35, 10.7));
+      document.getElementById('a2-left').style.transform = `translateX(${lerp(-140, 0, pB)}px) rotateY(8deg)`;
+      document.getElementById('a2-right').style.transform = `translateX(${lerp(140, 0, pB)}px) rotateY(-8deg)`;
+      document.getElementById('a2-div').style.transform = `scaleY(${pB})`;
+      document.getElementById('a2-pill').style.transform = `scale(${lerp(0.35, 1.0, ePeek(seg(t, 10.48, 11.2)))}) rotate(${lerp(-180, 0, pB)}deg)`;
+    }
+  }
+
+  // ACT III
+  const on3 = t >= 13.15 && t < 19.2; show('act3', on3, 40);
+  if (on3) {
+    document.getElementById('act3').style.clipPath = `inset(${lerp(50, 0, eInOut(seg(t, 13.15, 13.75)))}% 0 ${lerp(50, 0, eInOut(seg(t, 13.15, 13.75)))}% 0)`;
+    const active = t < 15.2 ? 0 : (t < 17.0 ? 1 : 2);
+    document.getElementById('a3-kicker').textContent = ['Travel & Packing', 'Reflective Journal', 'Photo Moodboard'][active];
+    document.getElementById('a3-float-txt').textContent = ['Itineraries & Packing Lists', 'Private Reflections & Voice Memos', '3D Flip Cards & Inspiration'][active];
+    let orbit = t < 15.2 ? 0 : (t < 15.8 ? eInOut(seg(t, 15.2, 15.8)) : (t < 17.0 ? 1 : (t < 17.6 ? 1 + eInOut(seg(t, 17.0, 17.6)) : 2)));
+    ['a3-p1', 'a3-p2', 'a3-p3'].forEach((id, i) => {
+      const pEnt = eOutQ(seg(t, 13.3 + i * 0.12, 14.05 + i * 0.12));
+      const d = i - orbit;
+      const el = document.getElementById(id);
+      el.style.zIndex = String(Math.round(10 - Math.abs(d) * 5));
+      el.style.opacity = pEnt * lerp(1.0, 0.44, clamp(Math.abs(d) * 0.95));
+      el.style.transform = `translate3d(${d * 420}px, ${lerp(130, 0, pEnt)}px, ${Math.abs(d) < 0.01 ? 80 : -Math.abs(d) * 160}px) rotateY(${-d * 20}deg) scale(${lerp(1.0, 0.78, clamp(Math.abs(d)))})`;
+    });
+  }
+
+  // ACT IV
+  const on4 = t >= 18.55 && t < 24.8; show('act4', on4, 50);
+  if (on4) {
+    const pW = eInOut(seg(t, 18.55, 19.25));
+    document.getElementById('act4').style.clipPath = `polygon(${lerp(100, -25, pW)}% 0%, 100% 0%, 100% 100%, ${lerp(125, 0, pW)}% 100%)`;
+    document.getElementById('a4-cards').style.transform = `translateY(${lerp(40, 0, eOutQ(seg(t, 18.85, 19.65)))}px)`;
+    document.getElementById('a4-cards').style.opacity = eOut(seg(t, 18.85, 19.45));
+    document.getElementById('a4-l').style.transform = `translateX(${lerp(-120, 0, eOutQ(seg(t, 18.95, 19.85)))}px)`;
+    document.getElementById('a4-r').style.transform = `translateX(${lerp(120, 0, eOutQ(seg(t, 19.1, 20.0)))}px)`;
+    document.getElementById('a4-streak').textContent = `${Math.round(lerp(0, 13, eOut(seg(t, 19.2, 21.4))))} Days`;
+    a4Cells.forEach(c => {
+      const diag = Number(c.dataset.col) + Number(c.dataset.row);
+      const rev = seg(t, 19.15 + diag * 0.08, 19.5 + diag * 0.08);
+      c.style.background = rev > 0.2 ? shades[Number(c.dataset.lvl)] : shades[0];
+      c.style.transform = `scale(${lerp(0.55, 1.0, ePeek(rev))})`;
+    });
+    const rp = Math.round(lerp(0, 500, eOutQ(seg(t, 19.5, 21.6))));
+    document.getElementById('a4-rupee').textContent = `₹${rp}`;
+    document.getElementById('a4-left-txt').textContent = `₹${(25000 - rp).toLocaleString('en-IN')} remaining`;
+    document.getElementById('a4-ring').style.strokeDashoffset = (163.4 * (1 - lerp(0, 0.26, eOutQ(seg(t, 19.5, 21.6))))).toFixed(1);
+    const b1 = Math.round(lerp(0, 68, eOutQ(seg(t, 19.6, 21.1)))), b2 = Math.round(lerp(0, 42, eOutQ(seg(t, 19.9, 21.4)))), b3 = Math.round(lerp(0, 91, eOutQ(seg(t, 20.2, 21.7))));
+    document.getElementById('a4-b1').style.width = b1 + '%'; document.getElementById('a4-b1t').textContent = b1 + '%';
+    document.getElementById('a4-b2').style.width = b2 + '%'; document.getElementById('a4-b2t').textContent = b2 + '%';
+    document.getElementById('a4-b3').style.width = b3 + '%'; document.getElementById('a4-b3t').textContent = b3 + '%';
+  }
+
+  // ACT V
+  const on5 = t >= 24.15 && t < 30.35; show('act5', on5, 60);
+  if (on5) {
+    document.getElementById('act5').style.clipPath = `circle(${lerp(0, 152, eInOut(seg(t, 24.15, 24.85)))}% at 50% 52%)`;
+    const pPr = eInOut(seg(t, 24.4, 29.8));
+    document.getElementById('a5-prog').style.strokeDashoffset = (2765 * (1 - pPr)).toFixed(1);
+    document.getElementById('a5-hand').setAttribute('transform', `rotate(${lerp(0, 330, pPr).toFixed(2)})`);
+    document.getElementById('a5-outer-dashed').setAttribute('transform', `rotate(${lerp(0, -45, seg(t, 24.4, 30.0)).toFixed(2)})`);
+    const secs = Math.max(0, 1500 - Math.floor((t - 24.4)));
+    document.getElementById('a5-timer-pill').textContent = `⏱ ${String(Math.floor(secs/60)).padStart(2,'0')}:${String(secs%60).padStart(2,'0')}`;
+    const sd = t >= 28.0;
+    document.getElementById('a5-img-f').style.opacity = sd ? '0' : '1';
+    document.getElementById('a5-img-d').style.opacity = sd ? '1' : '0';
+    document.getElementById('a5-flash').style.opacity = ((t >= 27.97 && t < 28.28 ? 1 - eOut(seg(t, 27.97, 28.28)) : 0) * 0.48).toFixed(2);
+    document.getElementById('a5-wrap').style.transform = `translate(-50%,-50%) scale(${lerp(0.84, 1.0, eOutQ(seg(t, 24.35, 25.25)))})`;
+    document.getElementById('a5-chips').style.opacity = eOut(seg(t, 24.9, 25.6));
+  }
+
+  // ACT VI
+  const on6 = t >= 29.75 && t < 34.7; show('act6', on6, 70);
+  if (on6) {
+    document.getElementById('act6').style.clipPath = `circle(${lerp(0, 152, eInOut(seg(t, 29.75, 30.4)))}% at 50% 54%)`;
+    document.getElementById('a6-copy').style.opacity = eOutQ(seg(t, 30.0, 30.7));
+    document.getElementById('a6-typed').textContent = promptStr.slice(0, Math.round(promptStr.length * seg(t, 30.8, 32.8)));
+    document.getElementById('a6-caret').style.opacity = Math.floor(t * 3.5) % 2 === 0 ? '1' : '0.15';
+    a6Badges.forEach((b, i) => {
+      const pb = eOutQ(seg(t, 30.45 + i * 0.14, 31.1 + i * 0.14));
+      b.style.opacity = pb; b.style.transform = `translateY(${lerp(18, 0, pb)}px)`;
+    });
+    document.getElementById('a6-shield').style.strokeDashoffset = (2760 * (1 - eInOut(seg(t, 30.45, 33.4)))).toFixed(1);
+    document.getElementById('a6-3d').style.transform = `rotateY(${lerp(-14, 2, eOut(seg(t, 30.0, 34.0)))}deg)`;
+    document.getElementById('a6-glare').style.transform = `translateX(${lerp(-100, 100, seg(t, 30.0, 34.0))}%)`;
+  }
+
+  // ACT VII
+  const on7 = t >= 34.35 && t < 38.02; show('act7', on7, 80);
+  if (on7) {
+    const a7 = document.getElementById('act7');
+    if (t < 36.2) {
+      document.getElementById('a7-smash').style.display = 'flex'; document.getElementById('a7-montage').style.display = 'none';
+      const st = document.getElementById('a7-smash-txt');
+      if (t < 35.0) { a7.style.background = '#F7F3EE'; st.style.color = '#1A1614'; st.innerHTML = 'Notes.<br/>Tasks.<br/>Habits.'; st.style.transform = `scale(${lerp(1.12, 1.0, eOutQ(seg(t, 34.4, 34.72)))})`; }
+      else if (t < 35.6) { a7.style.background = '#7A1F2B'; st.style.color = '#F6F3ED'; st.innerHTML = 'Money.<br/>Travel.<br/>Focus.'; st.style.transform = `scale(${lerp(1.12, 1.0, eOutQ(seg(t, 35.0, 35.32)))})`; }
+      else { a7.style.background = '#000000'; st.style.color = '#D0485A'; st.innerHTML = 'Private.<br/>Free.<br/>Yours.'; st.style.transform = `scale(${lerp(1.12, 1.0, eOutQ(seg(t, 35.6, 35.92)))})`; }
+    } else if (t < 37.55) {
+      a7.style.background = '#000000';
+      document.getElementById('a7-smash').style.display = 'none'; document.getElementById('a7-montage').style.display = 'block';
+      const p = seg(t, 36.2, 37.55);
+      ['m-c1','m-c3'].forEach((id, k) => document.getElementById(id).style.transform = `translateY(${lerp(-140, 120 + k*12, p)}px)`);
+      ['m-c2','m-c4'].forEach((id, k) => document.getElementById(id).style.transform = `translateY(${lerp(140, -120 - k*12, p)}px)`);
+      const mt = document.getElementById('a7-mtext');
+      mt.innerHTML = t < 36.88 ? 'Everything<br/>you need.' : 'Nothing<br/>you don’t.';
+      mt.style.transform = `scale(${lerp(1.09, 1.0, eOutQ(seg(t, t < 36.88 ? 36.2 : 36.88, t < 36.88 ? 36.48 : 37.16)))})`;
+    } else {
+      a7.style.background = '#000000';
+      document.getElementById('a7-smash').style.display = 'none'; document.getElementById('a7-montage').style.display = 'none';
+    }
+  }
+
+  // ACT VIII
+  const on8 = t >= 37.95; show('act8', on8, 90);
+  if (on8) {
+    document.getElementById('act8').style.opacity = eOut(seg(t, 37.95, 38.3));
+    n8M.style.strokeDashoffset = (l8M * (1 - eInOut(seg(t, 38.0, 38.85)))).toFixed(1);
+    document.getElementById('a8-mark').style.opacity = eOut(seg(t, 38.0, 38.35));
+    document.getElementById('a8-mark').style.transform = `scale(${lerp(0.84, 1.0, clamp(ePeek(seg(t, 38.0, 38.8)), 0, 1.04))})`;
+    const pw = eOutQ(seg(t, 38.1, 38.95)), pt = eOut(seg(t, 38.55, 39.2)), pf = eOut(seg(t, 38.85, 39.45));
+    document.getElementById('a8-wm').style.opacity = pw; document.getElementById('a8-wm').style.transform = `translateY(${lerp(24, 0, pw)}px)`;
+    document.getElementById('a8-tag').style.opacity = pt; document.getElementById('a8-rule').style.width = `${lerp(0, 136, pt)}px`;
+    document.getElementById('a8-meta').style.opacity = pf; document.getElementById('a8-url').style.opacity = pf;
+    document.getElementById('a8-dawn').style.opacity = lerp(0.18, 1.0, eOut(seg(t, 38.0, 39.8)));
+  }
+
+  document.getElementById('time-label').textContent = `${t.toFixed(1)} / ${TOTAL.toFixed(1)}s`;
+}
+
+window.TOTAL_DURATION = TOTAL;
+window.seekTo = render;
+render(0);
+
+let playing = false, startTs = 0, curT = 0;
+function tick(now) {
+  if (!playing) return;
+  curT = (now - startTs) / 1000;
+  if (curT >= TOTAL) { curT = TOTAL; playing = false; document.getElementById('play-label').textContent = '↻ Replay'; }
+  render(curT);
+  if (playing) requestAnimationFrame(tick);
+}
+window.togglePlay = () => {
+  playing = !playing;
+  if (playing) {
+    if (curT >= TOTAL) curT = 0;
+    startTs = performance.now() - curT * 1000;
+    document.getElementById('play-label').textContent = '⏸ Pause';
+    requestAnimationFrame(tick);
+  } else {
+    document.getElementById('play-label').textContent = '▶ Play 9:16 Reels';
+  }
+};
+</script>
+</body>
+</html>
