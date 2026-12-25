@@ -1,3 +1,13 @@
+# NOTtEodo Commercials
+
+## New: the Cinematic Edition (50 s)
+- `notteodo_cinematic_film_1920x1080_60fps.mp4` and `notteodo_cinematic_reels_9x16_1080x1920_60fps.mp4`: a problem-to-answer
+  launch film covering the whole app (capture, Cards and Editorial views, every module, privacy, Nodo, place reminders,
+  habits and focus), cut to the bar lines of a licensed cinematic track with recorded sound design.
+- Source, rebuild steps, what is real versus reconstructed, and credits: [`cinematic/README.md`](cinematic/README.md).
+
+---
+
 # NOTtEodo Launch Commercial — Director's Cut (v2)
 
 A **42.0-second, 1920×1080 @ 30 fps (`tv`-range `bt709`, `yuv420p`)** launch commercial matching both the **NOTtEodo Android app** and **`NOTtEodo_web`** design tokens (Warm Archival Ivory `#F7F3EE`, True Pitch Black OLED `#000000`, Deep Oxblood `#7A1F2B` / `#8E2433`, Oxblood Blush `#D0485A`, `Bodoni Moda` italic `te`, `DM Sans`, and `Space Grotesk`).

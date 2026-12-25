@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NOTtEodo — The Cinematic Launch Film</title>
+<style>
+@font-face{font-family:'DM Sans';src:url('../../frontend/assets/google_fonts/DMSans-Regular.ttf');font-weight:400}
+@font-face{font-family:'DM Sans';src:url('../../frontend/assets/google_fonts/DMSans-Medium.ttf');font-weight:500}
+@font-face{font-family:'DM Sans';src:url('../../frontend/assets/google_fonts/DMSans-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'DM Sans';src:url('../../frontend/assets/google_fonts/DMSans-Bold.ttf');font-weight:700}
+@font-face{font-family:'Bodoni Moda';src:url('../../frontend/assets/google_fonts/BodoniModa-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Bodoni Moda';src:url('../../frontend/assets/google_fonts/BodoniModa-Bold.ttf');font-weight:700}
+@font-face{font-family:'Space Grotesk';src:url('../../frontend/assets/google_fonts/SpaceGrotesk-Medium.ttf');font-weight:500}
+@font-face{font-family:'Space Grotesk';src:url('../../frontend/assets/google_fonts/SpaceGrotesk-SemiBold.ttf');font-weight:600}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;overflow:hidden}
+#stage{position:absolute;left:0;top:0;overflow:hidden;background:#000;color:#F6F3ED;font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased}
+.sc{position:absolute;left:0;top:0;width:100%;height:100%;display:none}
+.abs{position:absolute}
+.cap{position:absolute;left:0;width:100%;text-align:center;white-space:nowrap;font-weight:500;letter-spacing:-0.015em;z-index:60;
+  text-shadow:0 0 38px rgba(0,0,0,.92),0 2px 12px rgba(0,0,0,.75)}
+.cap span{display:inline-block;will-change:transform,opacity,filter}
+.cap .em{color:#E0596B}
+.pod{position:absolute;border-radius:26px;background:linear-gradient(160deg,#171112 0%,#0C0909 100%);border:1px solid #2A2122;
+  box-shadow:0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);padding:26px 28px;overflow:hidden}
+.lab{font-family:'Space Grotesk';font-weight:500;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#A89C9C}
+.serif{font-family:'Bodoni Moda',serif;font-weight:600}
+.frag{position:absolute;width:300px;height:92px;border-radius:18px;background:#ECECEF;color:#141416;padding:14px 16px 0 74px;
+  box-shadow:0 18px 40px rgba(0,0,0,.5);font-family:'DM Sans';overflow:visible}
+.frag .ic{position:absolute;left:14px;top:16px;width:46px;height:46px;border-radius:12px}
+.frag .an{font-size:13px;font-weight:600;color:#6B6B73;letter-spacing:.02em}
+.frag .tx{font-size:18px;font-weight:500;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frag .bd{position:absolute;right:-9px;top:-9px;min-width:30px;height:30px;border-radius:15px;background:#FF3B30;color:#fff;
+  font-size:15px;font-weight:700;text-align:center;line-height:30px;padding:0 7px}
+.scr{position:absolute;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.09);box-shadow:0 40px 120px rgba(0,0,0,.7)}
+.scr img{position:absolute;left:0;display:block}
+.chip{display:inline-block;font-family:'Space Grotesk';font-weight:500;font-size:16px;letter-spacing:.06em;padding:8px 14px;border-radius:20px;
+  border:1px solid #4A2E33;color:#E0596B;background:rgba(122,31,43,.18);margin-right:10px}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+// ---------------------------------------------------------------------------
+// NOTtEodo — cinematic launch film. Deterministic: window.seekTo(t) draws frame t.
+// Picture is cut to "Golden Storm" (Mixkit), 130.25 BPM: one bar = 1.84261 s.
+// ---------------------------------------------------------------------------
+const Q = new URLSearchParams(location.search);
+const PORTRAIT = Q.has('portrait');
+const W = PORTRAIT ? 1080 : 1920, H = PORTRAIT ? 1920 : 1080;
+const U = PORTRAIT ? 0.80 : 1;                 // type/size unit
+const stage = document.getElementById('stage');
+stage.style.width = W + 'px'; stage.style.height = H + 'px';
+document.documentElement.style.width = W + 'px'; document.body.style.width = W + 'px';
+const SHOTS = 'shots/';
+const BEAT = 60 / 130.25, BAR = 4 * BEAT, B = k => k * BAR;
+const T = { rise1: B(4), drop: B(5), capture: B(7), views: B(9), mods: B(11), priv: B(13), rise2: B(16),
+  nodo: B(17), places: B(19), habits: B(21), wall: B(23), logo: B(25) };
+window.TOTAL_DURATION = +(T.logo + 4.4).toFixed(3);
+window.CUES = T;
+
+// --- maths -------------------------------------------------------------------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pr = (t, a, b) => clamp((t - a) / (b - a));
+const E = {
+  out3: t => 1 - Math.pow(1 - t, 3), out5: t => 1 - Math.pow(1 - t, 5), in3: t => t * t * t, in2: t => t * t,
+  expo: t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t), inexpo: t => t <= 0 ? 0 : Math.pow(2, 10 * t - 10),
+  inout: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  sine: t => .5 - .5 * Math.cos(Math.PI * t),
+  back: t => { const c = 1.6, c3 = c + 1; return 1 + c3 * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+};
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function el(tag, parent, css, html, cls) {
+  const e = document.createElement(tag); if (cls) e.className = cls;
+  if (css) { if (!css.position && ['left', 'top', 'right', 'bottom'].some(k => k in css)) e.style.position = 'absolute'; Object.assign(e.style, css); }
+  if (html != null) e.innerHTML = html;
+  (parent || stage).appendChild(e); return e;
+}
+const px = v => v.toFixed(2) + 'px';
+// Status bar and gesture bar cropped from every capture (privacy and clean framing).
+function shot(parent, file, w, css) {
+  const h = w * 2222 / 1084;
+  const wr = el('div', parent, Object.assign({ width: px(w), height: px(h), borderRadius: px(w * .07) }, css || {}), null, 'scr');
+  const im = el('img', wr, { top: 0, width: px(w), height: px(h) }); im.src = SHOTS + file.replace('.png', '.jpg');
+  wr._w = w; wr._h = h; return wr;
+}
+const scenes = [];
+function scene(t0, t1, z) { const d = el('div', stage, { zIndex: z || 1 }, null, 'sc'); const s = { t0, t1, d, draws: [] }; scenes.push(s); return s; }
+
+// --- captions: one place to read ------------------------------------------------
+const caps = [];
+function cap(a, b, text, o = {}) {
+  const size = (o.size || 72) * U;
+  const d = el('div', stage, { fontSize: px(size), top: px((o.y != null ? o.y : .5) * H - size * .62), fontWeight: o.weight || 500 }, null, 'cap');
+  const words = text.split(' ').map((w, i) => {
+    const em = w.startsWith('*'); const s = el('span', d, null, (em ? w.slice(1) : w).replace(/_/g, ' '));
+    if (em) s.className = 'em'; if (i) d.insertBefore(document.createTextNode(' '), s); return s;
+  });
+  caps.push({ a, b, d, words, stagger: o.stagger != null ? o.stagger : .055, out: o.out != null ? o.out : .22, keep: o.keep });
+}
+function drawCaps(t) {
+  for (const c of caps) {
+    if (t < c.a - .01 || t > c.b + .01) { c.d.style.display = 'none'; continue; }
+    c.d.style.display = 'block';
+    const ox = E.in2(pr(t, c.b - c.out, c.b));
+    c.words.forEach((w, i) => {
+      const k = E.out5(pr(t, c.a + i * c.stagger, c.a + i * c.stagger + .26));
+      const op = k * (1 - ox), y = (1 - k) * .32 - ox * .18, bl = (1 - k) * 9 + ox * 6;
+      w.style.opacity = op.toFixed(3); w.style.transform = `translateY(${y.toFixed(3)}em)`;
+      w.style.filter = bl > .05 ? `blur(${bl.toFixed(2)}px)` : 'none';
+    });
+  }
+}
+
+// --- the ribbon N (traced from the app's monogram) -----------------------------
+const NPATH = { main: `%%N_MAIN%%`, a: `%%N_A%%`, b: `%%N_B%%` };
+function monogram(parent, size, css) {
+  const d = el('div', parent, Object.assign({ width: px(size), height: px(size) }, css || {}));
+  d.innerHTML = `<svg viewBox="0 0 100 100" style="width:100%;height:100%;overflow:visible">
+    <path class="m" d="${NPATH.main}" fill="none" stroke="#D0485A" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1"/>
+    <path class="a" d="${NPATH.a}" fill="none" stroke="#F6F3ED" stroke-width="4.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/>
+    <path class="b" d="${NPATH.b}" fill="none" stroke="#F6F3ED" stroke-width="4.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/></svg>`;
+  d._p = [...d.querySelectorAll('path')]; return d;
+}
+function drawN(n, k) { // k: 0..1 how much of the stroke is drawn
+  n._p[0].style.strokeDashoffset = (1 - E.inout(pr(k, 0, .82))).toFixed(4);
+  n._p[1].style.strokeDashoffset = (1 - E.out3(pr(k, .55, .9))).toFixed(4);
+  n._p[2].style.strokeDashoffset = (1 - E.out3(pr(k, .68, 1))).toFixed(4);
+}
+function wordmark(parent, size, css) {
+  return el('div', parent, Object.assign({ fontSize: px(size), whiteSpace: 'nowrap', lineHeight: 1, letterSpacing: '-0.01em' }, css || {}),
+    [...'NOTtEodo'].map(m => `<i style="display:inline-block;font-style:normal">${m}</i>`).join(''), 'serif');
+}
+
+// ===========================================================================
+// SCENE 1 — the problem: a life split across ten apps (0 → 9.21 s)
+// ===========================================================================
+const S1 = scene(0, T.drop + .05, 5);
+const APPS = [
+  ['Notes', '#F5C542', ['Grocery list: oats, milk', 'Project idea (draft 4)', 'Wi‑fi password?']],
+  ['To‑do', '#3B82F6', ['Renew passport', 'Call the bank', 'Fix the leaking tap']],
+  ['Budget', '#22C55E', ['Rent due · ₹18,000', 'Over budget: food', 'Card bill tomorrow']],
+  ['Habits', '#F97316', ['Gym · day 3 of 30?', 'Read 20 pages', 'Meditate — skipped']],
+  ['Calendar', '#EF4444', ['Standup moved to 9:30', 'Dentist · Fri 4 pm', 'Flight · 6:10 am']],
+  ['Reminders', '#A855F7', ['Mom’s birthday · Sunday', 'Pay electricity', 'Water the plants']],
+  ['Splitter', '#14B8A6', ['Split dinner · ₹2,460', 'Riya owes you ₹380', 'Trip costs: 6 people']],
+  ['Journal', '#EC4899', ['Write something today', '12 days since last entry', 'How was your week?']],
+  ['Timer', '#64748B', ['Focus session missed', '25 min · paused', 'Break is over']],
+  ['Shopping', '#84CC16', ['Eggs, coffee, bread', 'Gift for Maya', 'Batteries AA']],
+  ['Fitness', '#06B6D4', ['Water 2 of 8 glasses', 'Steps: 1,204', 'Sleep: 5h 10m']],
+  ['Travel', '#0EA5E9', ['Pack for Goa', 'Hotel check‑in 2 pm', 'Visa documents']],
+];
+const R1 = rng(42), frags = [], NF = PORTRAIT ? 40 : 50;
+for (let i = 0; i < NF; i++) {
+  const app = APPS[i % APPS.length], txt = app[2][Math.floor(i / APPS.length) % 3];
+  const f = el('div', S1.d, null, `<div class="ic" style="background:${app[1]}"></div><div class="an">${app[0].toUpperCase()} · now</div><div class="tx">${txt}</div><div class="bd">1</div>`, 'frag');
+  const depth = .55 + R1() * .6;
+  // spread over the frame, leaving the reading line mostly clear
+  let x = R1() * W, y = R1() * H;
+  if (Math.abs(y - H * .5) < 90 * U && R1() < .7) y += (y < H * .5 ? -1 : 1) * 150 * U;
+  frags.push({ f, bd: f.querySelector('.bd'), x, y, depth, a: .03 + 6.9 * Math.pow(i / NF, 1.25), rot: (R1() - .5) * 10,
+    vx: (R1() - .5) * 26, vy: (R1() - .5) * 18, ph: R1() * 6.28, badge: 1 + Math.floor(R1() * 4), dist: 0 });
+}
+frags.forEach(g => g.dist = Math.hypot(g.x - W / 2, g.y - H / 2));
+[...frags].sort((a, b) => b.dist - a.dist).forEach((g, r) => g.arr = 7.62 + 1.42 * Math.pow(r / NF, .8));
+const N1 = monogram(S1.d, 250 * U, { left: px(W / 2 - 125 * U), top: px(H / 2 - 125 * U), zIndex: 30 });
+const core = el('div', S1.d, { left: px(W / 2 - 300), top: px(H / 2 - 300), width: '600px', height: '600px', borderRadius: '50%',
+  background: 'radial-gradient(circle, rgba(224,89,107,.55) 0%, rgba(122,31,43,.25) 30%, rgba(0,0,0,0) 65%)', zIndex: 20 });
+cap(.30, 3.50, 'Your life is split across *ten_apps.', { y: .5 });
+cap(3.74, 7.16, 'None of them talk to each other.', { y: .5 });
+S1.draws.push(t => {
+  for (const g of frags) {
+    const s = g.f.style;
+    if (t < g.a) { s.display = 'none'; continue; }
+    s.display = 'block';
+    const lt = t - g.a, pop = E.back(pr(lt, 0, .2));
+    let x = g.x + g.vx * lt * g.depth, y = g.y + g.vy * lt * g.depth + Math.sin(t * 1.3 + g.ph) * 6;
+    const amp = 5 * E.in2(pr(t, 3.7, 7.3));                        // growing unease
+    x += Math.sin(t * 41 + g.ph * 3) * amp; y += Math.cos(t * 37 + g.ph) * amp * .6;
+    let sc = g.depth * U * lerp(.72, 1, pop), op = clamp(lt / .1) * lerp(.25, 1, g.depth - .45);
+    let blur = 0, rot = g.rot;
+    if (t > T.rise1) {                                              // gathered into one point
+      const k = E.in3(pr(t, T.rise1, g.arr));
+      const ang = k * 1.5, dx = x - W / 2, dy = y - H / 2;
+      x = W / 2 + (dx * Math.cos(ang) - dy * Math.sin(ang)) * (1 - k);
+      y = H / 2 + (dx * Math.sin(ang) + dy * Math.cos(ang)) * (1 - k);
+      sc *= lerp(1, .05, k); rot += k * 90; op *= 1 - E.in3(pr(k, .75, 1));
+    }
+    const dim = lerp(1, .45, E.inout(pr(t, 5.5, 7.3))) * (t < T.rise1 ? lerp(.12, 1, clamp((Math.abs(y - H / 2) - 40 * U) / (150 * U))) : 1);
+    s.transform = `translate(${px(x - 150)},${px(y - 46)}) scale(${sc.toFixed(3)}) rotate(${rot.toFixed(2)}deg)`;
+    s.opacity = (op * dim).toFixed(3); s.filter = blur > .3 ? `blur(${blur.toFixed(1)}px)` : 'none';
+    g.bd.textContent = Math.min(99, g.badge + Math.floor(Math.max(0, t - 3.6) * (2 + g.ph))) + (t > 6.4 && g.ph > 4 ? '+' : '');
+  }
+  N1.style.display = t > 7.6 ? 'block' : 'none';
+  drawN(N1, pr(t, 7.62, 9.10));
+  const glow = E.in2(pr(t, 7.6, 9.2));
+  N1.style.filter = `drop-shadow(0 0 ${px(6 + 30 * glow)} rgba(224,89,107,${(.4 + .5 * glow).toFixed(2)}))`;
+  core.style.opacity = (glow * .9).toFixed(3); core.style.transform = `scale(${(.4 + glow * .9).toFixed(3)})`;
+});
+
+// ===========================================================================
+// SCENE 2 — the drop: one calm place (9.21 → 12.90)
+// ===========================================================================
+const S2 = scene(T.drop, T.capture + .45, 6);
+const grid = el('div', S2.d, { left: 0, top: 0, width: '100%', height: '100%' });
+const GL = PORTRAIT
+  ? { x: 70, y: 330, w: 940, h: 1380, c: 2, r: 5, cells: [[0, 0, 2, 1], [0, 1, 1, 2], [1, 1, 1, 1], [1, 2, 1, 1], [0, 3, 1, 1], [1, 3, 1, 2], [0, 4, 1, 1], [0, 5, 2, 0]] }
+  : { x: 270, y: 210, w: 1380, h: 790, c: 4, r: 3, cells: [[0, 0, 2, 1], [2, 0, 1, 2], [3, 0, 1, 1], [0, 1, 1, 2], [1, 1, 1, 1], [3, 1, 1, 1], [1, 2, 2, 1], [3, 2, 1, 1]] };
+const gap = 22;
+const PODS = [
+  `<div class="lab">Thursday · 19 November</div><div class="serif" style="font-size:52px;margin-top:22px;line-height:1.05">Good morning, Ana.</div><div style="margin-top:14px;color:#A89C9C;font-size:19px">3 tasks · 1 event · a 12‑day streak to keep</div>`,
+  `<div class="lab">Focus</div><svg class="dial" viewBox="0 0 200 200" style="position:absolute;left:50%;top:54%;width:230px;height:230px;margin:-115px 0 0 -115px">
+     <circle cx="100" cy="100" r="88" fill="none" stroke="#2A2122" stroke-width="2"/><circle class="arc" cx="100" cy="100" r="88" fill="none" stroke="#D0485A" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 100 100)"/>
+     <g class="ticks"></g><line class="hand" x1="100" y1="100" x2="100" y2="26" stroke="#F6F3ED" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="5" fill="#D0485A"/></svg>
+     <div style="position:absolute;left:0;right:0;bottom:30px;text-align:center;font-family:'Space Grotesk';font-size:34px;font-weight:600">25:00</div>`,
+  `<div class="lab">Money · November</div><div class="serif" style="font-size:46px;margin-top:18px">₹8,240</div><div style="color:#A89C9C;font-size:17px;margin-top:6px">of ₹25,000 budget</div><div style="position:absolute;left:28px;right:28px;bottom:34px;height:6px;border-radius:3px;background:#2A2122"><div class="bar" style="height:100%;width:0;border-radius:3px;background:#D0485A"></div></div>`,
+  `<div class="lab">Tasks · 3 open</div>${['Call mom · 5 pm', 'Renew passport', 'Gym · legs day', 'Pay electricity'].map((x, i) =>
+    `<div class="trow" style="display:flex;align-items:center;margin-top:${i ? 26 : 30}px;font-size:22px"><span class="tk" style="width:26px;height:26px;border-radius:50%;border:2px solid #5A4446;margin-right:16px;flex:none"></span><span class="tt" style="position:relative">${x}<span class="st" style="position:absolute;left:0;top:52%;height:2px;width:0;background:#D0485A"></span></span></div>`).join('')}`,
+  `<div class="lab">Agenda</div><div style="font-size:24px;margin-top:22px;font-weight:600">Lunch with Maya</div><div style="color:#E0596B;font-size:18px;margin-top:6px">Tomorrow · 1:00 pm</div>`,
+  `<div class="lab">Habits</div><div style="font-size:24px;margin-top:20px;font-weight:600">Workout</div><div class="dots" style="display:flex;gap:9px;margin-top:16px">${'MTWTFSS'.split('').map(() => '<span style="width:22px;height:22px;border-radius:50%;background:#2A2122"></span>').join('')}</div>`,
+  `<div class="lab">Notes</div><div class="serif" style="font-size:30px;margin-top:18px">Project idea</div><div style="color:#A89C9C;font-size:18px;margin-top:10px;line-height:1.45">An app where notes, plans and money finally live together…</div>`,
+  `<div class="lab" style="color:#E0596B">A note from Nodo</div><div style="font-size:19px;margin-top:16px;line-height:1.45;color:#E9E2DC">You’re well under budget this week. Lunch tomorrow is the only plan.</div>`,
+];
+const cw = (GL.w - (GL.c - 1) * gap) / GL.c, rh = (GL.h - (GL.r - 1) * gap) / GL.r;
+const pods = PODS.map((html, i) => {
+  const [c, r, sw, sh] = GL.cells[i]; if (!sh) return null;
+  const p = el('div', grid, { width: px(cw * sw + gap * (sw - 1)), height: px(rh * sh + gap * (sh - 1)) }, html, 'pod');
+  p._x = GL.x + c * (cw + gap); p._y = GL.y + r * (rh + gap); return p;
+}).filter(Boolean);
+const R2 = rng(7);
+pods.forEach((p, i) => { p._d = i * .028 + R2() * .03; p._a = R2() * 6.28; });
+const ticksG = grid.querySelector('.ticks');
+for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 80 : 74;
+  ticksG.insertAdjacentHTML('beforeend', `<line x1="${100 + r1 * Math.sin(a)}" y1="${100 - r1 * Math.cos(a)}" x2="${100 + 84 * Math.sin(a)}" y2="${100 - 84 * Math.cos(a)}" stroke="${i % 5 ? '#4A3B3D' : '#A89C9C'}" stroke-width="${i % 5 ? 1 : 2}"/>`); }
+const lock = el('div', S2.d, { left: 0, top: 0, width: '100%', zIndex: 40 });
+const N2 = monogram(lock, 150 * U, { left: 0, top: 0 });
+drawN(N2, 1);
+const WM2 = wordmark(lock, 128 * U, { left: 0, top: 0 });
+cap(11.20, T.capture - .02, 'Your whole day. *One calm place.', { y: PORTRAIT ? .1 : .098, size: 60 });
+S2.draws.push(t => {
+  const lt = t - T.drop;
+  // pods: burst from the centre to their seats, overshooting past the frame edge first
+  pods.forEach((p, i) => {
+    const k = E.out5(pr(lt, p._d, p._d + .62));
+    const cx = W / 2 - p.offsetWidth / 2, cy = H / 2 - p.offsetHeight / 2;
+    const far = 1.9 - 1.2 * E.out3(pr(lt, p._d + .05, p._d + 1.6));
+    let x = lerp(cx, cx + (p._x - cx) * far, k), y = lerp(cy, cy + (p._y - cy) * far, k);
+    if (lt > 1.5) { const s = E.inout(pr(lt, 1.5, 2.1)); x = lerp(x, p._x, s); y = lerp(y, p._y, s); }
+    const breathe = Math.sin(t * 1.4 + p._a) * 2.2;
+    const sc = lerp(.25, 1, k), blur = 0;
+    const dim = lerp(.22, 1, E.inout(pr(lt, 1.45, 2.05)));
+    let recede = E.inout(pr(t, T.capture, T.capture + .35));
+    p.style.transform = `translate(${px(x)},${px(y + breathe)}) scale(${(sc * (1 - .08 * recede)).toFixed(3)})`;
+    p.style.opacity = (clamp(k * 3) * dim * (1 - recede)).toFixed(3);
+    p.style.filter = blur > .4 ? `blur(${blur.toFixed(1)}px)` : 'none';
+  });
+  // tiny life inside the pods, on the beat
+  const fk = pr(t, T.drop + 2.0, T.capture + .4);
+  grid.querySelector('.hand').setAttribute('transform', `rotate(${(fk * 360).toFixed(2)} 100 100)`);
+  grid.querySelector('.arc').style.strokeDashoffset = (1 - .62 * E.out3(fk)).toFixed(4);
+  grid.querySelector('.bar').style.width = (33 * E.out3(pr(t, T.drop + 1.9, T.drop + 3.1))) + '%';
+  grid.querySelectorAll('.dots span').forEach((d, i) => d.style.background = t > T.drop + 2.0 + i * BEAT / 2 && i < 6 ? '#D0485A' : '#2A2122');
+  const tick = pr(t, 12.44, 12.62);
+  const tk = grid.querySelector('.tk'); tk.style.background = tick > 0 ? '#D0485A' : 'transparent'; tk.style.borderColor = tick > 0 ? '#D0485A' : '#5A4446';
+  grid.querySelector('.st').style.width = (100 * E.out3(tick)) + '%';
+  // the lockup: N + wordmark hit centre on the drop, then hand the reading place to the claim
+  const nS = 150 * U, ww = WM2.offsetWidth, gapN = 64 * U, total = nS + gapN + ww;
+  const up = E.inout(pr(lt, 1.38, 1.95));
+  const sc = lerp(1, .36, up), cy = lerp(H / 2, (PORTRAIT ? .1 : .098) * H, up);
+  lock.style.transform = `translate(${px(W / 2)},${px(cy)}) scale(${sc.toFixed(3)})`;
+  N2.style.transform = `translate(${px(-total / 2)},${px(-nS / 2)})`;
+  WM2.style.transform = `translate(${px(-total / 2 + nS + gapN)},${px(-128 * U * .52)})`;
+  [...WM2.children].forEach((c, i) => { const k = E.out5(pr(lt, .04 + i * .035, .34 + i * .035));
+    c.style.opacity = k; c.style.transform = `translateY(${((1 - k) * 22).toFixed(1)}px)`; c.style.filter = k < .98 ? `blur(${((1 - k) * 10).toFixed(1)}px)` : 'none'; });
+  lock.style.opacity = (1 - E.in2(pr(lt, 1.7, 1.98))).toFixed(3);
+  N2.style.filter = `drop-shadow(0 0 ${px(26 * (1 - pr(lt, 0, 1.2)))} rgba(224,89,107,.8))`;
+});
+
+// ===========================================================================
+// SCENE 3 — capture: write it once, it lands where it belongs (12.90 → 16.58)
+// ===========================================================================
+const S3 = scene(T.capture, T.views + .3, 7);
+const barW = PORTRAIT ? 940 : 1040;
+const cbar = el('div', S3.d, { left: px(W / 2 - barW / 2), top: px(H * (PORTRAIT ? .34 : .36)), width: px(barW), height: '112px', borderRadius: '56px',
+  background: 'linear-gradient(180deg,#171112,#0E0A0B)', border: '1px solid #4A2E33', boxShadow: '0 0 0 8px rgba(122,31,43,.10), 0 40px 100px rgba(0,0,0,.7)' });
+el('div', cbar, { left: '30px', top: '30px', fontSize: '40px', color: '#E0596B', lineHeight: '52px' }, '✦', 'abs');
+const CAPTURE = [['Lunch with Maya', 'task'], [' tomorrow 1 pm', 'event'], ['  ₹640', 'money']];
+const ctext = el('div', cbar, { left: '92px', top: '29px', fontSize: px(PORTRAIT ? 36 : 40), whiteSpace: 'pre', lineHeight: '54px' }, null, 'abs');
+const segs = CAPTURE.map(([s, k]) => el('span', ctext, { position: 'relative', display: 'inline-block' }, ''));
+const caret = el('span', ctext, { display: 'inline-block', width: '3px', height: '44px', background: '#E0596B', verticalAlign: '-8px', marginLeft: '3px' });
+const full = CAPTURE.map(c => c[0]).join('');
+const DEST = PORTRAIT
+  ? [[W / 2 - 430, 1010], [W / 2 - 430, 1250], [W / 2 - 430, 1490]]
+  : [[W / 2 - 600, 640], [W / 2 - 190, 640], [W / 2 + 220, 640]];
+const DW = PORTRAIT ? 860 : 380, DH = PORTRAIT ? 200 : 220;
+const dests = [
+  ['Tasks', '<span class="ck2" style="display:inline-block;width:26px;height:26px;border-radius:50%;border:2px solid #5A4446;vertical-align:-3px;margin-right:12px"></span>Lunch with Maya', 'Added to today’s list', '#F6F3ED'],
+  ['Planner', 'Tomorrow · 1:00 pm', 'Lunch with Maya<span class="cal" style="position:absolute;right:22px;bottom:20px;width:62px;height:66px;border-radius:12px;background:#7A1F2B;color:#fff;text-align:center;font-family:Space Grotesk;font-weight:600;line-height:1"><span style="display:block;font-size:13px;letter-spacing:.12em;margin-top:9px">THU</span><span style="display:block;font-size:30px;margin-top:4px">20</span></span>', '#E0596B'],
+  ['Money', '<span class="amt">₹640</span>', 'Food & dining · <span class="pct">0</span>% of this week', '#C98A8F'],
+].map(([lab, big, small, col], i) => el('div', S3.d, { left: px(DEST[i][0]), top: px(DEST[i][1]), width: px(DW), height: px(DH) },
+  `<div class="lab" style="color:${col}">${lab}</div><div class="${i === 2 ? 'serif' : ''}" style="font-size:${i === 2 ? 52 : 30}px;margin-top:20px;font-weight:600">${big}</div><div style="color:#A89C9C;font-size:19px;margin-top:10px">${small}</div>`, 'pod'));
+const flyers = CAPTURE.map(([s], i) => el('div', S3.d, { fontSize: '40px', whiteSpace: 'pre', color: ['#F6F3ED', '#E0596B', '#C98A8F'][i], zIndex: 5, display: 'none' }, s.trim(), 'abs'));
+cap(12.96, 14.58, 'Write it *once.', { y: PORTRAIT ? .1 : .14, size: 64 });
+cap(14.76, T.views - .1, 'It lands where it *belongs.', { y: PORTRAIT ? .1 : .14, size: 64 });
+S3.draws.push(t => {
+  const lt = t - T.capture, inK = E.out5(pr(lt, 0, .4)), out = E.in3(pr(t, T.views - .28, T.views + .1));
+  cbar.style.transform = `translateY(${px((1 - inK) * 60 - out * 0)}) scale(${lerp(.92, 1, inK).toFixed(3)}) translateX(${px(-out * W * .9)})`;
+  cbar.style.opacity = inK.toFixed(3);
+  const n = Math.floor(clamp((lt - .15) / 1.05) * full.length);
+  let used = 0;
+  segs.forEach((sp, i) => { const s = CAPTURE[i][0]; const take = clamp(n - used, 0, s.length); used += s.length; sp.textContent = s.slice(0, take);
+    const hl = pr(t, 14.15 + i * .07, 14.35 + i * .07);
+    sp.style.color = hl > 0 ? ['#F6F3ED', '#E0596B', '#C98A8F'][i] : '#E9E2DC';
+    sp.style.boxShadow = hl > 0 ? `inset 0 -${(4 * E.out3(hl)).toFixed(1)}px 0 ${['#7A6A6C', '#7A1F2B', '#6B3A3F'][i]}` : 'none'; });
+  caret.style.opacity = (n < full.length ? 1 : (Math.floor(t * 3.2) % 2)) * (t < 14.2 ? 1 : 0);
+  // pieces lift from the line and drop into their homes
+  flyers.forEach((f, i) => {
+    const a = 14.36 + i * .09, b = a + .5, k = pr(t, a, b);
+    if (k <= 0 || k >= 1) { f.style.display = 'none'; return; }
+    f.style.display = 'block';
+    const r = segs[i].getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    const x0 = r.left - sr.left, y0 = r.top - sr.top, x1 = DEST[i][0] + 28, y1 = DEST[i][1] + 60;
+    const e = E.inout(k), x = lerp(x0, x1, e), y = lerp(y0, y1, e) - Math.sin(Math.PI * e) * 90;
+    f.style.transform = `translate(${px(x)},${px(y)}) scale(${lerp(1, .8, e).toFixed(3)})`;
+    f.style.filter = `blur(${(Math.sin(Math.PI * e) * 3).toFixed(1)}px)`;
+  });
+  const ck2 = dests[0].querySelector('.ck2'), ckk = pr(t, 15.42, 15.5); ck2.style.background = ckk > 0 ? '#D0485A' : 'transparent'; ck2.style.borderColor = ckk > 0 ? '#D0485A' : '#5A4446';
+  const cal = dests[1].querySelector('.cal'), calk = E.back(pr(t, 15.66, 15.96)); cal.style.transform = `rotate(${((1 - calk) * -25).toFixed(1)}deg) scale(${calk.toFixed(3)})`;
+  const am = E.out3(pr(t, 15.2, 15.9)); dests[2].querySelector('.amt').textContent = '₹' + Math.round(640 * am);
+  dests[2].querySelector('.pct').textContent = Math.round(9 * E.out3(pr(t, 15.9, 16.3)));
+  S3.d.style.transform = `scale(${(1 + .045 * E.inout(pr(t, 14.7, T.views))).toFixed(4)})`;
+  dests.forEach((d, i) => { const k = E.back(pr(t, 14.74 + i * BEAT / 2, 14.74 + i * BEAT / 2 + .32));
+    const o = E.in3(pr(t, T.views - .3 + i * .03, T.views + .05));
+    d.style.opacity = (clamp(k * 2) * (1 - o)).toFixed(3);
+    d.style.transform = `translateY(${px((1 - k) * 40)}) scale(${lerp(.9, 1, k).toFixed(3)}) translateX(${px(-o * W * .8)})`; });
+});
+
+// ===========================================================================
+// SCENE 4 — two views: cards you can touch, pages you can read (16.58 → 20.27)
+// ===========================================================================
+const S4 = scene(T.views - .2, T.mods + .25, 8);
+const SW = PORTRAIT ? 560 : 400, SH = SW * 2222 / 1084;
+const sx = W / 2 - SW / 2, sy = PORTRAIT ? 360 : 200;
+const views = [
+  shot(S4.d, '06_bento_expenses_dark.png', SW, { left: px(sx), top: px(sy), zIndex: 3 }),
+  shot(S4.d, '01_home_dark.png', SW, { left: px(sx), top: px(sy), zIndex: 4 }),
+  shot(S4.d, '01_home_light.png', SW, { left: px(sx), top: px(sy), zIndex: 5 }),
+];
+const edge = el('div', S4.d, { left: px(sx - 30), width: px(SW + 60), height: '3px', zIndex: 9, borderRadius: '2px',
+  background: 'linear-gradient(90deg,rgba(224,89,107,0),#FF8A97 30%,#fff 50%,#FF8A97 70%,rgba(224,89,107,0))', boxShadow: '0 0 24px 6px rgba(224,89,107,.7)' });
+const flankL = [shot(S4.d, '02_bento_notes_dark.png', SW * .72, {}), shot(S4.d, '02_notes_dark.png', SW * .72, {}), shot(S4.d, '02_notes_light.png', SW * .72, {})];
+const flankR = [shot(S4.d, '05_bento_habits_dark.png', SW * .72, {}), shot(S4.d, '06_expenses_dark.png', SW * .72, {}), shot(S4.d, '06_expenses_light.png', SW * .72, {})];
+const aa = el('div', S4.d, { left: px(PORTRAIT ? W / 2 - 48 : sx + SW + 46), top: px(PORTRAIT ? sy + SH + 40 : sy + 90), width: '96px', height: '64px', borderRadius: '32px',
+  border: '1px solid #4A2E33', background: '#140F10', fontSize: '30px', fontWeight: 700, textAlign: 'center', lineHeight: '62px', zIndex: 10 }, 'Aa');
+const W1 = 18.43, W2 = 19.35;
+cap(16.66, 18.33, 'Cards you can *touch.', { y: PORTRAIT ? .1 : .098, size: 60 });
+cap(18.50, T.mods - .08, 'Or pages you can *read.', { y: PORTRAIT ? .1 : .098, size: 60 });
+function wipe(elm, k) { elm.style.clipPath = `inset(0 0 ${(100 - 100 * k).toFixed(2)}% 0)`; }
+S4.draws.push(t => {
+  const inK = E.out5(pr(t, T.views - .12, T.views + .45)), out = E.in3(pr(t, T.mods - .25, T.mods + .1));
+  const k1 = E.inout(pr(t, W1 - .1, W1 + .32)), k2 = E.inout(pr(t, W2 - .1, W2 + .32));
+  const drift = E.inout(pr(t, T.views, T.mods));
+  const base = `perspective(1800px) translateX(${px((1 - inK) * W * .55)}) rotateY(${((1 - inK) * -28 + lerp(-5, 5, drift)).toFixed(2)}deg) scale(${(1 + .06 * drift).toFixed(4)})`;
+  views.forEach((v, i) => { v.style.transform = base + ` scale(${(1 + out * .6).toFixed(3)})`; v.style.opacity = (1 - out).toFixed(3); });
+  wipe(views[1], k1); wipe(views[2], k2);
+  const ek = k2 > 0 && k2 < 1 ? k2 : (k1 > 0 && k1 < 1 ? k1 : -1);
+  edge.style.display = ek > 0 ? 'block' : 'none'; if (ek > 0) edge.style.top = px(sy + SH * ek);
+  [[flankL, -1], [flankR, 1]].forEach(([set, side]) => set.forEach((v, i) => {
+    const off = PORTRAIT ? 300 : 360, fx = W / 2 + side * off - v._w / 2 + side * (1 - inK) * 400, fy = sy + 90 + Math.sin(t * .9 + side) * 8;
+    v.style.left = px(fx); v.style.top = px(fy); v.style.zIndex = 1 + i; v.style.opacity = (.42 * inK * (1 - out)).toFixed(3);
+    v.style.transform = `perspective(1400px) rotateY(${(side * -22).toFixed(1)}deg) scale(${(1 - out * .2).toFixed(3)})`;
+    if (i) wipe(v, i === 1 ? E.inout(pr(t, W1, W1 + .36)) : E.inout(pr(t, W2, W2 + .36)));
+  }));
+  const press = Math.max(1 - Math.abs(t - (W1 - .16)) / .1, 1 - Math.abs(t - (W2 - .16)) / .1, 0);
+  aa.style.transform = `scale(${(1 - .12 * press).toFixed(3)})`; aa.style.opacity = (inK * (1 - out)).toFixed(3);
+  aa.style.background = press > 0 ? '#7A1F2B' : '#140F10';
+});
+
+// ===========================================================================
+// SCENE 5 — one app for everything (20.27 → 23.95)
+// ===========================================================================
+const S5 = scene(T.mods, T.priv, 9);
+const ALL = ['01_bento_home_dark', '01_home_dark', '02_bento_notes_dark', '02_notes_light', '03_bento_tasks_dark', '03_tasks_light', '04_bento_planner_dark',
+  '04_plan_dark', '05_bento_habits_light', '05_habits_dark', '06_bento_expenses_dark', '06_expenses_light', '07_bento_dial_dark', '07_focus_dial_dark',
+  '08_bento_nodo_ai_dark', '08_bento_nodo_ai_light', '01_bento_home_light', '04_plan_light', '02_bento_notes_light', '07_focus_dial_light'];
+const rows = [[.2, 1, 150, 'far'], [.8, -1, 210, 'near']].map(([yy, dir, w, tag], ri) => {
+  const n = 14; const items = [];
+  for (let i = 0; i < n; i++) items.push(shot(S5.d, ALL[(i * 3 + ri * 7) % ALL.length] + '.png', w * U, { top: px(H * yy - w * U * 1.02), opacity: tag === 'far' ? .2 : .36 }));
+  return { items, dir, w: w * U, gapx: w * U * 1.35 };
+});
+const pre = el('div', S5.d, { fontSize: px(84 * U), fontWeight: 500, whiteSpace: 'nowrap', top: px(H / 2 - 84 * U * .62), zIndex: 5, textShadow: '0 0 40px #000,0 0 80px #000', letterSpacing: '-0.02em' }, 'One app for', 'abs');
+const suf = el('div', S5.d, { fontSize: px(84 * U), fontWeight: 500, whiteSpace: 'nowrap', top: px(H / 2 - 84 * U * .62), zIndex: 5, color: '#E0596B', textShadow: '0 0 40px #000,0 0 80px #000', letterSpacing: '-0.02em' }, '', 'abs');
+const WORDS = ['your notes.', 'your tasks.', 'your plans.', 'your habits.', 'your money.', 'your focus.', 'your journal.', 'your trips.', 'your wardrobe.', 'your shopping.', 'your places.', 'your ideas.', 'all of it.'];
+S5.draws.push(t => {
+  const lt = t - T.mods;
+  rows.forEach(r => r.items.forEach((it, i) => {
+    const speed = lerp(260, 900, E.inout(pr(lt, 0, 2.6))) * (1 - .75 * E.out3(pr(lt, 2.9, 3.6)));
+    const dist = lt * speed * .9 + (lt > 2.6 ? 0 : 0);
+    const span = r.items.length * r.gapx; let x = ((i * r.gapx + r.dir * dist) % span + span) % span - r.gapx;
+    it.style.transform = `translateX(${px(x)})`;
+  }));
+  const pw = pre.offsetWidth, x0 = PORTRAIT ? W / 2 - pw / 2 : W * .45 - pw;
+  pre.style.left = px(x0);
+  const idx = clamp(Math.floor(lt / (BEAT / 2)), 0, WORDS.length - 1), sub = lt - idx * BEAT / 2;
+  if (suf.textContent !== WORDS[idx]) suf.textContent = WORDS[idx];
+  const k = E.out5(pr(sub, 0, idx === WORDS.length - 1 ? .3 : .09));
+  if (PORTRAIT) { suf.style.left = px(W / 2 - suf.offsetWidth / 2); suf.style.top = px(H / 2 + 50 * U); }
+  else suf.style.left = px(x0 + pw + 24);
+  suf.style.transform = `translateY(${((1 - k) * 18).toFixed(1)}px)`; suf.style.opacity = k.toFixed(3);
+  suf.style.filter = k < .97 ? `blur(${((1 - k) * 7).toFixed(1)}px)` : 'none';
+  const inK = E.out5(pr(lt, 0, .35)); pre.style.opacity = inK; pre.style.filter = inK < .97 ? `blur(${((1 - inK) * 8).toFixed(1)}px)` : 'none';
+  if (PORTRAIT) pre.style.top = px(H / 2 - 84 * U * .62 - 50 * U);
+});
+
+// ===========================================================================
+// SCENE 6 — private by default (23.95 → 29.48)
+// ===========================================================================
+const S6 = scene(T.priv, T.rise2 + .1, 10);
+const hex = el('canvas', S6.d, { left: 0, top: 0, width: px(W), height: px(H), opacity: .55 }); hex.width = W / 2; hex.height = H / 2;
+const hctx = hex.getContext('2d');
+const vault = el('div', S6.d, { left: px(W / 2), top: px(H * (PORTRAIT ? .5 : .55)), width: 0, height: 0 });
+const RR = PORTRAIT ? 430 : 400;
+vault.innerHTML = `<svg viewBox="-500 -500 1000 1000" style="position:absolute;left:-500px;top:-500px;width:1000px;height:1000px;overflow:visible">
+  <g class="r1">${Array.from({ length: 120 }, (_, i) => { const a = i * 3 * Math.PI / 180, r0 = i % 10 ? RR - 10 : RR - 26;
+    return `<line x1="${(r0 * Math.sin(a)).toFixed(1)}" y1="${(-r0 * Math.cos(a)).toFixed(1)}" x2="${(RR * Math.sin(a)).toFixed(1)}" y2="${(-RR * Math.cos(a)).toFixed(1)}" stroke="${i % 10 ? '#3A2C2E' : '#B5505E'}" stroke-width="${i % 10 ? 1.4 : 3}"/>`; }).join('')}
+    <circle r="${RR + 8}" fill="none" stroke="#2A2122" stroke-width="1.5"/></g>
+  <g class="r2"><circle r="${RR - 52}" fill="none" stroke="#2A2122" stroke-width="1"/>${Array.from({ length: 36 }, (_, i) => { const a = i * 10 * Math.PI / 180;
+    return `<circle cx="${((RR - 52) * Math.sin(a)).toFixed(1)}" cy="${(-(RR - 52) * Math.cos(a)).toFixed(1)}" r="${i % 3 ? 2 : 4}" fill="${i % 3 ? '#3A2C2E' : '#D0485A'}"/>`; }).join('')}</g>
+  <path class="notch" d="M -9 ${-RR - 34} L 9 ${-RR - 34} L 0 ${-RR - 16} Z" fill="#E0596B"/></svg>`;
+const note = el('div', S6.d, { left: px(W / 2 - (PORTRAIT ? 330 : 300)), top: px(H * (PORTRAIT ? .5 : .55) - 150), width: px(PORTRAIT ? 660 : 600), height: '300px', zIndex: 3 }, null, 'pod');
+note.innerHTML = `<div class="lab">Private note</div><div class="serif" style="font-size:38px;margin-top:14px">Passport &amp; bank</div>
+  <div class="body" style="font-family:'Space Grotesk';font-size:22px;line-height:1.75;margin-top:14px;color:#E9E2DC;white-space:pre"></div>
+  <svg class="padlock" viewBox="0 0 40 48" style="position:absolute;right:26px;top:24px;width:40px;height:48px"><path class="sh" d="M10 22 V14 a10 10 0 0 1 20 0 V22" fill="none" stroke="#E0596B" stroke-width="3.4" stroke-linecap="round"/><rect x="5" y="21" width="30" height="24" rx="5" fill="#E0596B"/></svg>`;
+const badges = el('div', S6.d, { left: 0, width: '100%', top: px(H * (PORTRAIT ? .5 : .55) + 190), textAlign: 'center', zIndex: 4 },
+  ['AES‑256', 'On this phone', 'No ads'].map(b => `<span class="chip" style="font-size:20px;padding:10px 18px;margin:0 8px;display:inline-block">${b}</span>`).join(''));
+const BODY = ['Passport   K 8417 7302', 'Bank hint  first house, no caps', 'Therapy    Thursday 6 pm'];
+const nbody = note.querySelector('.body'), shk = note.querySelector('.sh');
+const HEXC = '0123456789abcdef';
+cap(24.12, 26.36, 'Private by *default.', { y: PORTRAIT ? .1 : .098, size: 60 });
+cap(26.58, 28.02, 'Encrypted on your *phone.', { y: PORTRAIT ? .1 : .098, size: 60 });
+cap(28.16, T.rise2 - .06, 'Free. No ads. No catch.', { y: PORTRAIT ? .1 : .098, size: 60 });
+const LOCK = 26.72, LATCH = 27.64;
+S6.draws.push(t => {
+  const lt = t - T.priv, f = Math.floor(t * 60);
+  // faint cipher field
+  hctx.clearRect(0, 0, hex.width, hex.height); hctx.font = "500 13px 'Space Grotesk'";
+  const rr = rng(1000 + Math.floor(t * 6)), cols = Math.ceil(hex.width / 22), rws = Math.ceil(hex.height / 20);
+  for (let y = 0; y < rws; y++) for (let x = 0; x < cols; x++) {
+    const v = rr(); const d = Math.hypot(x * 22 - hex.width / 2, y * 20 - hex.height / 2) / (hex.width / 2);
+    hctx.fillStyle = `rgba(181,80,94,${(.05 + .18 * v * (1 - d)).toFixed(3)})`; hctx.fillText(HEXC[Math.floor(v * 16)], x * 22, y * 20 + 14);
+  }
+  hex.style.opacity = (.6 * E.out3(pr(lt, 0, 1.2)) * (1 - pr(t, T.rise2 - .3, T.rise2))).toFixed(3);
+  // the note scrambles left to right into cipher text
+  const rs = rng(77 + Math.floor(t * 20));
+  nbody.textContent = BODY.map((line, li) => [...line].map((ch, ci) => {
+    const when = 24.85 + li * .22 + ci * .028; if (ch === ' ') return ch;
+    return t < when ? ch : (t < when + .12 ? HEXC[Math.floor(rs() * 16)] : HEXC[(ci * 7 + li * 3 + ch.charCodeAt(0)) % 16]);
+  }).join('')).join('\n');
+  nbody.style.color = t > 25.3 ? '#B5505E' : '#E9E2DC';
+  // safe dial spins, decelerates and seats on the beat
+  const spin = lt < LOCK - T.priv ? 240 * (1 - E.out3(pr(t, T.priv, LOCK))) : 0;
+  const ang1 = -540 * E.out5(pr(t, T.priv, LOCK)) + (t > LOCK ? Math.sin((t - LOCK) * 40) * 2.5 * Math.exp(-(t - LOCK) * 9) : 0);
+  vault.querySelector('.r1').setAttribute('transform', `rotate(${ang1.toFixed(2)})`);
+  vault.querySelector('.r2').setAttribute('transform', `rotate(${(300 * E.out5(pr(t, T.priv + .2, LOCK)) + 10 * Math.sin(t * .7)).toFixed(2)})`);
+  const vin = E.out5(pr(lt, 0, .8)), vout = E.in3(pr(t, T.rise2 - .35, T.rise2 + .1));
+  vault.style.opacity = (vin * (1 - vout)).toFixed(3); vault.style.transform = `scale(${(lerp(1.25, 1, vin) * (1 + vout * .5)).toFixed(3)})`;
+  note.style.opacity = (E.out3(pr(lt, .1, .6)) * (1 - vout)).toFixed(3);
+  note.style.transform = `translateY(${px((1 - E.out5(pr(lt, .1, .7))) * 40)}) scale(${(1 - vout * .3).toFixed(3)})`;
+  [...badges.children].forEach((b, i) => { const k = E.back(pr(t, LATCH + i * BEAT, LATCH + i * BEAT + .3));
+    b.style.opacity = (clamp(k * 2) * (1 - vout)).toFixed(3); b.style.transform = `translateY(${px((1 - k) * 22)}) scale(${lerp(.85, 1, k).toFixed(3)})`; });
+  const latch = E.back(pr(t, LATCH - .05, LATCH + .15)); shk.setAttribute('transform', `translate(0 ${(lerp(-7, 0, latch)).toFixed(2)})`);
+  note.style.boxShadow = t > LOCK ? `0 0 0 ${(2 * Math.exp(-(t - LOCK) * 3)).toFixed(2)}px rgba(224,89,107,.9), 0 0 ${(90 * Math.exp(-(t - LOCK) * 2.5)).toFixed(0)}px rgba(224,89,107,.45), 0 30px 80px rgba(0,0,0,.55)` : '';
+});
+
+// ===========================================================================
+// SCENE 7 — and it thinks ahead (29.48 → 31.32)
+// ===========================================================================
+const S7 = scene(T.rise2, T.nodo + .1, 11);
+const pc = el('canvas', S7.d, { left: 0, top: 0, width: px(W), height: px(H) }); pc.width = W / 2; pc.height = H / 2; const pctx = pc.getContext('2d');
+const R7 = rng(9), parts = Array.from({ length: 260 }, () => ({ a: R7() * 6.283, r: .35 + R7() * .9, s: .6 + R7() * 1.2, z: R7() }));
+cap(T.rise2 + .08, T.nodo - .12, 'And it *thinks ahead.', { y: .5, size: 76 });
+S7.draws.push(t => {
+  const k = pr(t, T.rise2, T.nodo), w = pc.width, h = pc.height, cx = w / 2, cy = h / 2, R = Math.max(w, h) * .62;
+  pctx.clearRect(0, 0, w, h);
+  for (const p of parts) {
+    const q = (p.r - E.in3(k) * 1.1 * p.s + 2) % 1; const rad = R * q, a = p.a + k * 1.4 * p.s;
+    const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad * (PORTRAIT ? 1.2 : .82), len = 4 + 40 * E.in3(k) * p.s;
+    const x2 = cx + Math.cos(a) * (rad + len), y2 = cy + Math.sin(a) * (rad + len) * (PORTRAIT ? 1.2 : .82);
+    pctx.strokeStyle = `rgba(${p.z > .7 ? '246,243,237' : '224,89,107'},${(.15 + .6 * (1 - q) * (.3 + k)).toFixed(3)})`; pctx.lineWidth = .8 + p.z * 1.4;
+    pctx.beginPath(); pctx.moveTo(x, y); pctx.lineTo(x2, y2); pctx.stroke();
+  }
+  const g = E.inexpo(pr(t, T.nodo - .5, T.nodo)); pctx.fillStyle = `rgba(255,220,225,${g.toFixed(3)})`;
+  pctx.beginPath(); pctx.arc(cx, cy, 2 + g * 18, 0, 6.283); pctx.fill();
+});
+
+// ===========================================================================
+// SCENE 8 — Nodo answers from what you saved (31.32 → 35.01)
+// ===========================================================================
+const S8 = scene(T.nodo, T.places + .3, 12);
+const NW = PORTRAIT ? 470 : 430;
+const nodoShot = shot(S8.d, '08_bento_nodo_ai_dark.png', NW, { left: px(PORTRAIT ? W / 2 - NW / 2 : W * .3 - NW / 2), top: px(PORTRAIT ? 230 : 190) });
+const convo = el('div', S8.d, { left: px(PORTRAIT ? 90 : W * .52), top: px(PORTRAIT ? 1290 : 330), width: px(PORTRAIT ? 900 : 760) });
+const q = el('div', convo, { marginLeft: 'auto', width: 'fit-content', maxWidth: '640px', padding: '22px 30px', borderRadius: '30px 30px 8px 30px', background: '#7A1F2B', fontSize: '34px', fontWeight: 500 });
+const ans = el('div', convo, { marginTop: '28px', width: 'fit-content', maxWidth: '700px', padding: '24px 30px', borderRadius: '30px 30px 30px 8px', background: '#151011', border: '1px solid #2A2122', fontSize: '32px', lineHeight: 1.4 });
+const nhead = el('div', convo, { marginTop: '0', marginBottom: '18px', fontFamily: 'Space Grotesk', fontSize: '18px', letterSpacing: '.14em', color: '#A89C9C' }, 'NODO · FROM YOUR TASKS AND MONEY');
+convo.insertBefore(nhead, ans);
+const srcs = el('div', convo, { marginTop: '22px' }, '<span class="chip">Tasks · Lunch with Maya</span><span class="chip">Money · ₹640</span>');
+const QT = 'What did I promise Maya?', AT = 'Lunch tomorrow at 1 pm. You also owe her ₹640 for the last one.';
+cap(T.nodo + .05, T.places - .1, 'Ask about *anything you saved.', { y: PORTRAIT ? .07 : .098, size: 58 });
+S8.draws.push(t => {
+  const lt = t - T.nodo, inK = E.out5(pr(lt, 0, .5)), out = E.in3(pr(t, T.places - .25, T.places + .1));
+  nodoShot.style.transform = `perspective(1600px) rotateY(${(14 * (1 - inK) + 8).toFixed(2)}deg) translateY(${px((1 - inK) * 80)})`;
+  nodoShot.style.opacity = (inK * (1 - out)).toFixed(3);
+  const qn = Math.floor(clamp((lt - .25) / .8) * QT.length); q.textContent = QT.slice(0, qn) || ' ';
+  q.style.opacity = lt > .22 ? (1 - out) : 0; q.style.transform = `scale(${lerp(.9, 1, E.back(pr(lt, .22, .45))).toFixed(3)})`;
+  const words = AT.split(' '), an = Math.floor(clamp((lt - 1.3) / 1.1) * words.length);
+  ans.textContent = words.slice(0, an).join(' ') || '…'; ans.style.opacity = lt > 1.15 ? (1 - out) : 0;
+  nhead.style.opacity = (pr(lt, 1.1, 1.4) * (1 - out)).toFixed(3);
+  [...srcs.children].forEach((c, i) => { const k = E.back(pr(lt, 2.55 + i * .12, 2.8 + i * .12)); c.style.opacity = (clamp(k * 2) * (1 - out)).toFixed(3); c.style.transform = `translateY(${px((1 - k) * 14)})`; c.style.display = 'inline-block'; });
+  convo.style.transform = `translateX(${px(-out * 120)}) scale(${(1 + .07 * E.inout(pr(lt, .9, 3.7))).toFixed(4)})`; convo.style.transformOrigin = '30% 40%';
+  ans.style.boxShadow = lt > 2.35 ? `0 0 0 1px rgba(224,89,107,${(.8 * Math.exp(-(lt - 2.35) * 2)).toFixed(3)}), 0 0 ${(60 * Math.exp(-(lt - 2.35) * 2)).toFixed(0)}px rgba(224,89,107,.35)` : 'none';
+});
+
+// ===========================================================================
+// SCENE 9 — reminders that know where you are (35.01 → 38.69)
+// ===========================================================================
+const S9 = scene(T.places, T.habits + .3, 13);
+const map = el('div', S9.d, { left: 0, top: 0, width: px(W), height: px(H), transformOrigin: '50% 50%' });
+const R9 = rng(31);
+let streets = '';
+for (let i = -2; i < 26; i++) { const x = i * 110 + R9() * 40; streets += `<path d="M ${x} -200 L ${x + 160 + R9() * 80} ${H + 200}" stroke="#1E1718" stroke-width="${i % 4 ? 3 : 9}" fill="none"/>`; }
+for (let j = -2; j < 18; j++) { const y = j * 100 + R9() * 30; streets += `<path d="M -200 ${y} L ${W + 200} ${y - 90 - R9() * 60}" stroke="#1E1718" stroke-width="${j % 3 ? 3 : 8}" fill="none"/>`; }
+const HOME = PORTRAIT ? [250, 1450] : [380, 820], MKT = PORTRAIT ? [760, 760] : [1300, 420], GYM = PORTRAIT ? [820, 1500] : [1560, 860];
+const ROUTE = [HOME, [HOME[0] + (PORTRAIT ? 120 : 300), HOME[1] - (PORTRAIT ? 300 : 60)], [MKT[0] - (PORTRAIT ? 180 : 360), MKT[1] + (PORTRAIT ? 260 : 120)], MKT];
+const routeD = 'M ' + ROUTE.map(p => p.join(' ')).join(' L ');
+map.innerHTML = `<svg width="${W}" height="${H}" style="position:absolute;left:0;top:0;overflow:visible">
+  <rect x="-400" y="-400" width="${W + 800}" height="${H + 800}" fill="#090707"/>
+  <path d="M -200 ${H * .7} C ${W * .3} ${H * .55}, ${W * .55} ${H * 1.05}, ${W + 200} ${H * .78}" stroke="#14100F" stroke-width="90" fill="none"/>${streets}
+  <path class="route" d="${routeD}" stroke="#7A1F2B" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1"/>
+  <circle class="fence" cx="${MKT[0]}" cy="${MKT[1]}" r="130" fill="rgba(208,72,90,.07)" stroke="#D0485A" stroke-width="2.5" stroke-dasharray="10 9"/>
+  <circle class="ring" cx="${MKT[0]}" cy="${MKT[1]}" r="130" fill="none" stroke="#FF9AA6" stroke-width="3"/>
+  ${[[HOME, 'Home'], [GYM, 'Gym'], [MKT, 'Market']].map(([p, n]) => `<g transform="translate(${p[0]} ${p[1]})"><circle r="9" fill="${n === 'Market' ? '#E0596B' : '#5A4446'}"/><text x="18" y="7" fill="${n === 'Market' ? '#F6F3ED' : '#8A7A7C'}" font-family="DM Sans" font-size="24" font-weight="600">${n}</text></g>`).join('')}
+  <g class="me"><circle r="26" fill="rgba(246,243,237,.14)"/><circle r="11" fill="#F6F3ED" stroke="#000" stroke-width="3"/></g></svg>`;
+const routeP = map.querySelector('.route'), me = map.querySelector('.me'), ring = map.querySelector('.ring');
+const notif = el('div', S9.d, { left: px(PORTRAIT ? 70 : W - 740), top: px(PORTRAIT ? 300 : 600), width: px(PORTRAIT ? 940 : 620), zIndex: 5, padding: '24px 28px' }, null, 'pod');
+notif.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div style="width:34px;height:34px;border-radius:10px;background:#7A1F2B;color:#fff;font-family:'Bodoni Moda';font-weight:700;text-align:center;line-height:34px">N</div>
+  <div class="lab" style="letter-spacing:.08em">NOTtEodo · now</div></div>
+  <div style="font-size:30px;font-weight:600;margin-top:16px">You’re at the market</div><div style="font-size:24px;color:#C9BEB8;margin-top:6px">Pick up: milk, eggs, coffee</div>
+  <div style="display:flex;gap:28px;margin-top:18px;font-weight:600;color:#E0596B;font-size:20px"><span>Mark done</span><span>Open</span></div>
+  <div class="wave" style="display:flex;align-items:center;gap:5px;height:44px;margin-top:18px">${Array.from({ length: 34 }, () => '<i style="display:block;width:6px;border-radius:3px;background:#B5505E;height:6px"></i>').join('')}<span class="lab" style="margin-left:14px">Spoken aloud</span></div>`;
+const bars = [...notif.querySelectorAll('.wave i')];
+const ENTER = 36.84;
+cap(T.places + .05, T.habits - .1, 'Reminders that know *where_you_are.', { y: PORTRAIT ? .07 : .098, size: 58 });
+S9.draws.push(t => {
+  const lt = t - T.places, inK = E.out5(pr(lt, 0, .45)), out = E.in3(pr(t, T.habits - .25, T.habits + .08));
+  map.style.opacity = (inK * (1 - out)).toFixed(3);
+  const k = E.inout(pr(t, T.places + .15, ENTER));
+  routeP.style.strokeDashoffset = (1 - k).toFixed(4);
+  const L = routeP.getTotalLength(), pt = routeP.getPointAtLength(L * k);
+  me.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
+  const zs = lerp(1.15, 1.0, inK) + .3 * E.inout(pr(lt, .2, 3.6)), fol = .55 * E.inout(pr(lt, 0, 3.0));
+  map.style.transformOrigin = `${(lerp(W / 2, pt.x, fol)).toFixed(1)}px ${(lerp(H / 2, pt.y, fol)).toFixed(1)}px`;
+  map.style.transform = `translate(${px((W / 2 - pt.x) * fol * .5)},${px((H / 2 - pt.y) * fol * .5)}) scale(${zs.toFixed(4)})`;
+  const rk = pr(t, ENTER, ENTER + .9); ring.setAttribute('r', (130 + 260 * E.out3(rk)).toFixed(1)); ring.style.opacity = (rk > 0 ? 1 - rk : 0).toFixed(3);
+  const nk = E.out5(pr(t, ENTER + .08, ENTER + .5));
+  notif.style.opacity = (nk * (1 - out)).toFixed(3); notif.style.transform = `translateY(${px((1 - nk) * -50)}) scale(${lerp(.95, 1, nk).toFixed(3)})`;
+  bars.forEach((b, i) => { const on = pr(t, ENTER + .55, ENTER + .7) * (1 - pr(t, T.habits - .3, T.habits - .1));
+    b.style.height = px(6 + on * 34 * Math.abs(Math.sin(t * 9 + i * .7) * Math.sin(t * 3.1 + i * .31))); });
+});
+
+// ===========================================================================
+// SCENE 10 — habits that stick, focus that holds (38.69 → 42.38)
+// ===========================================================================
+const S10 = scene(T.habits, T.wall + .3, 14);
+const HX = PORTRAIT ? W / 2 : W * .3, HY = PORTRAIT ? 640 : H * .58, FX = PORTRAIT ? W / 2 : W * .7, FY = PORTRAIT ? 1370 : H * .58;
+const habit = el('div', S10.d, { left: px(HX - 290), top: px(HY - 170), width: '580px', height: '340px' }, null, 'pod');
+habit.innerHTML = `<div class="lab">Habit · every day</div><div style="font-size:44px;font-weight:600;margin-top:18px">Workout</div>
+  <div class="hdots" style="display:flex;gap:14px;margin-top:26px">${'MTWTFSS'.split('').map(d => `<div style="text-align:center"><span style="display:block;width:44px;height:44px;border-radius:50%;background:#2A2122"></span><span style="font-size:15px;color:#8A7A7C">${d}</span></div>`).join('')}</div>
+  <div style="position:absolute;right:30px;top:28px;text-align:right"><div class="streak" style="font-family:'Space Grotesk';font-weight:600;font-size:58px;line-height:1">11</div><div class="lab">day streak</div></div>
+  <svg class="tick" viewBox="0 0 100 100" style="position:absolute;right:34px;bottom:30px;width:86px;height:86px"><circle cx="50" cy="50" r="44" fill="none" stroke="#5A4446" stroke-width="4"/><circle class="fill" cx="50" cy="50" r="44" fill="#D0485A" opacity="0"/><path class="ck" d="M30 52 L45 66 L72 36" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg>`;
+const sprout = el('div', S10.d, { left: px(HX - 60), top: px(HY - (PORTRAIT ? 238 : 170) - 150), width: '120px', height: '150px' });
+sprout.innerHTML = `<svg viewBox="0 0 120 150" style="width:100%;height:100%;overflow:visible"><path class="stem" d="M60 150 C60 120 58 95 62 70" stroke="#6E8B5E" stroke-width="5" fill="none" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/>
+  <path class="lf1" d="M61 100 C40 98 26 84 24 66 C44 66 58 80 61 100 Z" fill="#7FA36B"/><path class="lf2" d="M61 84 C82 82 96 66 98 48 C78 48 63 64 61 84 Z" fill="#93B97C"/><circle class="bud" cx="62" cy="66" r="9" fill="#E0596B"/></svg>`;
+const FR = PORTRAIT ? 250 : 260;
+const focus = el('div', S10.d, { left: px(FX), top: px(FY), width: 0, height: 0 });
+focus.innerHTML = `<svg viewBox="-300 -300 600 600" style="position:absolute;left:-300px;top:-300px;width:600px;height:600px;overflow:visible">
+  <circle r="${FR}" fill="#0B0909" stroke="#2A2122" stroke-width="2"/>
+  ${Array.from({ length: 60 }, (_, i) => { const a = i * 6 * Math.PI / 180, r0 = i % 5 ? FR - 18 : FR - 34; return `<line x1="${(r0 * Math.sin(a)).toFixed(1)}" y1="${(-r0 * Math.cos(a)).toFixed(1)}" x2="${((FR - 8) * Math.sin(a)).toFixed(1)}" y2="${(-(FR - 8) * Math.cos(a)).toFixed(1)}" stroke="${i % 5 ? '#4A3B3D' : '#E9E2DC'}" stroke-width="${i % 5 ? 2 : 4}"/>`; }).join('')}
+  <circle class="farc" r="${FR + 16}" fill="none" stroke="#D0485A" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" transform="rotate(-90)"/>
+  <line class="fh" x1="0" y1="18" x2="0" y2="${-FR + 40}" stroke="#F6F3ED" stroke-width="5" stroke-linecap="round"/><circle r="10" fill="#D0485A"/>
+  <text class="ftime" y="${FR * .52}" text-anchor="middle" fill="#F6F3ED" font-family="Space Grotesk" font-weight="600" font-size="62">25:00</text>
+  <text y="${FR * .52 + 40}" text-anchor="middle" fill="#8A7A7C" font-family="Space Grotesk" font-size="20" letter-spacing="4">FOCUS SESSION</text></svg>`;
+const TICK = 39.62, PLAY = 40.55;
+cap(T.habits + .06, 40.45, 'Habits that *stick.', { y: PORTRAIT ? .07 : .098, size: 60 });
+cap(40.60, T.wall - .08, 'Focus that *holds.', { y: PORTRAIT ? .07 : .098, size: 60 });
+S10.draws.push(t => {
+  const lt = t - T.habits, inK = E.out5(pr(lt, 0, .45)), out = E.in3(pr(t, T.wall - .25, T.wall + .08));
+  const fFocus = E.inout(pr(t, 40.35, 40.7));
+  habit.style.opacity = (inK * lerp(1, .45, fFocus) * (1 - out)).toFixed(3);
+  habit.style.transform = `translateX(${px((1 - inK) * -160)}) scale(${(lerp(1, .94, fFocus) * (PORTRAIT ? 1.4 : 1)).toFixed(3)})`;
+  focus.style.opacity = (inK * lerp(.55, 1, fFocus) * (1 - out)).toFixed(3);
+  focus.style.transform = `translateX(${px((1 - inK) * 160)}) scale(${(lerp(.82, .9, fFocus) * (PORTRAIT ? 1.3 : 1)).toFixed(3)})`;
+  const hd = [...habit.querySelectorAll('.hdots span:first-child')];
+  hd.forEach((d, i) => { const on = i < 5 ? t > T.habits + .2 + i * BEAT / 2 : (i === 5 && t > TICK); d.style.background = on ? (i === 5 ? '#E0596B' : '#B5505E') : '#2A2122';
+    d.style.transform = `scale(${(1 + .25 * Math.max(0, 1 - Math.abs(t - (i < 5 ? T.habits + .2 + i * BEAT / 2 : TICK)) / .12)).toFixed(3)})`; });
+  const tk = pr(t, TICK - .05, TICK + .22);
+  habit.querySelector('.fill').setAttribute('opacity', tk > 0 ? 1 : 0);
+  habit.querySelector('.ck').style.strokeDashoffset = (1 - E.out3(pr(t, TICK, TICK + .25))).toFixed(3);
+  habit.querySelector('.tick').style.transform = `scale(${(1 + .18 * Math.sin(Math.PI * tk)).toFixed(3)})`;
+  const sk = E.out5(pr(t, TICK + .05, TICK + .35)); const st = habit.querySelector('.streak');
+  st.textContent = t > TICK + .05 ? '12' : '11'; st.style.color = t > TICK + .05 ? '#E0596B' : '#F6F3ED'; st.style.transform = t > TICK + .05 ? `translateY(${((1 - sk) * 16).toFixed(1)}px)` : 'none';
+  const g = E.out3(pr(t, TICK, TICK + .9));
+  sprout.querySelector('.stem').style.strokeDashoffset = (1 - g).toFixed(3);
+  ['.lf1', '.lf2', '.bud'].forEach((c, i) => { const k = E.back(pr(t, TICK + .25 + i * .15, TICK + .55 + i * .15)); const e = sprout.querySelector(c);
+    e.style.transformOrigin = '61px 90px'; e.style.transform = `scale(${k.toFixed(3)})`; });
+  sprout.style.opacity = (inK * lerp(1, .45, fFocus) * (1 - out)).toFixed(3);
+  const run = Math.max(0, t - PLAY), secs = 1500 - Math.floor(run);
+  focus.querySelector('.ftime').textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  focus.querySelector('.fh').setAttribute('transform', `rotate(${(E.out5(pr(t, PLAY - .3, PLAY + .3)) * 0 + run * 6 + -360 * (1 - E.out5(pr(lt, 0, 1.1)))).toFixed(2)})`);
+  focus.querySelector('.farc').style.strokeDashoffset = (1 - E.inout(pr(t, PLAY - .05, T.wall - .1))).toFixed(4);
+});
+
+// ===========================================================================
+// SCENE 11 — the whole app at once (42.38 → 46.06)
+// ===========================================================================
+const S11 = scene(T.wall, T.logo + .05, 15);
+const wallWrap = el('div', S11.d, { left: px(W / 2), top: px(H / 2), width: 0, height: 0, perspective: '1600px' });
+const wall = el('div', wallWrap, { left: 0, top: 0, width: 0, height: 0, transformStyle: 'preserve-3d' }, null, 'abs');
+const ALL30 = ['01_bento_home_dark', '01_bento_home_light', '01_home_dark', '01_home_light', '02_bento_notes_dark', '02_bento_notes_light', '02_notes_dark', '02_notes_light',
+  '03_bento_tasks_dark', '03_bento_tasks_light', '03_tasks_dark', '03_tasks_light', '04_bento_planner_dark', '04_bento_planner_light', '04_plan_dark', '04_plan_light',
+  '05_bento_habits_dark', '05_bento_habits_light', '05_habits_dark', '05_habits_light', '06_bento_expenses_dark', '06_bento_expenses_light', '06_expenses_dark', '06_expenses_light',
+  '07_bento_dial_dark', '07_bento_dial_light', '07_focus_dial_dark', '07_focus_dial_light', '08_bento_nodo_ai_dark', '08_bento_nodo_ai_light'];
+const TW = 200, TH = TW * 2222 / 1084, COLS = 8, ROWS = 4;
+const tiles = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const i = r * COLS + c, tl = shot(wall, ALL30[(i * 7) % 30] + '.png', TW, { left: 0, top: 0 });
+  tl._x = (c - (COLS - 1) / 2) * (TW + 26); tl._y = (r - (ROWS - 1) / 2) * (TH + 26); tl._d = Math.hypot(tl._x, tl._y); tiles.push(tl);
+}
+const shade = el('div', S11.d, { left: 0, top: 0, width: '100%', height: '100%', background: 'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.82) 0%, rgba(0,0,0,.55) 35%, rgba(0,0,0,.15) 70%)', zIndex: 3 });
+cap(T.wall + .08, 44.16, 'Free and *open source.', { y: .5, size: 78 });
+cap(44.30, 45.62, 'Made for *Android.', { y: .5, size: 78 });
+S11.draws.push(t => {
+  const lt = t - T.wall, inK = E.out5(pr(lt, 0, .6)), col = E.inexpo(pr(t, 45.55, T.logo));
+  wall.style.transform = `translateZ(${px(lerp(-900, -300, E.out3(pr(lt, 0, 3.4))))}) rotateX(${lerp(30, 16, inK).toFixed(2)}deg) rotateZ(${lerp(-14, -6, E.inout(pr(lt, 0, 3.6))).toFixed(2)}deg) scale(${PORTRAIT ? 1.15 : 1})`;
+  tiles.forEach((tl, i) => {
+    const k = E.out5(pr(lt, tl._d / 2400, tl._d / 2400 + .55));
+    const drift = Math.sin(t * .8 + i) * 10 + (i % 2 ? 1 : -1) * lt * 22;
+    const x = tl._x * (1 - col), y = (tl._y + drift) * (1 - col);
+    tl.style.transform = `translate3d(${px(x - TW / 2)},${px(y - TH / 2)},${px((1 - k) * 600 - col * 200)}) scale(${(1 - col * .9).toFixed(3)})`;
+    tl.style.opacity = (k * (1 - col * .6)).toFixed(3);
+  });
+  shade.style.opacity = (1 - col * .5).toFixed(3);
+});
+
+// ===========================================================================
+// SCENE 12 — the mark (46.06 → end)
+// ===========================================================================
+const S12 = scene(T.logo, 99, 16);
+const lk = el('div', S12.d, { left: px(W / 2), top: px(H * (PORTRAIT ? .44 : .43)), width: 0, height: 0 });
+const NS = (PORTRAIT ? 230 : 190);
+const N12 = monogram(lk, NS, { left: px(-NS / 2), top: px(-NS - (PORTRAIT ? 30 : 10)) }); drawN(N12, 1);
+const WM12 = wordmark(lk, PORTRAIT ? 132 : 150, { left: 0, top: px(PORTRAIT ? 20 : 34) });
+const sweep = el('div', lk, { left: 0, top: px(PORTRAIT ? 20 : 34), height: px(PORTRAIT ? 140 : 160), width: '220px',
+  background: 'linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,235,238,.22) 50%, rgba(255,255,255,0) 100%)' }, null, 'abs');
+const tag = el('div', lk, { left: 0, top: px(PORTRAIT ? 210 : 236), fontSize: px(PORTRAIT ? 46 : 44), fontWeight: 400, color: '#C9BEB8', whiteSpace: 'nowrap', letterSpacing: '.01em' }, 'Curate your everyday.', 'abs');
+const cta = el('div', lk, { left: 0, top: px(PORTRAIT ? 300 : 318), fontFamily: 'Space Grotesk', fontSize: px(PORTRAIT ? 25 : 24), color: '#E0596B', whiteSpace: 'nowrap', letterSpacing: PORTRAIT ? '.04em' : '.12em' }, 'FREE ON ANDROID  ·  GITHUB.COM/ALLEN73737/NOTTEODO', 'abs');
+const burst = el('div', S12.d, { left: px(W / 2 - 600), top: px(H * (PORTRAIT ? .44 : .43) - 600 - NS / 2), width: '1200px', height: '1200px', borderRadius: '50%',
+  border: '3px solid rgba(255,154,166,.9)', boxShadow: '0 0 60px rgba(224,89,107,.6), inset 0 0 60px rgba(224,89,107,.5)' });
+S12.draws.push(t => {
+  const lt = t - T.logo;
+  N12.style.transform = `scale(${lerp(1.5, 1, E.out5(pr(lt, 0, .5))).toFixed(3)})`;
+  N12.style.opacity = E.out3(pr(lt, 0, .12)).toFixed(3);
+  N12.style.filter = `drop-shadow(0 0 ${px(8 + 40 * Math.exp(-lt * 2.2))} rgba(224,89,107,.75))`;
+  const bk = pr(lt, 0, .9); burst.style.transform = `scale(${(.08 + .92 * E.out3(bk)).toFixed(3)})`; burst.style.opacity = (bk > 0 ? (1 - bk) * .9 : 0).toFixed(3);
+  const ww = WM12.offsetWidth; WM12.style.left = px(-ww / 2);
+  [...WM12.children].forEach((c, i) => { const k = E.out5(pr(lt, .12 + i * .045, .5 + i * .045));
+    c.style.opacity = k; c.style.transform = `translateY(${((1 - k) * 26).toFixed(1)}px)`; c.style.filter = k < .98 ? `blur(${((1 - k) * 12).toFixed(1)}px)` : 'none'; });
+  const sk = E.inout(pr(lt, .75, 1.7)); sweep.style.left = px(-ww / 2 - 260 + (ww + 520) * sk); sweep.style.opacity = sk > 0 && sk < 1 ? 1 : 0;
+  tag.style.left = px(-tag.offsetWidth / 2); cta.style.left = px(-cta.offsetWidth / 2);
+  const tk = E.out5(pr(lt, .85, 1.35)), ck = E.out5(pr(lt, 1.6, 2.1));
+  tag.style.opacity = tk; tag.style.transform = `translateY(${((1 - tk) * 14).toFixed(1)}px)`; tag.style.filter = tk < .98 ? `blur(${((1 - tk) * 6).toFixed(1)}px)` : 'none';
+  cta.style.opacity = ck; cta.style.transform = `translateY(${((1 - ck) * 10).toFixed(1)}px)`;
+});
+
+// ===========================================================================
+// GLOBAL — letterbox, light, grain, vignette, camera
+// ===========================================================================
+const lbT = el('div', stage, { left: 0, top: 0, width: '100%', background: '#000', zIndex: 80 }, null, 'abs');
+const lbB = el('div', stage, { left: 0, bottom: 0, width: '100%', background: '#000', zIndex: 80 }, null, 'abs');
+const bloom = el('div', stage, { left: 0, top: 0, width: '100%', height: '100%', zIndex: 70,
+  background: 'radial-gradient(ellipse at 50% 50%, rgba(255,120,135,.55) 0%, rgba(122,31,43,.25) 35%, rgba(0,0,0,0) 70%)' }, null, 'abs');
+const vig = el('div', stage, { left: 0, top: 0, width: '100%', height: '100%', zIndex: 75, pointerEvents: 'none',
+  background: 'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%)' }, null, 'abs');
+const grain = el('canvas', stage, { left: 0, top: 0, width: '100%', height: '100%', zIndex: 76, opacity: 1, imageRendering: 'pixelated' }, null, 'abs');
+grain.width = Math.round(W / 4); grain.height = Math.round(H / 4); const gctx = grain.getContext('2d'); const gimg = gctx.createImageData(grain.width, grain.height);
+const HITS = [[T.drop, 1], [14.74, .35], [18.43, .3], [T.priv, .25], [26.72, .45], [T.nodo, .6], [36.84, .4], [39.62, .35], [T.logo, 1]];
+function drawGlobal(t) {
+  const lb = PORTRAIT ? 0 : 138 * (1 - E.out5(pr(t, T.drop, T.drop + .6)));
+  lbT.style.height = px(lb); lbB.style.height = px(lb);
+  let b = 0, shake = 0; for (const [h, a] of HITS) { if (t >= h) { const d = t - h; b += a * Math.exp(-d * 6); shake += a * Math.exp(-d * 9); } }
+  if (t < T.drop) b += .5 * E.inexpo(pr(t, T.rise1 + 1.2, T.drop));
+  bloom.style.opacity = clamp(b * .55).toFixed(3);
+  const sx = Math.sin(t * 91) * 9 * shake, sy = Math.cos(t * 77) * 6 * shake;
+  for (const s of scenes) if (s.d.style.display === 'block') s.d.style.transform = shake > .01 ? `translate(${px(sx)},${px(sy)})` : 'none';
+  const r = rng(Math.floor(t * 60) * 7919 + 1), d = gimg.data;
+  for (let i = 0; i < d.length; i += 4) { const v = r(); d[i] = d[i + 1] = d[i + 2] = v > .5 ? 255 : 0; d[i + 3] = 4 + 8 * Math.abs(v - .5); }
+  gctx.putImageData(gimg, 0, 0);
+}
+
+window.seekTo = function (t) {
+  for (const s of scenes) {
+    const on = t >= s.t0 && t < s.t1; s.d.style.display = on ? 'block' : 'none';
+    if (on) for (const f of s.draws) f(t);
+  }
+  drawCaps(t); drawGlobal(t);
+};
+window.seekTo(0);
+// Interactive preview: open in a browser and it plays (rendering drives seekTo itself).
+if (!Q.has('render')) { const t0 = performance.now(); (function loop() { const t = ((performance.now() - t0) / 1000) % window.TOTAL_DURATION; window.seekTo(t); requestAnimationFrame(loop); })(); }
+</script>
+</body>
+</html>
